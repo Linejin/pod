@@ -1,6 +1,6 @@
 # 개선 작업 실행 기록
 
-시작일: 2026-11-13 · 상태: B05 통합 완료, 나머지 Astra 워커 2명 구현 진행 중
+시작일: 2026-11-13 · 상태: B01–B05 구현 통합 완료, 데몬·엔진 결합 검증 진행 중
 
 ## 작업 기준
 
@@ -17,8 +17,8 @@
 
 | 워커 | 과제 | 소유 범위 | 완료 조건 | 상태 |
 |---|---|---|---|---|
-| editor-rename | B01: rename 후 dirty·저장·LSP 경로 | `crates/pod-editor` | 파일·폴더 rename 후 편집과 저장·닫기·LSP 회귀 검사, 국소 수정 커밋 | 시작 확인 |
-| daemon-lifecycle | B02–B04: 잠금 순서, keep과 release 경합, 출력 보관 실패 | `crates/podd/src/server/orch_runs` 및 해당 데몬 회귀 검사 | 결정적 동시 실행·보관 실패 시험, 실패 시 데이터·프로세스 보존 | 시작 확인 |
+| editor-rename | B01: rename 후 dirty·저장·LSP 경로 | `crates/pod-editor` | 파일·폴더 rename 후 편집과 저장·닫기·LSP 회귀 검사, 국소 수정 커밋 | 검토·통합 완료 |
+| daemon-lifecycle | B02–B04: 잠금 순서, keep과 release 경합, 출력 보관 실패 | `crates/podd/src/server/orch_runs` 및 해당 데몬 회귀 검사 | 결정적 동시 실행·보관 실패 시험, 실패 시 데이터·프로세스 보존 | 검토・통합 완료, 결합 검사 진행 중 |
 | orch-persistence | B05: 메모리 선변경과 저장 실패 | `crates/pod-orch` | 관련 전이에 저장 실패를 주입하고 메모리·디스크·재시작 일관성 확인 | 검토·통합 완료 |
 
 모델은 앞서 요청한 `gpt-6-astra`를 사용한다. 워커끼리 공유 파일을 수정하지 않으며, 소유 범위를 넓혀야 하면 코디네이터에게 먼저 알린다. 공용 문서와 통합은 코디네이터가 담당한다.
@@ -71,3 +71,50 @@
 남은 제한: Run snapshot 복제 비용, Run 저장 실패 후 예약 ID의 빈 번호, 여러 Run의 대기 판정이 일부만 저장될 수 있는 동작은 허용한다. 기존 fsync 없는 저장의 전원 손실 보장은 바뀌지 않는다. Item·mail·wake 전체 트랜잭션과 B10 읽기 실패 복구는 이번 수정 범위 밖이다.
 
 데몬 워커에는 `crates/podd/src/server/orch_runs.rs`의 최소 상태 필드 변경도 승인했다. 프로토콜 변경 없이 잠금·release claim을 조정하기 위한 범위 확장이며 다른 워커와 파일 소유가 겹치지 않는다.
+
+### B01 rename 후 편집·저장·LSP 보존
+
+- 워커 커밋: `08bdeb359ddc21d6945a9477876f28c7951ec204`
+- 통합 커밋: `94db1bd`.
+- 변경: 변경·편집 이벤트가 에디터 entity로 현재 경로를 찾도록 수정했다. Rename 때 같은 에디터 entity를 유지하며 LSP provider·언어 강조·진단·dirty 이벤트 경로를 갱신한다. 기존 예약 sync를 취소하고 미저장 본문으로 새 URI를 연다.
+- 검토: 실제 rename 폼, 저장·닫기 경고, 파일·부모 폴더와 배경 버퍼, provider 4종, 확장자 전환, 옛 이름 재사용에 대한 회귀 범위를 확인했다. 새 회귀 5개는 기존 동작 검사를 포함하여 10개 시험으로 실행했다.
+
+워커의 `cargo test -p pod-editor --test save_ui --test tabs_lsp`는 10개 모두 통과했다. 변경 파일 rustfmt와 `git diff --check`도 통과했다. 기존 소스를 임시 복원한 반증 검사에서는 dirty 누락과 LSP 본문·언어·옛 이름 재사용 관련 회귀 시험이 예상대로 실패했고, 구현 복원 후 전체 대상 시험을 통과했다.
+
+SAC 차단은 없었다. 실제 GPUI workspace와 scripted LSP 서버를 이용한 시험이며, 네이티브 마우스 수동 검사와 실제 rust-analyzer 검증은 하지 않았다.
+
+### B02–B04 데몬 잠금과 자동 정리
+
+| 과제 | 워커 커밋 | 통합 커밋 |
+|---|---|---|
+| B02 | `7fc37f67489bce258aea7a6929e36936791b9167` | `6d70e82` |
+| B03 | `7540354fc5f7d3556310d606e8cb7ea3d5a3fceb` | `b1267a7` |
+| B04 | `8d48579877a8717e99b04a9f2ed71f62fa667060` | `615fcb9` |
+
+- B02: RPC의 기존 ops 잠금으로 설정 쓰기를 직렬화한다. 설정 복제본을 별도로 저장한 뒤 engine→config 순으로 확정하여 반대 잠금 순서를 없앴다. 저장 실패는 유효 설정을 바꾸지 않는다.
+- B03: 자동 정리 직전에 Finished·기한을 재검사하고 daemon 내 release claim을 설치한다. Keep·사람 입력은 같은 engine 잠금으로 조정한다. Claim 전 보존 요청은 프로세스를 보호하고, claim 이후 keep은 명시적으로 거부한다. 보관·제거 I/O 동안 상태 잠금을 잡지 않으며 오류·취소 시 claim을 해제한다.
+- B04: 자동 보관 실패는 제거 전에 중단하고 기존 상태 문자열로 재시도 가능한 오류를 표시한다. 보관 경로를 제거 전에 저장하여 터미널이 사라진 뒤에도 최종 상태 저장을 재시도할 수 있다. 명시적 수동 release의 기존 보관 실패 시 강제 제거 동작은 유지한다.
+- 검토: 코디네이터가 잠금 순서, RPC ops 직렬화, claim 생명주기, 오류 처리와 결정적 경합·실제 archive 쓰기 실패 검사를 확인했다. 프로토콜 스키마 변경은 없다.
+
+워커 기준의 검사 결과:
+
+| 명령 | 결과 |
+|---|---|
+| `cargo test -p podd --lib config_publication_does_not_block_engine_holder_reading_release_policy` | 통과: 1개 |
+| `cargo build -p podd --example fake-agent -p pod-hook -p pod-cli --bin pod --bin pod-hook` | 통과: 통합 시험 도구 빌드 |
+| `cargo test -p podd --test orch_runs automatic_release_ -- --nocapture` | B03 단계 통과: 2개 |
+| `cargo test -p podd --test orch_runs archive_failure -- --nocapture` | 통과: 2개 |
+| `cargo test -p podd --lib server::orch_runs -- --nocapture` | 최종 구현 통과: 10개 |
+| `cargo test -p podd --test orch_runs` | **전체 실패: 21개 통과, 기존 waiting-worker escalation 시험 1개 시간 초과. 신규 회귀 4개는 통과** |
+| `cargo test -p podd --test orch_runs a_waiting_worker_is_not_a_missed_done_and_is_woken -- --exact --nocapture` | 단독 재실행 통과: 1개. 전체 실행 실패의 원인은 미확정 |
+| 변경 파일 rustfmt 및 `git diff --check` | 통과 |
+
+단독 통과를 근거로 전체 시험을 통과 처리하지 않는다. SAC 차단은 없었고 vendor/conpty 부재에 따른 기존 inbox ConPTY fallback 경고가 있었다.
+
+### 후속 결합 검증
+
+- 후속 Task: `task_9f8f8b8ec01a`, Dispatch: `ctx_21c6e5872f20`.
+- 같은 데몬 워커의 별도 브랜치에 B05 커밋을 cherry-pick하여 결합 검사를 수행하도록 승인했다. 통합 worktree나 main/master는 수정하지 않는다.
+- 보관 경로 저장 실패 시 제거 전 보존, 제거 후 Released 저장 실패 시 보관 경로·claim 해제·재시도/재시작 복구를 결정적으로 검사한다.
+- 결합한 데몬 lib·전체 orch_runs 시험을 실행하고, 앞선 병렬 실행 시간 초과를 조사한다. 시간 제한 완화나 성공할 때까지 재실행하는 방식으로 결과를 숨기지 않는다.
+- 이 결과를 받기 전에는 B02–B04의 결합 검증이 완료됐다고 표시하지 않는다.
