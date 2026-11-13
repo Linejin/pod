@@ -1,6 +1,6 @@
 # 개선 작업 실행 기록
 
-시작일: 2026-11-13 · 상태: 1차 작업 배치 준비
+시작일: 2026-11-13 · 상태: Astra 워커 3명 구현 진행 중
 
 ## 작업 기준
 
@@ -17,9 +17,9 @@
 
 | 워커 | 과제 | 소유 범위 | 완료 조건 | 상태 |
 |---|---|---|---|---|
-| editor-rename | B01: rename 후 dirty·저장·LSP 경로 | `crates/pod-editor` | 파일·폴더 rename 후 편집과 저장·닫기·LSP 회귀 검사, 국소 수정 커밋 | 배치 준비 |
-| daemon-lifecycle | B02–B04: 잠금 순서, keep과 release 경합, 출력 보관 실패 | `crates/podd/src/server/orch_runs` 및 해당 데몬 회귀 검사 | 결정적 동시 실행·보관 실패 시험, 실패 시 데이터·프로세스 보존 | 배치 준비 |
-| orch-persistence | B05: 메모리 선변경과 저장 실패 | `crates/pod-orch` | 관련 전이에 저장 실패를 주입하고 메모리·디스크·재시작 일관성 확인 | 배치 준비 |
+| editor-rename | B01: rename 후 dirty·저장·LSP 경로 | `crates/pod-editor` | 파일·폴더 rename 후 편집과 저장·닫기·LSP 회귀 검사, 국소 수정 커밋 | 시작 확인 |
+| daemon-lifecycle | B02–B04: 잠금 순서, keep과 release 경합, 출력 보관 실패 | `crates/podd/src/server/orch_runs` 및 해당 데몬 회귀 검사 | 결정적 동시 실행·보관 실패 시험, 실패 시 데이터·프로세스 보존 | 시작 확인 |
+| orch-persistence | B05: 메모리 선변경과 저장 실패 | `crates/pod-orch` | 관련 전이에 저장 실패를 주입하고 메모리·디스크·재시작 일관성 확인 | 시작 확인 |
 
 모델은 앞서 요청한 `gpt-6-astra`를 사용한다. 워커끼리 공유 파일을 수정하지 않으며, 소유 범위를 넓혀야 하면 코디네이터에게 먼저 알린다. 공용 문서와 통합은 코디네이터가 담당한다.
 
@@ -35,4 +35,17 @@
 
 ## 결과 기록
 
-아직 구현 결과는 없다. 워커 시작 영수증의 Task·Dispatch·브랜치·worktree와 완료 보고를 받은 순서대로 갱신한다.
+### 시작 기록
+
+- Run: `run_b2d83d8d7f6a`
+- 공통 기준 커밋: `d7d20cb17ce8156e8c4cad80d2fb41364ed32522`
+- 세 워커 모두 `gpt-6-astra`, effort `high`로 시작 영수증의 `ready`를 확인했다.
+- 세 워커 브랜치의 기준 커밋 포함 여부와 `main` ref가 기존 `e3b4db8`에서 바뀌지 않았음을 확인했다.
+
+| 워커 | 브랜치 | worktree | Task / Dispatch |
+|---|---|---|---|
+| editor-rename | `SJin-Choi/pod-fix-editor-rename` | `C:/Users/Sejin/orca/workspaces/pod/pod-fix-editor-rename` | `task_53f3a981aea5` / `ctx_401f1f4a16b3` |
+| daemon-lifecycle | `SJin-Choi/pod-fix-daemon-lifecycle` | `C:/Users/Sejin/orca/workspaces/pod/pod-fix-daemon-lifecycle` | `task_d952c97d0bc8` / `ctx_f4d52a9c1f98` |
+| orch-persistence | `SJin-Choi/pod-fix-orch-persistence` | `C:/Users/Sejin/orca/workspaces/pod/pod-fix-orch-persistence` | `task_f2dbdfc36250` / `ctx_fa8fa5a5601b` |
+
+구현 커밋과 검증 결과는 아직 수신하지 않았다. 완료 보고를 받은 뒤 검토·통합 결과를 추가한다.
