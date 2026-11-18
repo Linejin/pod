@@ -131,3 +131,9 @@ waiter 수정 후 podd-lib-b11-waiter-fixed-20261118-101051-792는 실제 exit 0
 Microsoft Korean IME의 실제 키 입력에서 조합·수정 중 터미널 입력은 없었으나 Escape 때 한글 음절과 Escape가 전달됐다. native-ime-results.json은 이 기대값 불일치를 FAIL로 기록했다. native-ime-isolated-20261118-100938-304의 wrapper가 내부 script의 종료 코드를 전달하지 않아 PASS/0으로 남긴 결과는 IME 통과 근거에서 제외한다. 실행기 v3가 관찰한 wrapper 종료 코드 자체와 내부 기능 판정을 구별한다. Windows 기본 text box 비교로 운영체제 동작인지 확인하기 전에는 Pod 결함으로 확정하지 않는다.
 
 별도로 PR 버튼의 한국어 접근성 이름 보완과 stale Task fixture 기대값 수정인 worker commit 016b8b1bed083384a0c7caf1c856aedbd6332c4c를 검토하여 558bcd5로 통합했다. 동일 commit의 APP 431개와 Clippy는 통과했고, 앱·편집기·UI·terminal-view 내용은 통합본과 같다. 13개 native UIA scene 재실행, 설치된 rust-analyzer의 실제 검사 2개와 설정·IME 후속 검증은 진행 중이다. 이 접근성 수정이 설정 클릭 실패를 해결했다고 판정하지 않는다.
+
+## daemon 통합 target 전체 실행 완료
+
+깨끗한 72b9c54에서 daemon-remaining-full-20261118-101137-920가 실제 exit 0으로 끝났고, 나머지 17개 target의 94개 테스트가 통과했다. orch_runs 25개 전체에는 변경하지 않은 B11 재시도 회귀와 B03–B05 인접 회귀, worker 권한·수동 release 검사가 포함된다. B02 lock 회귀는 앞선 183개 라이브러리 검사에서 통과했다.
+
+지금까지의 target별 최신 결과를 모으면 열거된 daemon integration target 37개에서 176개 통과·실패 0개다. protocol_wire::write_golden 1개만 의도적으로 ignored이며 조건부 skip 출력이나 fixture 프로세스 잔류 경고는 없었다. 이는 서로 다른 단계의 검증 결과를 모은 수치이고 전부 최종 commit에서 재실행했다는 의미는 아니다. 이번 94개는 최종 worker commit에서 실행했으며 관련 podd/CLI/hook/remote/orch/status 파일은 통합본과 같다. pod-hook·pod-remote·owned Clippy/포맷·실제 도구 및 전체 결합 검증은 계속한다. B11의 기존 실패 기록은 보존하고 최신 라이브러리·daemon integration 결과는 PASS로 구분한다.

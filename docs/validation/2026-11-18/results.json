@@ -1302,6 +1302,23 @@
                                            "issue_ids":  [
                                                              "B11"
                                                          ]
+                                       },
+                                       {
+                                           "case_id":  "ORCH04-B11-DAEMON",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "expected":  "Original locked-mail retry and restart dedup pass within complete orch_runs suite",
+                                           "actual":  "25/25 orch_runs tests pass including unchanged linked_check_mail_retries_after_save_failure_and_restart",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                        ],
+                                           "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                           "exit_code":  0,
+                                           "issue_ids":  [
+                                                             "B11"
+                                                         ]
                                        }
                                    ],
                          "notes":  [
@@ -4076,7 +4093,7 @@
                                         "recovered_mail_waiter_probe_exit":  101,
                                         "recovered_mail_waiter_probe_passed":  182,
                                         "recovered_mail_waiter_probe_failed":  1,
-                                        "resolution":  "Library PASS after waiter fix; full integration pending",
+                                        "resolution":  "Library and all daemon integration targets PASS; full combined-source validation pending",
                                         "frozen_uncommitted_outbox":  true,
                                         "final_integration_validation":  false,
                                         "checks":  [
@@ -4210,7 +4227,7 @@
                                        "library_passed":  183,
                                        "library_failed":  0,
                                        "library_ignored":  0,
-                                       "remaining_integration_targets":  17,
+                                       "remaining_integration_targets":  0,
                                        "full_integration_validation":  "PENDING",
                                        "check":  {
                                                      "executor_version":  3,
@@ -4467,5 +4484,1054 @@
                                                              "resource_snapshot":  null
                                                          }
                                                      ]
-                                      }
+                                      },
+    "daemon_all_integration_targets":  {
+                                           "worker_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                           "final_batch_passed":  94,
+                                           "final_batch_targets":  17,
+                                           "orch_runs_passed":  25,
+                                           "all_integration_targets":  37,
+                                           "all_integration_passed":  176,
+                                           "all_integration_failed":  0,
+                                           "all_integration_ignored":  [
+                                                                           "protocol_wire::write_golden"
+                                                                       ],
+                                           "aggregate_includes_earlier_frozen_sources":  true,
+                                           "final_batch_related_trees_match_integration":  true,
+                                           "remaining_owned_checks":  [
+                                                                          "pod-hook",
+                                                                          "pod-remote",
+                                                                          "clippy",
+                                                                          "fmt",
+                                                                          "real tools"
+                                                                      ],
+                                           "full_integration_validation":  "PENDING",
+                                           "check":  {
+                                                         "executor_version":  3,
+                                                         "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                         "check_name":  "daemon-remaining-full",
+                                                         "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                         "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                         "dirty_files":  [
+
+                                                                         ],
+                                                         "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                         "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                         "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                         "file":  "powershell",
+                                                         "arguments":  [
+                                                                           "-NoProfile",
+                                                                           "-File",
+                                                                           "tools/test-daemon-refactor.ps1",
+                                                                           "-Test",
+                                                                           "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                           "-Filter",
+                                                                           "--show-output",
+                                                                           "-Threads",
+                                                                           "2",
+                                                                           "-Keep"
+                                                                       ],
+                                                         "started_at":  "2026-11-18T01:11:37.9195158Z",
+                                                         "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                         "exit_code":  0,
+                                                         "check_status":  "PASS",
+                                                         "error":  null,
+                                                         "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log",
+                                                         "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log.stdout",
+                                                         "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log.stderr",
+                                                         "serialized":  true,
+                                                         "serialization_group":  "main",
+                                                         "resource_snapshot":  null
+                                                     },
+                                           "final_batch_targets_detail":  [
+                                                                              {
+                                                                                  "target":  "podd/orch_runs",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  25,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "97.95s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "archive_failure_releases_claim_for_keep_and_explicit_force_release",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "automatic_release_claim_rejects_late_keep_and_does_not_mark_input_kept",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "a_waiting_worker_is_not_a_missed_done_and_is_woken",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "automatic_release_preserves_output_on_archive_failure_then_retries",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "codex_gets_no_trust_next_to_codex_files_pod_did_not_write",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "automatic_release_rechecks_keep_and_input_after_due_selection",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "done_reads_its_report_from_a_file",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "codex_worker_gets_the_narrow_allowance",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "grey_prompt_suggestions_are_not_read_as_input",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "gate_options_block_items_and_one_decision_path",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "injected_text_is_data_and_passes_no_broker",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "limits_settings_apply_at_once_and_survive_restart",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "linked_check_mail_retries_after_save_failure_and_restart",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "release_archive_path_persistence_failure_preserves_terminal_and_retries",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "release_final_persistence_failure_retries_after_removal_and_restart",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "orch_core_roundtrip_fences_breaker_depth_and_restart",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "s8_texts_links_mod_events_and_worker_pr",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "resource_queue_fifo_meter_and_restart",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "settings_and_mail_list_for_the_app",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "session_start_hook_is_not_a_finished_turn",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "unreachable_worker_is_lost_once_retries_are_used_up",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "unreachable_worker_waits_for_its_holder",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "worker_git_runs_no_repository_filter_or_hook",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "workers_commit_through_pod_without_hooks",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "wakeups_and_supervision",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/worker_endpoint",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  2,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "4.65s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "a_worker_env_never_starts_a_daemon",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "the_worker_endpoint_is_the_workers_own_run_and_terminal",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/worker_commit_boundary",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  3,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "12.88s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "links_streams_devices_and_nested_repositories_are_refused",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "no_repository_program_runs_on_a_worker_commit",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "worktree_config_and_new_drivers_are_refused",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/worker_commit_filters",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  3,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "13.70s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "worker_commit_refuses_nested_repos_links_and_bad_paths",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "git_results_are_pinned",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "worker_commit_runs_no_repository_filter",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/worker_commit_env",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  1,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "2.53s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "inherited_git_config_parameters_do_not_reach_a_worker_commit",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/tasks",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  2,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "13.73s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "registry_survives_restart_and_unknown_tasks_error",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "task_lifecycle_with_restart_and_removal_rules",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/sessions",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  5,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "39.61s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "hook_before_task_registration_is_kept",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "s2_config_approval_setup_and_wait_mode",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "s1_names_branches_bases_and_briefs",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "s8_sparse_checkout_for_new_worktrees",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "s3_archive_remove_guards_and_resume",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/hook_trust",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  4,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "47.60s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "forged_old_broken_and_flooding_hooks_are_limited_and_leak_nothing",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "restart_sweeps_orphan_tokens_and_keeps_live_ones",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "forged_hooks_decide_no_gate_approve_nothing_and_wake_no_busy_terminal",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "wake_follows_the_agents_own_report_and_keeps_the_rule_without_one",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/short_paths",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  1,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "6.74s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "short_spelled_roots_and_old_registry_spellings_match_git",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/orchestration",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  10,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "52.74s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "approved_permission_is_working_and_reviews_queue",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "gate_requested_in_terminal_subscribe_and_wait",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "gates_expire",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "queued_review_expires_with_an_event",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "review_comments_persist_queue_and_deliver_once",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "review_delivery_submits_to_a_lagging_paste_burst_tui",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "group_fan_out_compare_check_pick",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "review_queue_is_prompt_for_terminals_without_turns",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "run_from_a_task_terminal_records_parent_task",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "waits_survive_a_daemon_restart",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/files",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  6,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "15.10s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "big_files_are_guarded",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "older_hellos_get_the_older_shapes",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "a_save_cut_by_a_crash_applies_at_most_once",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "reads_and_saves_over_the_daemon",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "the_path_matrix_is_refused",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "the_review_diff_runs_no_repository_program",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/mods",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  1,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "2.95s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "mods_in_the_daemon",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/pr",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  4,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "21.84s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "forge_failures_keep_their_kind_and_change_nothing",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "create_follow_checks_and_merge_through_the_fake_forge",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "pod_pr_cli",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "without_a_remote_status_is_empty_and_create_refuses",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/discovery",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  2,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "4.40s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "discovery_off_and_preview_off_report_disk_failures",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "discovery_end_to_end",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/remote",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  16,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "1.14s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "attach_switches_an_in_memory_connection_to_a_stream",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "child_stdio_transport",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "eof_before_a_response_is_a_disconnect",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "half_line_then_eof_is_reported_as_closed",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "hello_accepts_a_future_daemon_that_still_speaks_12",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "daemon_refuses_an_oversized_request_line_and_keeps_serving",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "hello_rejects_a_daemon_that_picks_a_version_we_do_not_speak",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "hello_rejects_a_future_daemon_without_a_common_version",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "hello_rejects_a_v11_daemon_without_sending_anything_else",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "in_memory_transport_reassembles_split_lines_with_utf8",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "line_writer_roundtrip_over_a_pipe",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "hello_against_a_real_v12_daemon",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "named_pipe_transport_reads_and_writes_at_the_same_time",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "non_protocol_output_fails_closed_instead_of_being_skipped",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "oversized_response_line_fails_without_buffering_it",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "named_pipe_regression_and_attach_stream_switch",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/remote_attach",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  4,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "11.93s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "four_flooded_remote_attaches_stay_within_their_queue",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "a_v19_hello_and_local_clients_keep_the_v19_shapes",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "input_once_runs_once_and_a_check_fences",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "v20_hello_gets_chunked_snapshots_and_small_output_pieces",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              },
+                                                                              {
+                                                                                  "target":  "podd/mobile",
+                                                                                  "result":  "ok",
+                                                                                  "passed":  5,
+                                                                                  "failed":  0,
+                                                                                  "ignored":  0,
+                                                                                  "filtered":  0,
+                                                                                  "duration":  "18.15s",
+                                                                                  "tests":  [
+                                                                                                {
+                                                                                                    "name":  "failed_mobile_calls_are_audited_without_their_params",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "mobile_gate_choice_on_a_gate_with_options",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "mobile_gate_decisions_and_revoke",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "pairing_stub_is_off_by_default",
+                                                                                                    "result":  "ok"
+                                                                                                },
+                                                                                                {
+                                                                                                    "name":  "mobile_messages_use_the_review_delivery_path",
+                                                                                                    "result":  "ok"
+                                                                                                }
+                                                                                            ],
+                                                                                  "command_name":  "daemon-remaining-full",
+                                                                                  "finished_at":  "2026-11-18T01:18:43.7152283Z",
+                                                                                  "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                                                  "dirty_files":  [
+
+                                                                                                  ],
+                                                                                  "source_fingerprint":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                  "command":  [
+                                                                                                  "powershell",
+                                                                                                  "-NoProfile",
+                                                                                                  "-File",
+                                                                                                  "tools/test-daemon-refactor.ps1",
+                                                                                                  "-Test",
+                                                                                                  "orch_runs,worker_endpoint,worker_commit_boundary,worker_commit_filters,worker_commit_env,tasks,sessions,hook_trust,short_paths,orchestration,files,mods,pr,discovery,remote,remote_attach,mobile",
+                                                                                                  "-Filter",
+                                                                                                  "--show-output",
+                                                                                                  "-Threads",
+                                                                                                  "2",
+                                                                                                  "-Keep"
+                                                                                              ],
+                                                                                  "evidence":  [
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.json",
+                                                                                                   "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-remaining-full-20261118-101137-920.log"
+                                                                                               ],
+                                                                                  "exit_code":  0
+                                                                              }
+                                                                          ]
+                                       }
 }
