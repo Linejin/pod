@@ -95,3 +95,5 @@ worker commit 6ef0455a18930f06e0a7860a96495e85d55abdb4를 검토하여 cb1ec04�
 core worker의 깨끗한 ab931609 기준 CORE 157개, ORCH 64개, MODS 28개, DISCOVERY 36개가 통과했다. 앞선 집중 검사와 겹치는 시험이 있으므로 이를 전부 고유 시험 수로 합산하지 않는다. FORGE·owned clippy/fmt와 daemon·native/실제 도구 검사는 계속 진행한다.
 
 B11의 원래 daemon baseline은 실제 exit 1로 재현했다. check는 Finished/all_passed=true였지만 mail 파일 OS32 잠금 해제 후 알림을 재시도하지 않았다. durable outbox draft와 core API를 연결한 다음 실행도 exit 1이었다. API preflight 읽기 실패가 startup과 같은 영구 fence를 설정하여 잠금 해제 후에도 재시도하지 못하는 새 결합 실패다. 성공한 check와 pending 알림은 보존됐으며, core는 startup 복구 보호와 일시적인 link-journal 복구 보호를 분리하는 보완을 진행한다. 원래 retry assertion은 완화하지 않는다.
+
+이 결합 실패에 대한 보완 worker commit 661a9f0ff4bc8032628fdb906fddcf1e52c60d14를 검토하여 4ef5745로 통합했다. runtime의 pending journal과 시작 시 불완전 복구 fence를 분리하고, 검증된 Pod link 재시도만 pending journal을 재조정한다. storage를 읽지 못하는 동안 일반 쓰기는 계속 차단하며, startup fence는 전체 reload 전까지 유지한다. 새 probe 2개는 수정 전 실제 exit 101로 실패했고, 수정 후 집중 probe와 pod-orch 전체 63 unit·4 wire 검사가 통과했다. daemon의 원래 재시도 회귀는 보완 commit을 가져가 다시 실행하는 단계다.

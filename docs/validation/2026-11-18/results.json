@@ -577,7 +577,7 @@
                      {
                          "feature_id":  "EDIT06",
                          "feature":  "외부 변경·충돌·저장 실패",
-                         "overall_status":  "FAIL",
+                         "overall_status":  "NOT_RUN",
                          "cases":  [
                                        {
                                            "case_id":  "EDIT06-B08-01",
@@ -632,10 +632,130 @@
                                            "issue_ids":  [
                                                              "B09"
                                                          ]
+                                       },
+                                       {
+                                           "case_id":  "EDIT06-B08-01",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "equivalent_committed_tree":  "6ef0455a18930f06e0a7860a96495e85d55abdb4",
+                                           "source_fingerprint":  "264e99120fea304a2128b02cd767ec561e830e6351ee80b61a823d5d9038ed9a",
+                                           "command":  [
+                                                           "cargo",
+                                                           "test",
+                                                           "-p",
+                                                           "pod-editor",
+                                                           "--test",
+                                                           "save_ui",
+                                                           "--test",
+                                                           "tabs_lsp",
+                                                           "--locked",
+                                                           "--",
+                                                           "--nocapture"
+                                                       ],
+                                           "exit_code":  0,
+                                           "actual":  "b08_reload_rechecks_large_file_editing_and_highlighting",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\editor-fixes-and-rename-20261118-093414-089.log"
+                                                        ],
+                                           "issue_ids":  [
+                                                             "B08"
+                                                         ]
+                                       },
+                                       {
+                                           "case_id":  "EDIT06-B08-02",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "equivalent_committed_tree":  "6ef0455a18930f06e0a7860a96495e85d55abdb4",
+                                           "source_fingerprint":  "264e99120fea304a2128b02cd767ec561e830e6351ee80b61a823d5d9038ed9a",
+                                           "command":  [
+                                                           "cargo",
+                                                           "test",
+                                                           "-p",
+                                                           "pod-editor",
+                                                           "--test",
+                                                           "save_ui",
+                                                           "--test",
+                                                           "tabs_lsp",
+                                                           "--locked",
+                                                           "--",
+                                                           "--nocapture"
+                                                       ],
+                                           "exit_code":  0,
+                                           "actual":  "b08_initially_large_file_becomes_editable_after_reload",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\editor-fixes-and-rename-20261118-093414-089.log"
+                                                        ],
+                                           "issue_ids":  [
+                                                             "B08"
+                                                         ]
+                                       },
+                                       {
+                                           "case_id":  "EDIT06-B09-01",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "equivalent_committed_tree":  "6ef0455a18930f06e0a7860a96495e85d55abdb4",
+                                           "source_fingerprint":  "264e99120fea304a2128b02cd767ec561e830e6351ee80b61a823d5d9038ed9a",
+                                           "command":  [
+                                                           "cargo",
+                                                           "test",
+                                                           "-p",
+                                                           "pod-editor",
+                                                           "--test",
+                                                           "save_ui",
+                                                           "--test",
+                                                           "tabs_lsp",
+                                                           "--locked",
+                                                           "--",
+                                                           "--nocapture"
+                                                       ],
+                                           "exit_code":  0,
+                                           "actual":  "b09_failed_reload_keeps_conflict_buffer_and_retry",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\editor-fixes-and-rename-20261118-093414-089.log"
+                                                        ],
+                                           "issue_ids":  [
+                                                             "B09"
+                                                         ]
+                                       },
+                                       {
+                                           "case_id":  "EDIT06-B08-03",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "equivalent_committed_tree":  "6ef0455a18930f06e0a7860a96495e85d55abdb4",
+                                           "source_fingerprint":  "264e99120fea304a2128b02cd767ec561e830e6351ee80b61a823d5d9038ed9a",
+                                           "command":  [
+                                                           "cargo",
+                                                           "test",
+                                                           "-p",
+                                                           "pod-editor",
+                                                           "--test",
+                                                           "save_ui",
+                                                           "--test",
+                                                           "tabs_lsp",
+                                                           "--locked",
+                                                           "--",
+                                                           "--nocapture"
+                                                       ],
+                                           "exit_code":  0,
+                                           "actual":  "b08_reload_closes_large_document_and_reopens_after_shrink",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\editor-fixes-and-rename-20261118-093414-089.log"
+                                                        ],
+                                           "issue_ids":  [
+                                                             "B08"
+                                                         ]
                                        }
                                    ],
                          "notes":  [
-                                       "Three deterministic baseline regressions failed; fixes and frozen-source reruns in progress; original logs and invalid v1 JSON preserved"
+                                       "Reproduced defect repaired and automatic regression PASS; required native UI cases still pending; baseline FAIL history preserved"
                                    ]
                      },
                      {
@@ -740,7 +860,7 @@
                      {
                          "feature_id":  "REVIEW03",
                          "feature":  "미저장 초안과 저장 중 입력",
-                         "overall_status":  "FAIL",
+                         "overall_status":  "NOT_RUN",
                          "cases":  [
                                        {
                                            "case_id":  "REVIEW03-01",
@@ -773,10 +893,91 @@
                                                              "B07"
                                                          ],
                                            "source_note":  "Original production code plus new regression tests; v1 exit/provenance metadata not trusted, raw assertion failure retained"
+                                       },
+                                       {
+                                           "case_id":  "REVIEW03-01",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "equivalent_committed_tree":  "6ef0455a18930f06e0a7860a96495e85d55abdb4",
+                                           "source_fingerprint":  "b6f7a039a8dd44185b9c348c0916bfa2e582927cca6bf5cc6efea39eef2ceac4",
+                                           "command":  [
+                                                           "cargo",
+                                                           "test",
+                                                           "-p",
+                                                           "pod-app",
+                                                           "review::qa",
+                                                           "--locked",
+                                                           "--",
+                                                           "--nocapture"
+                                                       ],
+                                           "exit_code":  0,
+                                           "actual":  "b06_draft_survives_navigation_between_lines_and_files",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\review-fixed-20261118-092615-238.log"
+                                                        ],
+                                           "issue_ids":  [
+                                                             "B06"
+                                                         ]
+                                       },
+                                       {
+                                           "case_id":  "REVIEW03-02",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "equivalent_committed_tree":  "6ef0455a18930f06e0a7860a96495e85d55abdb4",
+                                           "source_fingerprint":  "b6f7a039a8dd44185b9c348c0916bfa2e582927cca6bf5cc6efea39eef2ceac4",
+                                           "command":  [
+                                                           "cargo",
+                                                           "test",
+                                                           "-p",
+                                                           "pod-app",
+                                                           "review::qa",
+                                                           "--locked",
+                                                           "--",
+                                                           "--nocapture"
+                                                       ],
+                                           "exit_code":  0,
+                                           "actual":  "b07_delayed_save_preserves_new_input_and_allows_retry",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\review-fixed-20261118-092615-238.log"
+                                                        ],
+                                           "issue_ids":  [
+                                                             "B07"
+                                                         ]
+                                       },
+                                       {
+                                           "case_id":  "REVIEW03-03",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "equivalent_committed_tree":  "6ef0455a18930f06e0a7860a96495e85d55abdb4",
+                                           "source_fingerprint":  "b6f7a039a8dd44185b9c348c0916bfa2e582927cca6bf5cc6efea39eef2ceac4",
+                                           "command":  [
+                                                           "cargo",
+                                                           "test",
+                                                           "-p",
+                                                           "pod-app",
+                                                           "review::qa",
+                                                           "--locked",
+                                                           "--",
+                                                           "--nocapture"
+                                                       ],
+                                           "exit_code":  0,
+                                           "actual":  "b07_save_completion_after_navigation_keeps_the_other_draft",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\review-fixed-20261118-092615-238.log"
+                                                        ],
+                                           "issue_ids":  [
+                                                             "B07"
+                                                         ]
                                        }
                                    ],
                          "notes":  [
-
+                                       "Reproduced defect repaired and automatic regression PASS; required native UI cases still pending; baseline FAIL history preserved"
                                    ]
                      },
                      {
@@ -881,7 +1082,7 @@
                      {
                          "feature_id":  "ORCH04",
                          "feature":  "메일·그룹 주소·질문·응답·읽음",
-                         "overall_status":  "NOT_RUN",
+                         "overall_status":  "FAIL",
                          "cases":  [
                                        {
                                            "case_id":  "ORCH04-B11-01",
@@ -965,7 +1166,7 @@
                                        }
                                    ],
                          "notes":  [
-                                       "Core send_link_once cases pass; daemon source outbox, overflow, legacy notification replay and UI still pending"
+                                       "Original and coupled daemon notification retry FAIL preserved; core transient fence supplement passes 67 tests, daemon retest still pending"
                                    ]
                      },
                      {
@@ -1689,7 +1890,7 @@
                                     ],
     "execution_correction":  {
                                  "old_executor":  "v1 exit codes are unreliable; preserve logs and invalidate PASS claims",
-                                 "current_executor_version":  2,
+                                 "current_executor_version":  3,
                                  "current_executor_path":  "tools/qa/invoke-check.ps1",
                                  "selftest":  "tools/qa/test-check.ps1",
                                  "historical_records_preserved":  true,
@@ -1700,7 +1901,7 @@
                                                        "B20 reproduced",
                                                        "B10 three read/recovery probes failed"
                                                    ],
-                                 "real_rust_analyzer":  "BLOCKED missing toolchain component"
+                                 "real_rust_analyzer":  "Initial missing-component BLOCKED resolved by explicit component setup; real server tests PENDING"
                              },
     "core_milestone":  {
                            "check":  {
@@ -1762,6 +1963,631 @@
                                               ],
                            "daemon_integration":  "PENDING"
                        },
-    "current_integration_commit":  "d0f6e2483ff245dd344c23889f7244e749a779c9",
-    "ui_evidence_corrections":  "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/app-editor/evidence-corrections.json"
+    "current_integration_commit":  "4ef5745799aa02b2bed712ac3c60ddfae86059f3",
+    "ui_evidence_corrections":  "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/app-editor/evidence-corrections.json",
+    "gui_milestone":  {
+                          "worker_commit":  "6ef0455a18930f06e0a7860a96495e85d55abdb4",
+                          "integration_commit":  "cb1ec04",
+                          "focused_review":  {
+                                                 "executor_version":  3,
+                                                 "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                 "check_name":  "review-fixed",
+                                                 "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                                 "branch":  "Linejin/pod-qa-ui-20261118",
+                                                 "dirty_files":  [
+                                                                     " M crates/pod-app/src/review.rs",
+                                                                     " M crates/pod-app/src/review/controller.rs",
+                                                                     " M crates/pod-app/src/review/qa.rs",
+                                                                     " M crates/pod-editor/tests/save_ui.rs",
+                                                                     " M crates/pod-editor/tests/tabs_lsp.rs"
+                                                                 ],
+                                                 "source_fingerprint_before":  "b6f7a039a8dd44185b9c348c0916bfa2e582927cca6bf5cc6efea39eef2ceac4",
+                                                 "source_fingerprint_after":  "b6f7a039a8dd44185b9c348c0916bfa2e582927cca6bf5cc6efea39eef2ceac4",
+                                                 "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-ui-20261118",
+                                                 "file":  "cargo",
+                                                 "arguments":  [
+                                                                   "test",
+                                                                   "-p",
+                                                                   "pod-app",
+                                                                   "review::qa",
+                                                                   "--locked",
+                                                                   "--",
+                                                                   "--nocapture"
+                                                               ],
+                                                 "started_at":  "2026-11-18T00:26:15.2375350Z",
+                                                 "finished_at":  "2026-11-18T00:33:29.8084176Z",
+                                                 "exit_code":  0,
+                                                 "check_status":  "PASS",
+                                                 "error":  null,
+                                                 "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\review-fixed-20261118-092615-238.log",
+                                                 "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\review-fixed-20261118-092615-238.log.stdout",
+                                                 "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\review-fixed-20261118-092615-238.log.stderr",
+                                                 "serialized":  true,
+                                                 "serialization_group":  "main",
+                                                 "resource_snapshot":  null
+                                             },
+                          "focused_editor":  {
+                                                 "executor_version":  3,
+                                                 "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                 "check_name":  "editor-fixes-and-rename",
+                                                 "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                                 "branch":  "Linejin/pod-qa-ui-20261118",
+                                                 "dirty_files":  [
+                                                                     " M crates/pod-app/src/review.rs",
+                                                                     " M crates/pod-app/src/review/controller.rs",
+                                                                     " M crates/pod-app/src/review/qa.rs",
+                                                                     " M crates/pod-editor/src/ui/workspace/files.rs",
+                                                                     " M crates/pod-editor/tests/save_ui.rs",
+                                                                     " M crates/pod-editor/tests/tabs_lsp.rs"
+                                                                 ],
+                                                 "source_fingerprint_before":  "264e99120fea304a2128b02cd767ec561e830e6351ee80b61a823d5d9038ed9a",
+                                                 "source_fingerprint_after":  "264e99120fea304a2128b02cd767ec561e830e6351ee80b61a823d5d9038ed9a",
+                                                 "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-ui-20261118",
+                                                 "file":  "cargo",
+                                                 "arguments":  [
+                                                                   "test",
+                                                                   "-p",
+                                                                   "pod-editor",
+                                                                   "--test",
+                                                                   "save_ui",
+                                                                   "--test",
+                                                                   "tabs_lsp",
+                                                                   "--locked",
+                                                                   "--",
+                                                                   "--nocapture"
+                                                               ],
+                                                 "started_at":  "2026-11-18T00:34:14.0891276Z",
+                                                 "finished_at":  "2026-11-18T00:38:38.4661330Z",
+                                                 "exit_code":  0,
+                                                 "check_status":  "PASS",
+                                                 "error":  null,
+                                                 "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\editor-fixes-and-rename-20261118-093414-089.log",
+                                                 "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\editor-fixes-and-rename-20261118-093414-089.log.stdout",
+                                                 "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\editor-fixes-and-rename-20261118-093414-089.log.stderr",
+                                                 "serialized":  true,
+                                                 "serialization_group":  "main",
+                                                 "resource_snapshot":  null
+                                             },
+                          "clippy":  {
+                                         "executor_version":  3,
+                                         "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                         "check_name":  "app-editor-clippy",
+                                         "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                         "branch":  "Linejin/pod-qa-ui-20261118",
+                                         "dirty_files":  [
+                                                             " M crates/pod-app/src/review.rs",
+                                                             " M crates/pod-app/src/review/controller.rs",
+                                                             " M crates/pod-app/src/review/qa.rs",
+                                                             " M crates/pod-editor/src/ui/workspace/files.rs",
+                                                             " M crates/pod-editor/tests/save_ui.rs",
+                                                             " M crates/pod-editor/tests/tabs_lsp.rs"
+                                                         ],
+                                         "source_fingerprint_before":  "264e99120fea304a2128b02cd767ec561e830e6351ee80b61a823d5d9038ed9a",
+                                         "source_fingerprint_after":  "264e99120fea304a2128b02cd767ec561e830e6351ee80b61a823d5d9038ed9a",
+                                         "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-ui-20261118",
+                                         "file":  "cargo",
+                                         "arguments":  [
+                                                           "clippy",
+                                                           "-p",
+                                                           "pod-app",
+                                                           "-p",
+                                                           "pod-editor",
+                                                           "-p",
+                                                           "pod-terminal-view",
+                                                           "-p",
+                                                           "pod-ui",
+                                                           "--all-targets",
+                                                           "--locked",
+                                                           "--",
+                                                           "-D",
+                                                           "warnings"
+                                                       ],
+                                         "started_at":  "2026-11-18T00:39:43.1940737Z",
+                                         "finished_at":  "2026-11-18T00:43:35.0893702Z",
+                                         "exit_code":  0,
+                                         "check_status":  "PASS",
+                                         "error":  null,
+                                         "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\app-editor-clippy-20261118-093943-194.log",
+                                         "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\app-editor-clippy-20261118-093943-194.log.stdout",
+                                         "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\app-editor-clippy-20261118-093943-194.log.stderr",
+                                         "serialized":  true,
+                                         "serialization_group":  "main",
+                                         "resource_snapshot":  null
+                                     },
+                          "full_check":  {
+                                             "executor_version":  3,
+                                             "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                             "check_name":  "profiles-final",
+                                             "source_commit":  "6ef0455a18930f06e0a7860a96495e85d55abdb4",
+                                             "branch":  "Linejin/pod-qa-ui-20261118",
+                                             "dirty_files":  [
+
+                                                             ],
+                                             "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                             "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                             "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-ui-20261118",
+                                             "file":  "cargo",
+                                             "arguments":  [
+                                                               "test",
+                                                               "-p",
+                                                               "pod-app",
+                                                               "-p",
+                                                               "pod-editor",
+                                                               "-p",
+                                                               "pod-terminal-view",
+                                                               "-p",
+                                                               "pod-ui",
+                                                               "--locked"
+                                                           ],
+                                             "started_at":  "2026-11-18T00:44:08.2422603Z",
+                                             "finished_at":  "2026-11-18T00:46:46.7576841Z",
+                                             "exit_code":  0,
+                                             "check_status":  "PASS",
+                                             "error":  null,
+                                             "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\profiles-final-20261118-094408-243.log",
+                                             "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\profiles-final-20261118-094408-243.log.stdout",
+                                             "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\profiles-final-20261118-094408-243.log.stderr",
+                                             "serialized":  true,
+                                             "serialization_group":  "main",
+                                             "resource_snapshot":  null
+                                         },
+                          "reported_passed":  640,
+                          "reported_ignored":  3,
+                          "native":  "PENDING",
+                          "combined_new_core":  "PENDING"
+                      },
+    "b11_retry_history":  {
+                              "original_failure":  {
+                                                       "executor_version":  3,
+                                                       "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                       "check_name":  "b11-baseline-retry",
+                                                       "source_commit":  "cf6346163216fcf82f0e04b4443c28bbeb69cbe1",
+                                                       "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                       "dirty_files":  [
+
+                                                                       ],
+                                                       "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                       "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                       "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                       "file":  "powershell",
+                                                       "arguments":  [
+                                                                         "-NoProfile",
+                                                                         "-File",
+                                                                         "tools/test-daemon-refactor.ps1",
+                                                                         "-Test",
+                                                                         "orch_runs",
+                                                                         "-Filter",
+                                                                         "linked_check_mail_retries_after_save_failure_and_restart",
+                                                                         "-Exact",
+                                                                         "-Keep"
+                                                                     ],
+                                                       "started_at":  "2026-11-18T00:29:30.5372659Z",
+                                                       "finished_at":  "2026-11-18T00:37:48.9127840Z",
+                                                       "exit_code":  1,
+                                                       "check_status":  "FAIL",
+                                                       "error":  null,
+                                                       "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\b11-baseline-retry-20261118-092930-538.log",
+                                                       "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\b11-baseline-retry-20261118-092930-538.log.stdout",
+                                                       "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\b11-baseline-retry-20261118-092930-538.log.stderr",
+                                                       "serialized":  true,
+                                                       "serialization_group":  "main",
+                                                       "resource_snapshot":  null
+                                                   },
+                              "coupled_failure":  {
+                                                      "executor_version":  3,
+                                                      "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                      "check_name":  "b11-draft-retry",
+                                                      "source_commit":  "3d4aa86540018c7cb86763ee154ce68f11b4d40e",
+                                                      "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                      "dirty_files":  [
+                                                                          " M crates/podd/src/server/groups.rs",
+                                                                          " M crates/podd/src/server/orch_runs.rs",
+                                                                          " M crates/podd/src/server/orch_runs/mail.rs",
+                                                                          " M crates/podd/src/server/orch_runs/supervisor.rs",
+                                                                          " M crates/podd/src/server/orch_store.rs",
+                                                                          " M crates/podd/src/server/review.rs",
+                                                                          "?? crates/podd/src/server/orch_runs/links.rs"
+                                                                      ],
+                                                      "source_fingerprint_before":  "518f1d06887aa2482d4b08541a1cdec6d5cbd8dde19530840f1f89242d718e2c",
+                                                      "source_fingerprint_after":  "518f1d06887aa2482d4b08541a1cdec6d5cbd8dde19530840f1f89242d718e2c",
+                                                      "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                      "file":  "powershell",
+                                                      "arguments":  [
+                                                                        "-NoProfile",
+                                                                        "-File",
+                                                                        "tools/test-daemon-refactor.ps1",
+                                                                        "-Test",
+                                                                        "orch_runs",
+                                                                        "-Filter",
+                                                                        "linked_check_mail_retries_after_save_failure_and_restart",
+                                                                        "-Exact",
+                                                                        "-Keep"
+                                                                    ],
+                                                      "started_at":  "2026-11-18T00:41:21.3386434Z",
+                                                      "finished_at":  "2026-11-18T00:44:55.0310741Z",
+                                                      "exit_code":  1,
+                                                      "check_status":  "FAIL",
+                                                      "error":  null,
+                                                      "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\b11-draft-retry-20261118-094121-338.log",
+                                                      "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\b11-draft-retry-20261118-094121-338.log.stdout",
+                                                      "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\b11-draft-retry-20261118-094121-338.log.stderr",
+                                                      "serialized":  true,
+                                                      "serialization_group":  "main",
+                                                      "resource_snapshot":  null
+                                                  },
+                              "core_reproduced_failure":  {
+                                                              "executor_version":  3,
+                                                              "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                              "check_name":  "b11-transient-baseline",
+                                                              "source_commit":  "ab931609a22ff005a52a6c596a84b1111bc32c6a",
+                                                              "branch":  "Linejin/pod-qa-core-20261118",
+                                                              "dirty_files":  [
+                                                                                  " M crates/pod-orch/src/engine/tests/link_mail.rs"
+                                                                              ],
+                                                              "source_fingerprint_before":  "918a5f71ee3c29a3c94fce43bf4a2a00d5bff88b1693140f23edeceb64f6e544",
+                                                              "source_fingerprint_after":  "918a5f71ee3c29a3c94fce43bf4a2a00d5bff88b1693140f23edeceb64f6e544",
+                                                              "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                                              "file":  "cargo",
+                                                              "arguments":  [
+                                                                                "test",
+                                                                                "-p",
+                                                                                "pod-orch",
+                                                                                "--locked",
+                                                                                "link_transient_"
+                                                                            ],
+                                                              "started_at":  "2026-11-18T00:49:12.9161220Z",
+                                                              "finished_at":  "2026-11-18T00:49:19.0082574Z",
+                                                              "exit_code":  101,
+                                                              "check_status":  "FAIL",
+                                                              "error":  null,
+                                                              "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b11-transient-baseline-20261118-094912-917.log",
+                                                              "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b11-transient-baseline-20261118-094912-917.log.stdout",
+                                                              "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b11-transient-baseline-20261118-094912-917.log.stderr",
+                                                              "serialized":  true,
+                                                              "serialization_group":  "core-dependency",
+                                                              "resource_snapshot":  {
+                                                                                        "free_gib":  11.881114959716797,
+                                                                                        "cpu_percent":  9
+                                                                                    }
+                                                          },
+                              "fixed_probes":  {
+                                                   "executor_version":  3,
+                                                   "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                   "check_name":  "b11-transient-fixed",
+                                                   "source_commit":  "ab931609a22ff005a52a6c596a84b1111bc32c6a",
+                                                   "branch":  "Linejin/pod-qa-core-20261118",
+                                                   "dirty_files":  [
+                                                                       " M crates/pod-orch/src/engine.rs",
+                                                                       " M crates/pod-orch/src/engine/mail.rs",
+                                                                       " M crates/pod-orch/src/engine/persistence.rs",
+                                                                       " M crates/pod-orch/src/engine/tests/link_mail.rs"
+                                                                   ],
+                                                   "source_fingerprint_before":  "4d35d2851073b863b4761251005f3ce433e5ee95ceb5b9754aaf3185cef5a2f7",
+                                                   "source_fingerprint_after":  "4d35d2851073b863b4761251005f3ce433e5ee95ceb5b9754aaf3185cef5a2f7",
+                                                   "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                                   "file":  "cargo",
+                                                   "arguments":  [
+                                                                     "test",
+                                                                     "-p",
+                                                                     "pod-orch",
+                                                                     "--locked",
+                                                                     "link_transient_"
+                                                                 ],
+                                                   "started_at":  "2026-11-18T00:50:33.3871508Z",
+                                                   "finished_at":  "2026-11-18T00:50:45.6316640Z",
+                                                   "exit_code":  0,
+                                                   "check_status":  "PASS",
+                                                   "error":  null,
+                                                   "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b11-transient-fixed-20261118-095033-388.log",
+                                                   "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b11-transient-fixed-20261118-095033-388.log.stdout",
+                                                   "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b11-transient-fixed-20261118-095033-388.log.stderr",
+                                                   "serialized":  true,
+                                                   "serialization_group":  "core-dependency",
+                                                   "resource_snapshot":  {
+                                                                             "free_gib":  12.185157775878906,
+                                                                             "cpu_percent":  62
+                                                                         }
+                                               },
+                              "fixed_orch_profile":  {
+                                                         "executor_version":  3,
+                                                         "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                         "check_name":  "b11-transient-orch-profile",
+                                                         "source_commit":  "ab931609a22ff005a52a6c596a84b1111bc32c6a",
+                                                         "branch":  "Linejin/pod-qa-core-20261118",
+                                                         "dirty_files":  [
+                                                                             " M crates/pod-orch/src/engine.rs",
+                                                                             " M crates/pod-orch/src/engine/mail.rs",
+                                                                             " M crates/pod-orch/src/engine/persistence.rs",
+                                                                             " M crates/pod-orch/src/engine/tests/link_mail.rs"
+                                                                         ],
+                                                         "source_fingerprint_before":  "4d35d2851073b863b4761251005f3ce433e5ee95ceb5b9754aaf3185cef5a2f7",
+                                                         "source_fingerprint_after":  "4d35d2851073b863b4761251005f3ce433e5ee95ceb5b9754aaf3185cef5a2f7",
+                                                         "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                                         "file":  "cargo",
+                                                         "arguments":  [
+                                                                           "test",
+                                                                           "-p",
+                                                                           "pod-orch",
+                                                                           "--locked"
+                                                                       ],
+                                                         "started_at":  "2026-11-18T00:51:32.9224085Z",
+                                                         "finished_at":  "2026-11-18T00:51:37.5783508Z",
+                                                         "exit_code":  0,
+                                                         "check_status":  "PASS",
+                                                         "error":  null,
+                                                         "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b11-transient-orch-profile-20261118-095132-922.log",
+                                                         "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b11-transient-orch-profile-20261118-095132-922.log.stdout",
+                                                         "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b11-transient-orch-profile-20261118-095132-922.log.stderr",
+                                                         "serialized":  true,
+                                                         "serialization_group":  "core-dependency",
+                                                         "resource_snapshot":  {
+                                                                                   "free_gib":  11.844913482666016,
+                                                                                   "cpu_percent":  57
+                                                                               }
+                                                     },
+                              "worker_supplement":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                              "integrated_supplement":  "4ef5745",
+                              "daemon_retest":  "PENDING"
+                          },
+    "b21_bundle_milestone":  {
+                                 "check":  {
+                                               "executor_version":  3,
+                                               "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                               "check_name":  "conpty-copy-fixed-holder",
+                                               "source_commit":  "7603eeb9429c5fbfbb46f4df8e2c712999859eff",
+                                               "branch":  "Linejin/pod-qa-daemon-20261118",
+                                               "dirty_files":  [
+                                                                   " M crates/podd/src/server/groups.rs",
+                                                                   " M crates/podd/src/server/orch_runs.rs",
+                                                                   " M crates/podd/src/server/orch_runs/mail.rs",
+                                                                   " M crates/podd/src/server/orch_runs/supervisor.rs",
+                                                                   " M crates/podd/src/server/orch_store.rs",
+                                                                   " M crates/podd/src/server/review.rs",
+                                                                   "?? crates/podd/src/server/orch_runs/links.rs"
+                                                               ],
+                                               "source_fingerprint_before":  "518f1d06887aa2482d4b08541a1cdec6d5cbd8dde19530840f1f89242d718e2c",
+                                               "source_fingerprint_after":  "518f1d06887aa2482d4b08541a1cdec6d5cbd8dde19530840f1f89242d718e2c",
+                                               "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                               "file":  "powershell",
+                                               "arguments":  [
+                                                                 "-NoProfile",
+                                                                 "-File",
+                                                                 "tools/test-daemon-refactor.ps1",
+                                                                 "-Test",
+                                                                 "holder_contract",
+                                                                 "-Filter",
+                                                                 "--show-output",
+                                                                 "-Threads",
+                                                                 "2",
+                                                                 "-Keep"
+                                                             ],
+                                               "started_at":  "2026-11-18T00:47:49.9124038Z",
+                                               "finished_at":  "2026-11-18T00:48:30.5559894Z",
+                                               "exit_code":  0,
+                                               "check_status":  "PASS",
+                                               "error":  null,
+                                               "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\conpty-copy-fixed-holder-20261118-094749-913.log",
+                                               "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\conpty-copy-fixed-holder-20261118-094749-913.log.stdout",
+                                               "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\conpty-copy-fixed-holder-20261118-094749-913.log.stderr",
+                                               "serialized":  true,
+                                               "serialization_group":  "main",
+                                               "resource_snapshot":  null
+                                           },
+                                 "reported_passed":  7,
+                                 "worker_commits":  [
+                                                        "0d7f6de4a736270245d2c916f2b13fc5052de9ce",
+                                                        "e6bc59b0c53fa529055fbbf979a8988a2689af73",
+                                                        "dd163b6df01eace2a289680a5dcff660257e9bcf",
+                                                        "7603eeb9429c5fbfbb46f4df8e2c712999859eff"
+                                                    ],
+                                 "integration_commits":  [
+                                                             "f4c120f",
+                                                             "2cddfc8",
+                                                             "266776d",
+                                                             "87cd4dc"
+                                                         ],
+                                 "scope":  "Build helper and actual holder provider; frozen daemon outbox draft present in test tree; whole integration retest pending"
+                             },
+    "rust_analyzer_setup":  {
+                                "check":  {
+                                              "executor_version":  3,
+                                              "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                              "check_name":  "setup-rust-analyzer",
+                                              "source_commit":  "2cddfc8cca79addbc204c0d60f2fc473a6970e59",
+                                              "branch":  "improvements/stability-foundation",
+                                              "dirty_files":  [
+
+                                                              ],
+                                              "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                              "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                              "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-improvements",
+                                              "file":  "rustup.exe",
+                                              "arguments":  [
+                                                                "component",
+                                                                "add",
+                                                                "rust-analyzer",
+                                                                "--toolchain",
+                                                                "stable-x86_64-pc-windows-msvc"
+                                                            ],
+                                              "started_at":  "2026-11-18T00:44:20.2238302Z",
+                                              "finished_at":  "2026-11-18T00:44:22.3239871Z",
+                                              "exit_code":  0,
+                                              "check_status":  "PASS",
+                                              "error":  null,
+                                              "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-improvements\\target\\feature-validation\\20261118-085848\\coordinator-v2\\setup-rust-analyzer-20261118-094420-224.log",
+                                              "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-improvements\\target\\feature-validation\\20261118-085848\\coordinator-v2\\setup-rust-analyzer-20261118-094420-224.log.stdout",
+                                              "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-improvements\\target\\feature-validation\\20261118-085848\\coordinator-v2\\setup-rust-analyzer-20261118-094420-224.log.stderr",
+                                              "serialized":  false,
+                                              "serialization_group":  "main",
+                                              "resource_snapshot":  null
+                                          },
+                                "version":  "rust-analyzer 1.100.0 (0ef1bc386 2026-11-09)",
+                                "compiler_unchanged":  "rustc 1.100.0",
+                                "real_tests":  "PENDING"
+                            },
+    "completed_core_profile_records":  [
+                                           {
+                                               "executor_version":  3,
+                                               "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                               "check_name":  "core-final",
+                                               "source_commit":  "ab931609a22ff005a52a6c596a84b1111bc32c6a",
+                                               "branch":  "Linejin/pod-qa-core-20261118",
+                                               "dirty_files":  [
+
+                                                               ],
+                                               "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                               "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                               "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                               "file":  "cargo",
+                                               "arguments":  [
+                                                                 "test",
+                                                                 "-p",
+                                                                 "pod-status",
+                                                                 "-p",
+                                                                 "pod-storage",
+                                                                 "-p",
+                                                                 "pod-process",
+                                                                 "-p",
+                                                                 "pod-protocol",
+                                                                 "-p",
+                                                                 "pod-client",
+                                                                 "--locked"
+                                                             ],
+                                               "started_at":  "2026-11-18T00:28:13.0432027Z",
+                                               "finished_at":  "2026-11-18T00:38:11.1545888Z",
+                                               "exit_code":  0,
+                                               "check_status":  "PASS",
+                                               "error":  null,
+                                               "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\core-final-20261118-092813-044.log",
+                                               "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\core-final-20261118-092813-044.log.stdout",
+                                               "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\core-final-20261118-092813-044.log.stderr",
+                                               "serialized":  true,
+                                               "serialization_group":  "main",
+                                               "resource_snapshot":  null
+                                           },
+                                           {
+                                               "executor_version":  3,
+                                               "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                               "check_name":  "orch-final",
+                                               "source_commit":  "ab931609a22ff005a52a6c596a84b1111bc32c6a",
+                                               "branch":  "Linejin/pod-qa-core-20261118",
+                                               "dirty_files":  [
+
+                                                               ],
+                                               "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                               "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                               "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                               "file":  "cargo",
+                                               "arguments":  [
+                                                                 "test",
+                                                                 "-p",
+                                                                 "pod-orch",
+                                                                 "--locked"
+                                                             ],
+                                               "started_at":  "2026-11-18T00:38:11.2571083Z",
+                                               "finished_at":  "2026-11-18T00:38:46.4163660Z",
+                                               "exit_code":  0,
+                                               "check_status":  "PASS",
+                                               "error":  null,
+                                               "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\orch-final-20261118-093811-257.log",
+                                               "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\orch-final-20261118-093811-257.log.stdout",
+                                               "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\orch-final-20261118-093811-257.log.stderr",
+                                               "serialized":  true,
+                                               "serialization_group":  "main",
+                                               "resource_snapshot":  null
+                                           },
+                                           {
+                                               "executor_version":  3,
+                                               "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                               "check_name":  "mods-final",
+                                               "source_commit":  "ab931609a22ff005a52a6c596a84b1111bc32c6a",
+                                               "branch":  "Linejin/pod-qa-core-20261118",
+                                               "dirty_files":  [
+
+                                                               ],
+                                               "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                               "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                               "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                               "file":  "cargo",
+                                               "arguments":  [
+                                                                 "test",
+                                                                 "-p",
+                                                                 "pod-mods",
+                                                                 "--locked"
+                                                             ],
+                                               "started_at":  "2026-11-18T00:38:46.4443653Z",
+                                               "finished_at":  "2026-11-18T00:39:35.3458061Z",
+                                               "exit_code":  0,
+                                               "check_status":  "PASS",
+                                               "error":  null,
+                                               "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\mods-final-20261118-093846-444.log",
+                                               "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\mods-final-20261118-093846-444.log.stdout",
+                                               "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\mods-final-20261118-093846-444.log.stderr",
+                                               "serialized":  true,
+                                               "serialization_group":  "main",
+                                               "resource_snapshot":  null
+                                           },
+                                           {
+                                               "executor_version":  3,
+                                               "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                               "check_name":  "discovery-final",
+                                               "source_commit":  "ab931609a22ff005a52a6c596a84b1111bc32c6a",
+                                               "branch":  "Linejin/pod-qa-core-20261118",
+                                               "dirty_files":  [
+
+                                                               ],
+                                               "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                               "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                               "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                               "file":  "cargo",
+                                               "arguments":  [
+                                                                 "test",
+                                                                 "-p",
+                                                                 "pod-discover",
+                                                                 "--locked"
+                                                             ],
+                                               "started_at":  "2026-11-18T00:39:35.3668068Z",
+                                               "finished_at":  "2026-11-18T00:43:43.4424906Z",
+                                               "exit_code":  0,
+                                               "check_status":  "PASS",
+                                               "error":  null,
+                                               "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\discovery-final-20261118-093935-366.log",
+                                               "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\discovery-final-20261118-093935-366.log.stdout",
+                                               "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\discovery-final-20261118-093935-366.log.stderr",
+                                               "serialized":  true,
+                                               "serialization_group":  "main",
+                                               "resource_snapshot":  null
+                                           },
+                                           {
+                                               "executor_version":  3,
+                                               "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                               "check_name":  "forge-final",
+                                               "source_commit":  "ab931609a22ff005a52a6c596a84b1111bc32c6a",
+                                               "branch":  "Linejin/pod-qa-core-20261118",
+                                               "dirty_files":  [
+
+                                                               ],
+                                               "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                               "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                               "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                               "file":  "cargo",
+                                               "arguments":  [
+                                                                 "test",
+                                                                 "-p",
+                                                                 "pod-forge",
+                                                                 "--locked"
+                                                             ],
+                                               "started_at":  "2026-11-18T00:43:43.4654934Z",
+                                               "finished_at":  "2026-11-18T00:47:11.2911587Z",
+                                               "exit_code":  0,
+                                               "check_status":  "PASS",
+                                               "error":  null,
+                                               "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\forge-final-20261118-094343-465.log",
+                                               "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\forge-final-20261118-094343-465.log.stdout",
+                                               "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\forge-final-20261118-094343-465.log.stderr",
+                                               "serialized":  true,
+                                               "serialization_group":  "main",
+                                               "resource_snapshot":  null
+                                           }
+                                       ]
 }
