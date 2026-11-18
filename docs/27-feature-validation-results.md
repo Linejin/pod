@@ -1,22 +1,59 @@
 # 기능 검증과 수정 실행 결과
 
-실행: 2026-11-18-01 · 상태: 실행 중 · 기준: improvements/stability-foundation의 fd9a1f04f66864cdeadfe41bc703ad3a02cf5792
+실행: 2026-11-18-01 · 상태: 범위 제한을 기록하고 완료 · 최종 통합 커밋: `2405f2f58f3cbedb29b35c4a421b9f02c7a550ab` · branch: `improvements/stability-foundation`
 
-[기능 목록과 검증 계획](26-feature-validation.md)의 91개 기능을 대상으로 자동 검사, 실제 UI와 도구 검사를 실행한다. 기능별 결과는 [결과 레코드](validation/2026-11-18/results.json)에 저장하고, 재현된 결함은 담당 worker branch에서 수정한 뒤 통합 브랜치에서 검토한다.
+[기능 목록과 검증 계획](26-feature-validation.md)의 91개 기능을 기준으로 자동 검사, 실제 UI, 도구 및 패키징 경로를 검증했다. 재현된 결함은 전용 worker branch에서 수정하고 통합 branch에서 확인했다. 현재 기능별 판정은 [기계 판독 결과 레코드](validation/2026-11-18/results.json)에 저장했다.
 
-## 최신 통합 검증 상태
+## 최종 기능 커버리지
 
-깨끗한 779456ecf525c5a1ccdc115854bcfd64deb12af5에서 배포 대상 19개 package와 daemon integration target 37개를 모두 실행했다. 최신 전체 profile 집계는 **1,449개 통과·1개 실패·4개 ignored·1개 명시적 filtered**다. 앞선 worker별 검사를 더해 고유 테스트 수를 부풀리지 않는다. 전체 빌드, all-target Clippy(-D warnings), 전체 포맷과 정책 검사 6개는 통과했다. 서명 경로 스크립트는 29개 assertion을 통과했으며 실제 파일 서명이나 새 설치 파일 생성은 하지 않았다.
+엄격한 기능 절차 기준으로 **14 PASS · 21 BLOCKED · 56 NOT_RUN · 0 미해결 FAIL**이다. 자동·native의 일부 assertion이 통과해도 남은 기능 절차를 대신하지 않으며, EDIT05와 EDIT06은 이번에 확인한 읽기 전용 하위 사례가 통과했지만 전체 기능 상태는 NOT_RUN로 둔다.
 
-남은 실패는 attach_snapshot_then_live_bytes_without_gaps_and_resize의 마지막 live 줄 검사다. 진단에서 1~299줄·바이트 오프셋·resize 순서·300줄 개수는 정확했고, 90칸 길이의 PowerShell 프롬프트가 폭 90으로 resize된 뒤 마지막 줄을 덮어쓰는 raw cursor 명령을 확인했다. 명시적 90칸 prompt에서도 재현하고 짧은 prompt에서는 기존 검증 조건이 통과했다. resize 단독으로는 모든 줄을 보존하며, 캡처한 cursor 이동 뒤 `>` 바이트를 쓸 때 마지막 줄이 바뀌는 결정적 replay도 통과했다. 현재 제안은 제품 코드 수정이 아니라 이 transport 검사의 prompt를 경로와 무관하게 고정하고 경계 replay를 남기는 tests/daemon.rs 보완이다. 담당 worker의 인접 검사와 통합본 재검증을 마칠 때까지 자동 검증 전체는 FAIL을 유지한다.
+| 판정 | 기능 ID | 설명 |
+|---|---|---|
+| PASS (14) | SYS06, SYS07, SYS08, TASK04, STATE04, UI05, REVIEW03, ORCH03, ORCH10, ORCH11, ORCH12, REMOTE02, MOBILE01, MOBILE02 | 정의된 기능 절차 범위에서 완료 |
+| BLOCKED (21) | SYS01–SYS05, TASK03, TASK08, STATE03, REVIEW04, GROUP01, GATE02, ORCH02, ORCH05, ORCH08, PR02, PR03, DISC03, REMOTE01, REMOTE03, REMOTE04, REMOTE05 | 별도 설치/SSH/GitHub 환경, 허용 정책 또는 권한이 없어 핵심 경로를 증명하지 못함 |
+| NOT_RUN (56) | 위 두 행 이외의 기능 | 자동 assertion 일부가 있어도 전체 문서 절차나 native 조합이 미완료 |
 
-별도 실제 검증에서는 설정 진입 세 경로·light 테마 저장/재시작·인접 검색 버튼·빈 제목 표시줄 hit-test, 한글 IME의 선언한 조합/수정/삭제 취소/공백 확정, rust-analyzer 검사 2개, UIA scene 13개가 통과했다. 7종 레이아웃의 workspace/settings·dark/light 캡처 28장은 worker와 coordinator가 contact sheet로 검토했다. Narrator 낭독·전체 DPI/IME/native 흐름 조합·144 DPI pixel golden과 96 DPI 캡처의 비교는 실행하지 않았다.
+커버리지 감사는 947개 고유 시나리오와 1,248개 기능 연결을 정리했고, 근거가 약한 worker 연결 288개는 제외했다. 전체 목록·누락 절차·상태 근거는 ledger를 기준으로 한다. `MOBILE01/02` PASS는 문서에 적힌 로컬 M1 API 범위이며 phone/QR/listener UI를 구현하거나 검증했다는 뜻이 아니다.
 
-실제 Claude와 Codex는 독립 fixture에서 실행됐으나 각각 Edit 권한 거부와 read-only/command 정책으로 수정 과제가 BLOCKED다. agent exit 0을 성공으로 세지 않는다. GitHub read-only 상태 조회는 통과했지만 해당 fixture의 PR/check가 0개여서 PR 생성·CI·병합을 증명하지 않는다. 지정되지 않은 SSH host·격리 설치 사용자/VM·휴대폰 검증도 완료로 처리하지 않는다. 기존 인증 경로 사용은 별도 승인 범위였고, 실행 중 Claude settings.json의 크기/mtime 변경과 새 .claude.json을 관찰했다. 내용·원인을 확인하지 않아 전역 설정이 완전히 불변이었다고 주장하거나 임의 복원하지 않는다.
+## 통합·자동 검사 최종 상태
 
-통합 보고서·정확한 명령·실패 이력·package별 수치·cleanup은 coordination-validation/reports/integration-final의 report.md, final-results.json, package-results.json, check-results.json에 보존한다. 소스 수정 없이 검증한 worker는 인계 후 활성 child와 잔류 fixture/target 프로세스 0개를 확인했다. 최종 기능 범위 감사와 attach 보완은 별도 worker에서 진행 중이다.
+기존 전체 자동 profile의 합성 결과는 **1,451 PASS · 0 FAIL · 4 ignored · 1 filtered**다. 이 수치는 `02177f7`에서 다시 실행한 25개와 바뀌지 않은 `779456e` 단계에서 이월한 1,426개를 합친 것이며, 단일 명령으로 최종 `2405f2f`에서 1,451개를 실행한 결과가 아니다. 초기 attach 검사의 마지막 줄 실패는 짧고 고정된 prompt와 결정적 raw replay를 추가한 tests-only 수정으로 해결했다. 과거 실패 로그는 남겨 두었다.
 
-## 환경과 실행 규칙
+최종 `2405f2f` 통합 worktree에서 `cargo test -p pod-editor --test save_ui`와 `cargo build -p pod-app`가 통과했다. 읽기 전용 수정 worker는 관련 editor/app/toolkit 범위에서 557 PASS·2 ignored, app/editor와 toolkit Clippy, vendor notice/provenance 확인을 완료했다. 통합본의 관련 editor/app/vendor 경로가 worker 검증 트리와 같음을 확인했다. 전체 자동 profile의 기존 수치와 최신 focused 확인은 구분해 해석한다.
+
+실제 Windows native UIA 확인은 새 앱 SHA-256 `28A0DCE852A785AA4D85A42BB6DA190586C26A78A905657DCE21BFAFFEB47680`에서 6개 시나리오를 통과했다. 3 MiB와 디코딩 불가 파일은 두 UIA `IsReadOnly` 조회가 모두 true였고, UIA 쓰기·실제 입력이 내용을 바꾸지 않았으며 tab은 깨끗했고 disk byte가 보존됐다. 안전한 작은 파일로 reload하면 두 flag가 false로 바뀌고 UIA/실제 편집과 저장이 가능했다. 자세한 stage 기록은 아래의 최종 native 검증 절에 정리한다.
+
+별도 native 검증에서는 설정 진입 세 경로와 font/theme/display/behavior restart 저장, 리뷰 초안 이동과 daemon 저장 응답 대기 중 새 입력 보존도 확인했다. 한글 IME 선언 범위, rust-analyzer smoke/code-action 2개, UIA scene 13개, 7개 레이아웃의 dark/light 화면 28장 검토 등 이전 증거는 해당 절의 제한과 함께 유지한다. Narrator, 높은 DPI 전체 조합, 전체 글꼴 후보/옵션, 실제 native LSP rename URI는 완료로 계산하지 않는다.
+
+실제 Codex와 Claude 수정 요청은 유효한 격리 fixture에서도 현재 정책상 거부되어 BLOCKED다. GitHub는 read-only 조회만 통과했고 fixture에 PR/check가 없어 write 경로를 증명하지 않았다. authorized SSH host, disposable install user/VM, phone UI fixture도 없어 각각 BLOCKED 또는 NOT_RUN다. 실행 중 Claude 설정 파일의 metadata 변화는 관찰했으나 원인과 내용은 확인하지 않았다.
+
+패키지 gate는 최종 `2405f2f`에서 다시 실행했고 `cargo-deny`가 exit 1을 반환했다. `chrono 0.4.45`의 `RUSTSEC-2026-0543` unmaintained advisory가 원인이며 bans/licenses/sources 검사는 통과했다. 승인된 예외나 정책 완화는 하지 않았다. release compile, 새 EXE/ZIP, extraction 및 launch smoke는 실행되지 않았다. REMOTE05의 native file/directory symlink 생성은 Win32 1314 `ERROR_PRIVILEGE_NOT_HELD`로 막혔다. 필요한 권한·Developer Mode 변경 없이 남은 symlink boundary assertions는 BLOCKED다. 이 범위 제한은 해결된 제품 오류와 분리해 기록한다.
+
+모든 결과·case 이력·missing matrix·명령과 증거 경로는 ledger와 `C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/` 아래 보고서에 보존한다. 원래 프로젝트의 main commit `e3b4db818afd62b7ad9eff3fd8ae06166d15f51b`은 변경하지 않았고, merge/push/PR/release도 하지 않았다. 아래 세부 실행 기록은 당시 시점의 상태를 보존한 이력이다. 최신 상태 판정은 이 요약과 ledger를 기준으로 한다.
+
+## 최종 native 데이터·접근성 결과
+
+| 기능 | 최신 결과 | 범위 및 남은 부분 |
+|---|---|---|
+| UI05 | 설정 창 세 경로와 font/display/behavior 값의 재시작 보존 PASS | 96 DPI fixture 범위. 모든 후보 값, 고 DPI, Narrator, 저장 실패 주입은 미실행 |
+| EDIT05 | save-all byte/인코딩 사례와 마지막 3 MiB·undecodable 읽기 전용 UIA 시나리오 PASS | 최종 UIA 수정 포함 source `2405f2f`. 전체 feature procedure의 모든 저장·거부 matrix를 전부 실행한 것은 아니므로 overall `NOT_RUN` |
+| EDIT06 | external conflict/reload/diff·overwrite와 read-only 재로드 UIA 사례 PASS | 실제 권한/ACL 거부 및 고급 provider/LSP 경계 조합이 남아 overall `NOT_RUN` |
+| EDIT07 | dirty file/parent rename, background save-all, 옛 경로 재사용, saved tab close PASS | actual rust-analyzer URI 재요청과 모든 clean/background permutation은 NOT_RUN |
+| REVIEW03 | UIA 초안 A/B 이동과 actual isolated daemon 응답 지연 중 새 입력 보존 PASS | agent 전송은 하지 않음. restart draft recovery는 별도 범위 |
+| REMOTE05 | junction/hardlink 경로 검사 1건과 loopback remote-files 4건 PASS | native file/directory symlink 생성이 Win32 1314로 거부되어 핵심 경계 검증 BLOCKED |
+
+읽기 전용 결함은 두 단계로 수정했다. 통합 `c7a5f50`의 `EditorWorkspace`가 실제 렌더링 `Editor`에도 readonly 정책을 넘기게 했고, 통합 `2405f2f`에는 `gpui-base 0.9.0`/`gpui-pre 0.3.11`의 저장소 관리형 패치를 더해 기존 AccessKit 입력 노드가 현재 readonly 값을 내보내게 했다. 후속 reload가 같은 node를 editable로 돌리는 것도 확인했다.
+
+검증은 worker branch `9b3ca5e`에서 editor/app 557 tests PASS·2 ignored, app/editor와 toolkit Clippy, vendor notice/provenance PASS였고 관련 source subtree가 통합본과 같음을 확인했다. 통합 `2405f2f`에서는 `cargo test -p pod-editor --test save_ui`와 `cargo build -p pod-app`를 각각 재실행해 통과했다. 실제 UIA 재검증은 `pod-app.exe` SHA-256 `28A0DCE852A785AA4D85A42BB6DA190586C26A78A905657DCE21BFAFFEB47680`에서 6개 scenario·9개 case mapping이 모두 PASS였다. 초기/재로드 대용량 및 undecodable buffer의 두 `IsReadOnly` 조회, UIA SetValue 거부, native input 차단, clean tab, exact disk bytes와 안전한 작은 파일 복귀를 검사했다.
+
+증거는 `C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/native-data-followup/report.md`, `uia-readonly-fix/report.md`, `native-uia-readonly-final/report.md`에 있고, final UIA report 아래 case assertions·input log·actual/expected byte artifacts·hashes·cleanup audit가 보존돼 있다. 통합 editor suite와 app build 로그는 `reports/uia-readonly-fix/integration/`에 보존한다. 역사적 UIA FAIL은 지우지 않고 final cases에 별도 PASS phase를 추가했다.
+
+최종 integration HEAD `2405f2f`의 `cargo-deny --log-level error check`는 FAIL이다. locked `chrono 0.4.45`에 대한 `RUSTSEC-2026-0543` unmaintained advisory가 mandatory policy를 막고, bans/licenses/sources는 통과했다. 이 gate 이후 release compile은 시작하지 않았으며 새 installer/portable ZIP은 없다. 현재 HEAD의 정확한 결과는 `C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/package-followup/current-integration/cargo-deny-current-integration-20261118-145857-707.log`에 있다. 기존 package follow-up report에는 더 이른 source의 각 시도와 no-artifact audit가 기록돼 있다.
+
+## 실행 환경과 당시 진행 기록
+
+아래 실행 메모는 단계별로 쓴 이력이라 당시의 `PENDING`/`진행 중` 상태를 그대로 포함한다. 현재 결과는 이 문서의 최종 요약과 ledger를 우선한다.
 
 - Windows 11 Home, OS build 10.0.26200, x86_64-pc-windows-msvc.
 - rustc 1.100.0 (0ef1bc386), cargo 1.100.0 (3acc79c0c). 이번 실행에서는 Rust 버전 조회가 성공했다.
