@@ -23,9 +23,15 @@ fn main() {
         );
         return;
     }
-    // OUT_DIR = <target>/<profile>/build/podd-<hash>/out
+    // Cargo supports both build/podd-<hash>/out and
+    // build/podd/<hash>/out. Locate the profile by the build directory,
+    // rather than assuming a fixed number of ancestors.
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
-    let Some(profile_dir) = out.ancestors().nth(3) else {
+    let Some(profile_dir) = out
+        .ancestors()
+        .find(|dir| dir.file_name().is_some_and(|name| name == "build"))
+        .and_then(Path::parent)
+    else {
         return;
     };
     for dir in [profile_dir.to_path_buf(), profile_dir.join("deps")] {
