@@ -1,4 +1,4 @@
-﻿{
+{
     "run":  "2026-11-18-01",
     "source_commit":  "fd9a1f04f66864cdeadfe41bc703ad3a02cf5792",
     "branch":  "improvements/stability-foundation",
@@ -88,7 +88,20 @@
                          "feature":  "프로토콜 버전·클라이언트 호환",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "SYS08-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Protocol version negotiation and v18-v21 downgrade goldens, wire/schema/serde contracts; client rejects invalid attach snapshot streams",
+                                           "actual":  "pod-protocol wire_golden/protocol tests; pod-client snapshot_chunks_join_and_refuse_bad_streams; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -297,7 +310,20 @@
                          "feature":  "훅·OSC·휴리스틱 상태와 출처",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "STATE01-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Status transitions, hook/OSC/mod/heuristic priority, blocked answers, stale evidence, ack and process exit",
+                                           "actual":  "state_machine + hooks + heuristics + mod_source; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -425,6 +451,20 @@
                                                              "B20"
                                                          ],
                                            "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "STATE04-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Every fixed chunk size yields the same final snapshot and three turns; coalesced restart preserves turn; hook priority and ST fragments/query preserved; same-final-state reports last transition",
+                                           "actual":  "osc_turns_are_independent_of_chunk_boundaries; coalesced_osc_preserves_hook_precedence_and_program_boundaries; coalesced_turn_returns_last_transition_even_when_final_state_is_unchanged; fragmented_st_osc_and_hook_blocked_end_match_separate_reports; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
                                        }
                                    ],
                          "notes":  [
@@ -1051,7 +1091,20 @@
                          "feature":  "Run·Item·의존관계·조회",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "ORCH01-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "IDs, dependency blocking/promotion, bad references, persisted runs/items and waiting for other items",
+                                           "actual":  "ids_items_deps_and_reload; waiting_for_other_items; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1073,7 +1126,20 @@
                          "feature":  "완료 보고·중복·재시도·generation",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "ORCH03-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Token/generation fences, same/different duplicate completion, retry, failed mail/snapshot writes and journal replay",
+                                           "actual":  "fences_token_and_generation; done_with_a_failing_mail_write_changes_nothing; done_recorded_in_mail_survives_a_failed_run_write; replay_skips_a_reopened_attempt; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1163,6 +1229,20 @@
                                                              "B11"
                                                          ],
                                            "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "ORCH04-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Recipient routing, ask/reply threads, read receipts/reload, provenance independent of message text, idempotent Pod link mail across partial/ambiguous append errors, transient lock retry and restart without clearing startup fences",
+                                           "actual":  "mail_check_ack_wake_and_reopen; mail_of_lists_a_run_without_acking; provenance_comes_from_records_not_text; link_mail (8 tests); see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
                                        }
                                    ],
                          "notes":  [
@@ -1174,7 +1254,20 @@
                          "feature":  "깨우기·전달 불확실·재시작",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "ORCH05-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Working/idle/unknown wake decisions, source priority, pending/delivered/failed/unconfirmed markers and restart",
+                                           "actual":  "wake_rules_without_a_status_source; wake_rules_with_a_status_source; reports_from_the_newest_report; wake_scheduled_delivered_failed_and_restart; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1196,7 +1289,20 @@
                          "feature":  "동시성·CPU·메모리·디스크 큐",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "ORCH07-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "FIFO admission, run/global worker caps, CPU/memory/disk gating, snapshot failure retaining launch/token and restart retry",
+                                           "actual":  "resource tests; queue_admits_in_fifo_order_and_survives_reload; attempt_persistence admission tests; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1207,7 +1313,20 @@
                          "feature":  "감독·대기·lost·회로 차단·중첩",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "ORCH08-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Breaker after three failed starts; depth/worker limits; waiting dependencies; status turn compatibility supplied by STATE04",
+                                           "actual":  "breaker_opens_after_three_start_failures; depth_and_worker_caps; waiting_for_other_items; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1319,6 +1438,20 @@
                                                              "B10"
                                                          ],
                                            "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "ORCH11-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Read and directory errors diagnosed; incomplete recovery rejects mutations/request lookup until reload; run directory IDs reserved; sharing violations preserve bytes; journal replay deferred; prior persistence regressions preserved",
+                                           "actual":  "recovery_reads (5 tests); attempt_persistence; store tests; completion journaling tests; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
                                        }
                                    ],
                          "notes":  [
@@ -1330,7 +1463,20 @@
                          "feature":  "worker endpoint·token·허용 커밋",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "ORCH12-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Token and generation rejection, policy classification only tightens, broker denies injected requests, provenance/role-token sanitization",
+                                           "actual":  "fences_token_and_generation; policy tests; trust tests; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1363,7 +1509,20 @@
                          "feature":  "원격 인식·상태·checks·리뷰 결정",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "PR01-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Local fixture remote detection, URL/redaction, gh fixture parsing, check verdicts and error classification",
+                                           "actual":  "remote tests; gh parse/check tests; error tests; fake injected_failures_and_no_remote; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1374,7 +1533,20 @@
                          "feature":  "작업 브랜치 push·PR 초안 생성·열기",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "PR02-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Fake push prerequisite/create/existing PR reuse; exact gh stdin/body/base commands; failure classification",
+                                           "actual":  "fake create_requires_a_push_then_tracks_checks_to_merge; gh create_* and push_errors_are_classified; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1385,7 +1557,20 @@
                          "feature":  "merge 방식·확인·실패 처리",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "PR03-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Fake draft/check refusal and merge result; merge method flags and recorded runner requests",
+                                           "actual":  "fake drafts_cannot_merge_and_close_works; create_requires_a_push_then_tracks_checks_to_merge; gh push_merge_close_and_find_commands; merge_method_words; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1396,7 +1581,20 @@
                          "feature":  "모드 목록·설치 경로·enable·reload",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "MOD01-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Fixture mod discovery, enable/grants persistence, reload/errors and failed state writes",
+                                           "actual":  "discovery_enable_grant_and_persistence; state_file_write_failures_are_reported; manifest tests; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1407,7 +1605,20 @@
                          "feature":  "JS sandbox·타이머·예산·오류 격리",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "MOD02-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "CPU/memory/error limits stop offending JS while healthy mod runs; denied filesystem/network/process/modules; timers/rate/event queue limits",
+                                           "actual":  "runtime tests; looping_throwing_and_memory_hungry_mods_are_stopped; rate_limits; queue_overflow_is_counted_not_blocking; timer tests; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1418,7 +1629,20 @@
                          "feature":  "상태 detector·알림·레이아웃 preset",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "MOD03-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Detector terminal matching, state hints, notices, layout-only mods and presets through fake host",
+                                           "actual":  "detectors_see_matching_terminals_only; palette_commands_and_layout_only_mods; example_mods_load_and_work; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1429,7 +1653,20 @@
                          "feature":  "모드 명령·터미널 전송·check·Gate",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "MOD04-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Capability grants, own/other task scope, invalid payloads, declared check argv, Gate requests, palette and orchestration-event permission checks",
+                                           "actual":  "permissions_and_scope_are_enforced; palette_commands_and_layout_only_mods; orchestration_events_are_permission_checked; example_mods_load_and_work; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1440,7 +1677,20 @@
                          "feature":  "외부 Claude·Codex 세션 탐색",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "DISC01-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Synthetic Claude/Codex metadata, preview off/on, malformed/large files, incremental cache, per-source budgets and newest-first truncation",
+                                           "actual":  "parsers suite; wire_snapshots fixture_scan_and_process_match; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1451,7 +1701,20 @@
                          "feature":  "세션 연결·저장소 등록·숨김",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "DISC02-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Normalized path component boundaries, task-over-repo and longest-path matching",
+                                           "actual":  "matching tests; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -1462,7 +1725,20 @@
                          "feature":  "외부 세션 재개·실행 중 보호",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "DISC03-LIB",
+                                           "layer":  "A",
+                                           "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                           "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                           "status":  "PASS",
+                                           "expected":  "Claude/Codex exact resume argv and UUID-only IDs; process classification from fixtures",
+                                           "actual":  "resume tests; procs tests; see named assertions and full per-suite counts in command log",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                        ],
+                                           "exit_code":  0
+                                       }
                                    ],
                          "notes":  [
 
@@ -2589,5 +2865,1051 @@
                                                "serialization_group":  "main",
                                                "resource_snapshot":  null
                                            }
-                                       ]
+                                       ],
+    "core_final_handoff":  {
+                               "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                               "passed":  321,
+                               "failed":  0,
+                               "ignored":  0,
+                               "feature_library_groups":  21,
+                               "overall_feature_promotion":  false,
+                               "owned_crate_trees_match_integration":  true,
+                               "report_path":  "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/core-status/report.md",
+                               "worker_case_groups":  {
+                                                          "value":  [
+                                                                        {
+                                                                            "feature_id":  "STATE01",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "STATE01-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Status transitions, hook/OSC/mod/heuristic priority, blocked answers, stale evidence, ack and process exit",
+                                                                                              "actual":  "state_machine + hooks + heuristics + mod_source; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "STATE01-MISSING-1",
+                                                                                              "layer":  "U",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Native status badges and daemon hook routing",
+                                                                                              "actual":  "Native status badges and daemon hook routing: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Native status badges and daemon hook routing: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "STATE04",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "STATE04-BASELINE-REPRO",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client --locked",
+                                                                                              "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                                                                              "status":  "FAIL",
+                                                                                              "expected":  "New regression assertions pass",
+                                                                                              "actual":  "Historical FAIL: two added regressions failed against original product code (turn 1 vs 2 after restart; 2 vs 3 for multiple turns); v1 metadata falsely reported PASS/0 and source changed during dependency build; resolved by ab931609a22ff005a52a6c596a84b1111bc32c6a, see STATE04-LIB",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\core-baseline-20261118-090413-951.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\core-baseline-20261118-090413-951.log"
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "STATE04-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Every fixed chunk size yields the same final snapshot and three turns; coalesced restart preserves turn; hook priority and ST fragments/query preserved; same-final-state reports last transition",
+                                                                                              "actual":  "osc_turns_are_independent_of_chunk_boundaries; coalesced_osc_preserves_hook_precedence_and_program_boundaries; coalesced_turn_returns_last_transition_even_when_final_state_is_unchanged; fragmented_st_osc_and_hook_blocked_end_match_separate_reports; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+
+                                                                                              ],
+                                                                            "issue_ids":  [
+                                                                                              "B20"
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "SYS08",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "SYS08-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Protocol version negotiation and v18-v21 downgrade goldens, wire/schema/serde contracts; client rejects invalid attach snapshot streams",
+                                                                                              "actual":  "pod-protocol wire_golden/protocol tests; pod-client snapshot_chunks_join_and_refuse_bad_streams; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "SYS08-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon hello routing, unknown method/extra params and live old/new client sessions",
+                                                                                              "actual":  "Daemon hello routing, unknown method/extra params and live old/new client sessions: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon hello routing, unknown method/extra params and live old/new client sessions: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "ORCH01",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "ORCH01-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "IDs, dependency blocking/promotion, bad references, persisted runs/items and waiting for other items",
+                                                                                              "actual":  "ids_items_deps_and_reload; waiting_for_other_items; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "ORCH01-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon RPC and UI board",
+                                                                                              "actual":  "Daemon RPC and UI board: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon RPC and UI board: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "ORCH03",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "ORCH03-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Token/generation fences, same/different duplicate completion, retry, failed mail/snapshot writes and journal replay",
+                                                                                              "actual":  "fences_token_and_generation; done_with_a_failing_mail_write_changes_nothing; done_recorded_in_mail_survives_a_failed_run_write; replay_skips_a_reopened_attempt; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "ORCH03-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon completion RPC delivery",
+                                                                                              "actual":  "Daemon completion RPC delivery: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon completion RPC delivery: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "ORCH04",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "ORCH04-BASELINE-REPRO",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-orch --locked link_transient_",
+                                                                                              "source_commit":  "ab931609a22ff005a52a6c596a84b1111bc32c6a",
+                                                                                              "status":  "FAIL",
+                                                                                              "expected":  "New regression assertions pass",
+                                                                                              "actual":  "Historical FAIL: both new preflight and ambiguous-tail lock/unlock retry regressions failed at ab931609a22ff005a52a6c596a84b1111bc32c6a because runtime journal errors permanently set the startup fence; resolved by supplemental 661a9f0ff4bc8032628fdb906fddcf1e52c60d14, see ORCH04-LIB",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b11-transient-baseline-20261118-094912-917.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b11-transient-baseline-20261118-094912-917.log"
+                                                                                                           ],
+                                                                                              "exit_code":  101
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "ORCH04-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Recipient routing, ask/reply threads, read receipts/reload, provenance independent of message text, idempotent Pod link mail across partial/ambiguous append errors, transient lock retry and restart without clearing startup fences",
+                                                                                              "actual":  "mail_check_ack_wake_and_reopen; mail_of_lists_a_run_without_acking; provenance_comes_from_records_not_text; link_mail (8 tests); see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "ORCH04-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon durable source event reconciliation, fanout, mail RPC/UI interaction",
+                                                                                              "actual":  "Daemon durable source event reconciliation, fanout, mail RPC/UI interaction: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon durable source event reconciliation, fanout, mail RPC/UI interaction: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+                                                                                              "B11"
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "ORCH05",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "ORCH05-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Working/idle/unknown wake decisions, source priority, pending/delivered/failed/unconfirmed markers and restart",
+                                                                                              "actual":  "wake_rules_without_a_status_source; wake_rules_with_a_status_source; reports_from_the_newest_report; wake_scheduled_delivered_failed_and_restart; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "ORCH05-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Actual terminal input acceptance/loss/restart and UI",
+                                                                                              "actual":  "Actual terminal input acceptance/loss/restart and UI: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Actual terminal input acceptance/loss/restart and UI: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "ORCH07",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "ORCH07-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "FIFO admission, run/global worker caps, CPU/memory/disk gating, snapshot failure retaining launch/token and restart retry",
+                                                                                              "actual":  "resource tests; queue_admits_in_fifo_order_and_survives_reload; attempt_persistence admission tests; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "ORCH07-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Live daemon worker launch/resource collection and UI queue",
+                                                                                              "actual":  "Live daemon worker launch/resource collection and UI queue: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Live daemon worker launch/resource collection and UI queue: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "ORCH08",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "ORCH08-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Breaker after three failed starts; depth/worker limits; waiting dependencies; status turn compatibility supplied by STATE04",
+                                                                                              "actual":  "breaker_opens_after_three_start_failures; depth_and_worker_caps; waiting_for_other_items; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "ORCH08-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Actual supervisor lost-process detection, missing-report escalation and real-agent wait behavior",
+                                                                                              "actual":  "Actual supervisor lost-process detection, missing-report escalation and real-agent wait behavior: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Actual supervisor lost-process detection, missing-report escalation and real-agent wait behavior: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+                                                                                              "B20"
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "ORCH11",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "ORCH11-BASELINE-REPRO",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-orch --locked recovery_",
+                                                                                              "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                                                                              "status":  "FAIL",
+                                                                                              "expected":  "New regression assertions pass",
+                                                                                              "actual":  "Historical FAIL: three probes against original product code found silent file read error, silent directory read error and run ID reuse; v1 metadata falsely reported PASS/0; resolved by a13ed3709bc8c560d9580eeff449db044d66acb3, see ORCH11-LIB",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b10-baseline-probe-20261118-090551-749.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\b10-baseline-probe-20261118-090551-749.log"
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "ORCH11-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Read and directory errors diagnosed; incomplete recovery rejects mutations/request lookup until reload; run directory IDs reserved; sharing violations preserve bytes; journal replay deferred; prior persistence regressions preserved",
+                                                                                              "actual":  "recovery_reads (5 tests); attempt_persistence; store tests; completion journaling tests; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "ORCH11-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon config/supervisor barrier concurrency and config/limits RPC",
+                                                                                              "actual":  "Daemon config/supervisor barrier concurrency and config/limits RPC: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon config/supervisor barrier concurrency and config/limits RPC: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+                                                                                              "B10"
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "ORCH12",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "ORCH12-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Token and generation rejection, policy classification only tightens, broker denies injected requests, provenance/role-token sanitization",
+                                                                                              "actual":  "fences_token_and_generation; policy tests; trust tests; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "ORCH12-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Worker endpoint allowlist, git hooks/filters/env commit boundary",
+                                                                                              "actual":  "Worker endpoint allowlist, git hooks/filters/env commit boundary: NOT_RUN (daemon worker ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Worker endpoint allowlist, git hooks/filters/env commit boundary: NOT_RUN (daemon worker ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "MOD01",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "MOD01-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Fixture mod discovery, enable/grants persistence, reload/errors and failed state writes",
+                                                                                              "actual":  "discovery_enable_grant_and_persistence; state_file_write_failures_are_reported; manifest tests; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "MOD01-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon mod RPC and native UI",
+                                                                                              "actual":  "Daemon mod RPC and native UI: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon mod RPC and native UI: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "MOD02",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "MOD02-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "CPU/memory/error limits stop offending JS while healthy mod runs; denied filesystem/network/process/modules; timers/rate/event queue limits",
+                                                                                              "actual":  "runtime tests; looping_throwing_and_memory_hungry_mods_are_stopped; rate_limits; queue_overflow_is_counted_not_blocking; timer tests; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "MOD02-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon responsiveness and real user input during mod flood",
+                                                                                              "actual":  "Daemon responsiveness and real user input during mod flood: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon responsiveness and real user input during mod flood: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "MOD03",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "MOD03-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Detector terminal matching, state hints, notices, layout-only mods and presets through fake host",
+                                                                                              "actual":  "detectors_see_matching_terminals_only; palette_commands_and_layout_only_mods; example_mods_load_and_work; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "MOD03-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon state TTL/priority integration and native layout/toast display",
+                                                                                              "actual":  "Daemon state TTL/priority integration and native layout/toast display: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon state TTL/priority integration and native layout/toast display: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "MOD04",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "MOD04-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Capability grants, own/other task scope, invalid payloads, declared check argv, Gate requests, palette and orchestration-event permission checks",
+                                                                                              "actual":  "permissions_and_scope_are_enforced; palette_commands_and_layout_only_mods; orchestration_events_are_permission_checked; example_mods_load_and_work; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "MOD04-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon check execution/timeout/check.finished and native command/Gate flows",
+                                                                                              "actual":  "Daemon check execution/timeout/check.finished and native command/Gate flows: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon check execution/timeout/check.finished and native command/Gate flows: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "DISC01",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "DISC01-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Synthetic Claude/Codex metadata, preview off/on, malformed/large files, incremental cache, per-source budgets and newest-first truncation",
+                                                                                              "actual":  "parsers suite; wire_snapshots fixture_scan_and_process_match; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "DISC01-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon off/on/manual scan/hide state and native UI",
+                                                                                              "actual":  "Daemon off/on/manual scan/hide state and native UI: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon off/on/manual scan/hide state and native UI: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "DISC02",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "DISC02-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Normalized path component boundaries, task-over-repo and longest-path matching",
+                                                                                              "actual":  "matching tests; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "DISC02-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon attach/register/hide mutations and cwd preservation in launch",
+                                                                                              "actual":  "Daemon attach/register/hide mutations and cwd preservation in launch: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon attach/register/hide mutations and cwd preservation in launch: NOT_RUN (other ownership)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "DISC03",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "DISC03-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Claude/Codex exact resume argv and UUID-only IDs; process classification from fixtures",
+                                                                                              "actual":  "resume tests; procs tests; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "DISC03-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon missing cwd/CLI/already-running rejection",
+                                                                                              "actual":  "Daemon missing cwd/CLI/already-running rejection: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "DISC03-MISSING-2",
+                                                                                              "layer":  "R",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "BLOCKED",
+                                                                                              "expected":  "Real conversation resume",
+                                                                                              "actual":  "Real conversation resume: BLOCKED (no designated isolated authenticated session fixture in this assignment)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon missing cwd/CLI/already-running rejection: NOT_RUN (other ownership)",
+                                                                                                  "Real conversation resume: BLOCKED (no designated isolated authenticated session fixture in this assignment)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "PR01",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "PR01-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Local fixture remote detection, URL/redaction, gh fixture parsing, check verdicts and error classification",
+                                                                                              "actual":  "remote tests; gh parse/check tests; error tests; fake injected_failures_and_no_remote; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "PR01-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon cache/tab request suppression and UI",
+                                                                                              "actual":  "Daemon cache/tab request suppression and UI: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "PR01-MISSING-2",
+                                                                                              "layer":  "R",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "BLOCKED",
+                                                                                              "expected":  "Live GitHub",
+                                                                                              "actual":  "Live GitHub: BLOCKED (no designated external fixture/operation scope)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon cache/tab request suppression and UI: NOT_RUN (other ownership)",
+                                                                                                  "Live GitHub: BLOCKED (no designated external fixture/operation scope)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "PR02",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "PR02-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Fake push prerequisite/create/existing PR reuse; exact gh stdin/body/base commands; failure classification",
+                                                                                              "actual":  "fake create_requires_a_push_then_tracks_checks_to_merge; gh create_* and push_errors_are_classified; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "PR02-MISSING-1",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Daemon dirty/no-ahead and worker Item/body integration",
+                                                                                              "actual":  "Daemon dirty/no-ahead and worker Item/body integration: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "PR02-MISSING-2",
+                                                                                              "layer":  "R",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "BLOCKED",
+                                                                                              "expected":  "External push/PR creation",
+                                                                                              "actual":  "External push/PR creation: BLOCKED (separate authorization and fixture required)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Daemon dirty/no-ahead and worker Item/body integration: NOT_RUN (other ownership)",
+                                                                                                  "External push/PR creation: BLOCKED (separate authorization and fixture required)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        },
+                                                                        {
+                                                                            "feature_id":  "PR03",
+                                                                            "cases":  [
+                                                                                          {
+                                                                                              "case_id":  "PR03-LIB",
+                                                                                              "layer":  "A",
+                                                                                              "command":  "cargo test -p pod-status -p pod-storage -p pod-process -p pod-protocol -p pod-client -p pod-orch -p pod-mods -p pod-discover -p pod-forge --locked",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "PASS",
+                                                                                              "expected":  "Fake draft/check refusal and merge result; merge method flags and recorded runner requests",
+                                                                                              "actual":  "fake drafts_cannot_merge_and_close_works; create_requires_a_push_then_tracks_checks_to_merge; gh push_merge_close_and_find_commands; merge_method_words; see named assertions and full per-suite counts in command log",
+                                                                                              "evidence":  [
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.json",
+                                                                                                               "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
+                                                                                                           ],
+                                                                                              "exit_code":  0
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "PR03-MISSING-1",
+                                                                                              "layer":  "U",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "NOT_RUN",
+                                                                                              "expected":  "Native confirmation/target selection",
+                                                                                              "actual":  "Native confirmation/target selection: NOT_RUN (other ownership)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          },
+                                                                                          {
+                                                                                              "case_id":  "PR03-MISSING-2",
+                                                                                              "layer":  "R",
+                                                                                              "command":  "Not executed in this library worker",
+                                                                                              "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                                                              "status":  "BLOCKED",
+                                                                                              "expected":  "External GitHub merge",
+                                                                                              "actual":  "External GitHub merge: BLOCKED (separate authorization and fixture required)",
+                                                                                              "evidence":  [
+
+                                                                                                           ],
+                                                                                              "exit_code":  null
+                                                                                          }
+                                                                                      ],
+                                                                            "missing_cases":  [
+                                                                                                  "Native confirmation/target selection: NOT_RUN (other ownership)",
+                                                                                                  "External GitHub merge: BLOCKED (separate authorization and fixture required)"
+                                                                                              ],
+                                                                            "issue_ids":  [
+
+                                                                                          ]
+                                                                        }
+                                                                    ],
+                                                          "Count":  21
+                                                      },
+                               "checks":  [
+                                              {
+                                                  "executor_version":  3,
+                                                  "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                  "check_name":  "owned-tests-final",
+                                                  "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                  "branch":  "Linejin/pod-qa-core-20261118",
+                                                  "dirty_files":  [
+
+                                                                  ],
+                                                  "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                  "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                  "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                                  "file":  "cargo",
+                                                  "arguments":  [
+                                                                    "test",
+                                                                    "-p",
+                                                                    "pod-status",
+                                                                    "-p",
+                                                                    "pod-storage",
+                                                                    "-p",
+                                                                    "pod-process",
+                                                                    "-p",
+                                                                    "pod-protocol",
+                                                                    "-p",
+                                                                    "pod-client",
+                                                                    "-p",
+                                                                    "pod-orch",
+                                                                    "-p",
+                                                                    "pod-mods",
+                                                                    "-p",
+                                                                    "pod-discover",
+                                                                    "-p",
+                                                                    "pod-forge",
+                                                                    "--locked"
+                                                                ],
+                                                  "started_at":  "2026-11-18T00:52:32.9715825Z",
+                                                  "finished_at":  "2026-11-18T00:56:26.8079330Z",
+                                                  "exit_code":  0,
+                                                  "check_status":  "PASS",
+                                                  "error":  null,
+                                                  "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log",
+                                                  "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log.stdout",
+                                                  "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log.stderr",
+                                                  "serialized":  true,
+                                                  "serialization_group":  "main",
+                                                  "resource_snapshot":  null
+                                              },
+                                              {
+                                                  "executor_version":  3,
+                                                  "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                  "check_name":  "owned-clippy-after-retry",
+                                                  "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                  "branch":  "Linejin/pod-qa-core-20261118",
+                                                  "dirty_files":  [
+
+                                                                  ],
+                                                  "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                  "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                  "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                                  "file":  "cargo",
+                                                  "arguments":  [
+                                                                    "clippy",
+                                                                    "-p",
+                                                                    "pod-status",
+                                                                    "-p",
+                                                                    "pod-storage",
+                                                                    "-p",
+                                                                    "pod-process",
+                                                                    "-p",
+                                                                    "pod-protocol",
+                                                                    "-p",
+                                                                    "pod-client",
+                                                                    "-p",
+                                                                    "pod-orch",
+                                                                    "-p",
+                                                                    "pod-mods",
+                                                                    "-p",
+                                                                    "pod-discover",
+                                                                    "-p",
+                                                                    "pod-forge",
+                                                                    "--all-targets",
+                                                                    "--locked",
+                                                                    "--",
+                                                                    "-D",
+                                                                    "warnings"
+                                                                ],
+                                                  "started_at":  "2026-11-18T00:56:26.8899288Z",
+                                                  "finished_at":  "2026-11-18T01:00:33.9325688Z",
+                                                  "exit_code":  0,
+                                                  "check_status":  "PASS",
+                                                  "error":  null,
+                                                  "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-clippy-after-retry-20261118-095626-889.log",
+                                                  "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-clippy-after-retry-20261118-095626-889.log.stdout",
+                                                  "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-clippy-after-retry-20261118-095626-889.log.stderr",
+                                                  "serialized":  true,
+                                                  "serialization_group":  "main",
+                                                  "resource_snapshot":  null
+                                              },
+                                              {
+                                                  "executor_version":  3,
+                                                  "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                  "check_name":  "owned-fmt-after-retry",
+                                                  "source_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                                  "branch":  "Linejin/pod-qa-core-20261118",
+                                                  "dirty_files":  [
+
+                                                                  ],
+                                                  "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                  "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                  "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                                  "file":  "cargo",
+                                                  "arguments":  [
+                                                                    "fmt",
+                                                                    "-p",
+                                                                    "pod-status",
+                                                                    "-p",
+                                                                    "pod-storage",
+                                                                    "-p",
+                                                                    "pod-process",
+                                                                    "-p",
+                                                                    "pod-protocol",
+                                                                    "-p",
+                                                                    "pod-client",
+                                                                    "-p",
+                                                                    "pod-orch",
+                                                                    "-p",
+                                                                    "pod-mods",
+                                                                    "-p",
+                                                                    "pod-discover",
+                                                                    "-p",
+                                                                    "pod-forge",
+                                                                    "--",
+                                                                    "--check"
+                                                                ],
+                                                  "started_at":  "2026-11-18T01:00:33.9575703Z",
+                                                  "finished_at":  "2026-11-18T01:00:35.4766859Z",
+                                                  "exit_code":  0,
+                                                  "check_status":  "PASS",
+                                                  "error":  null,
+                                                  "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-fmt-after-retry-20261118-100033-957.log",
+                                                  "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-fmt-after-retry-20261118-100033-957.log.stdout",
+                                                  "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-fmt-after-retry-20261118-100033-957.log.stderr",
+                                                  "serialized":  true,
+                                                  "serialization_group":  "main",
+                                                  "resource_snapshot":  null
+                                              }
+                                          ]
+                           }
 }

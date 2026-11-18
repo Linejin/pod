@@ -97,3 +97,17 @@ core worker의 깨끗한 ab931609 기준 CORE 157개, ORCH 64개, MODS 28개, DI
 B11의 원래 daemon baseline은 실제 exit 1로 재현했다. check는 Finished/all_passed=true였지만 mail 파일 OS32 잠금 해제 후 알림을 재시도하지 않았다. durable outbox draft와 core API를 연결한 다음 실행도 exit 1이었다. API preflight 읽기 실패가 startup과 같은 영구 fence를 설정하여 잠금 해제 후에도 재시도하지 못하는 새 결합 실패다. 성공한 check와 pending 알림은 보존됐으며, core는 startup 복구 보호와 일시적인 link-journal 복구 보호를 분리하는 보완을 진행한다. 원래 retry assertion은 완화하지 않는다.
 
 이 결합 실패에 대한 보완 worker commit 661a9f0ff4bc8032628fdb906fddcf1e52c60d14를 검토하여 4ef5745로 통합했다. runtime의 pending journal과 시작 시 불완전 복구 fence를 분리하고, 검증된 Pod link 재시도만 pending journal을 재조정한다. storage를 읽지 못하는 동안 일반 쓰기는 계속 차단하며, startup fence는 전체 reload 전까지 유지한다. 새 probe 2개는 수정 전 실제 exit 101로 실패했고, 수정 후 집중 probe와 pod-orch 전체 63 unit·4 wire 검사가 통과했다. daemon의 원래 재시도 회귀는 보완 commit을 가져가 다시 실행하는 단계다.
+
+## core-status 최종 인계 검토
+
+core worker는 깨끗한 661a9f0에서 담당 9개 crate의 결합 검증을 완료했다. 총 321개 통과, 실패·ignored 0개이며, 같은 commit의 all-target Clippy(-D warnings)와 포맷 검사도 실제 exit 0이다. 실행기 v3의 전후 source fingerprint가 일치하고, 통합 브랜치의 해당 9개 crate 내용도 검증본과 동일하다.
+
+| 범위 | 통과 수 |
+|---|---:|
+| CORE: client/process/protocol/status/storage | 157 |
+| ORCH | 67 |
+| MODS | 28 |
+| DISCOVERY | 36 |
+| FORGE | 33 |
+
+근거는 coordination-validation/reports/core-status의 report.md, feature-results.json, test-inventory.json, binary-hashes.json과 commands/owned-tests-final-20261118-095232-971, owned-clippy-after-retry-20261118-095626-889, owned-fmt-after-retry-20261118-100033-957 기록이다. 기존 150개 집중 검증 및 318개 중간 profile과 겹치므로 합산하지 않는다. feature-results의 21개 라이브러리 assertion group을 중앙 결과에 추가하되, 21개 기능의 전체 사용자 흐름 통과로 판정하지 않는다. daemon B11 source 보존·legacy 중복 방지와 native UI·실제 도구 검증, 최종 결합 브랜치 검증은 남아 있다.
