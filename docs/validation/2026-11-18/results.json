@@ -5603,7 +5603,7 @@
                                             "aggregate_includes_earlier_frozen_sources":  true,
                                             "clippy":  "PASS",
                                             "fmt":  "PASS: formatting-only followup a21e5e8 integrated b7f1346",
-                                            "actual_agent_e2e":  "NOT_RUN",
+                                            "actual_agent_e2e":  "Codex BLOCKED by effective policy; Claude IN_PROGRESS",
                                             "real_ssh_host_e2e":  "BLOCKED: no designated host",
                                             "full_integration_validation":  "PENDING",
                                             "ignored":  [
@@ -6117,5 +6117,94 @@
                                                                "resource_snapshot":  null
                                                            }
                                                        ]
-                                        }
+                                        },
+    "actual_agents_and_github_intermediate":  {
+                                                  "codex":  {
+                                                                "version":  "0.167.2",
+                                                                "model":  "gpt-6.2-sol",
+                                                                "status":  "BLOCKED",
+                                                                "reason":  "Effective read-only sandbox and blocked-by-policy responses despite requested workspace-write",
+                                                                "agent_exit_code":  0,
+                                                                "independent_test_failures":  2,
+                                                                "file_changed":  false,
+                                                                "pod_states":  [
+                                                                                   "unknown/process",
+                                                                                   "idle/heuristic",
+                                                                                   "exited/process"
+                                                                               ],
+                                                                "submit":  "N/A: noninteractive argv prompt",
+                                                                "evidence":  [
+                                                                                 "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\fixtures\\real-codex-3afcc820f5a54b589237d8328f4e49e2/agent-output.txt",
+                                                                                 "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\fixtures\\real-codex-3afcc820f5a54b589237d8328f4e49e2/pod-timeline.json"
+                                                                             ],
+                                                                "reporter_result":  "FAIL: extended Get-Content provider-metadata serialization stalled; only identified reporter stopped",
+                                                                "executor_check":  {
+                                                                                       "executor_version":  3,
+                                                                                       "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                                                       "check_name":  "real-codex-fixture",
+                                                                                       "source_commit":  "a21e5e8c140cb201bb47f04214e0cc78105fbcd2",
+                                                                                       "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                                                       "dirty_files":  [
+
+                                                                                                       ],
+                                                                                       "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                       "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                                                       "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                                                       "file":  "powershell",
+                                                                                       "arguments":  [
+                                                                                                         "-NoProfile",
+                                                                                                         "-File",
+                                                                                                         "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/daemon-cli/Run-RealAgent.ps1",
+                                                                                                         "-Agent",
+                                                                                                         "codex"
+                                                                                                     ],
+                                                                                       "started_at":  "2026-11-18T01:31:30.3703478Z",
+                                                                                       "finished_at":  "2026-11-18T01:36:10.2924366Z",
+                                                                                       "exit_code":  -1,
+                                                                                       "check_status":  "FAIL",
+                                                                                       "error":  null,
+                                                                                       "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\real-codex-fixture-20261118-103130-370.log",
+                                                                                       "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\real-codex-fixture-20261118-103130-370.log.stdout",
+                                                                                       "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\real-codex-fixture-20261118-103130-370.log.stderr",
+                                                                                       "serialized":  true,
+                                                                                       "serialization_group":  "main",
+                                                                                       "resource_snapshot":  null
+                                                                                   }
+                                                            },
+                                                  "claude":  "IN_PROGRESS",
+                                                  "github_read_only":  {
+                                                                           "profile":  "GitHub product read-only PR status",
+                                                                           "fixture":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\fixtures\\github-read-1933bdd6a3a34581a987eebf6cf1ec28",
+                                                                           "writes":  "none",
+                                                                           "remote":  "https://github.com/Linejin/pod",
+                                                                           "actual":  {
+                                                                                          "task":  "fixture/read-only-fc893f4a1597429487d292caac469c58",
+                                                                                          "branch":  "pod/read-only-fc893f4a1597429487d292caac469c58",
+                                                                                          "default_base":  "main",
+                                                                                          "ahead":  0,
+                                                                                          "unpushed":  0,
+                                                                                          "dirty":  0,
+                                                                                          "remote":  {
+                                                                                                         "name":  "origin",
+                                                                                                         "url":  "https://github.com/Linejin/pod",
+                                                                                                         "slug":  {
+                                                                                                                      "host":  "github.com",
+                                                                                                                      "owner":  "Linejin",
+                                                                                                                      "name":  "pod"
+                                                                                                                  }
+                                                                                                     },
+                                                                                          "summary":  {
+                                                                                                          "total":  0,
+                                                                                                          "passed":  0,
+                                                                                                          "failed":  0,
+                                                                                                          "pending":  0,
+                                                                                                          "skipped":  0
+                                                                                                      },
+                                                                                          "cached":  false,
+                                                                                          "refreshed_ms":  1794965072825
+                                                                                      },
+                                                                           "status":  "PASS"
+                                                                       },
+                                                  "github_scope_limit":  "No PR/checks on fixture branch; no write/create/merge coverage"
+                                              }
 }

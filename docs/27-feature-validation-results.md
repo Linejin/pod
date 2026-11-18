@@ -147,3 +147,11 @@ Microsoft Korean IME의 실제 키 입력에서 조합·수정 중 터미널 입
 후속 pod-hook 18개와 pod-remote 21개도 깨끗한 72b9c54에서 통과했다. 이 worker의 최신 자동 profile 결과는 daemon integration 176 + daemon lib 183 + CLI 61 + hook 18 + remote 21 = 459개 통과다. golden 생성 ignored 1개와 실제 Codex 연계 검사 filtered 1개는 통과 수에 넣지 않는다. owned-all-target-clippy도 같은 commit에서 실제 exit 0이며 source fingerprint가 일치했다. 근거는 daemon-cli/commands/pod-hook-all-20261118-101921-763, pod-remote-all-20261118-102032-300, owned-all-target-clippy-20261118-102203-436 기록이다. 포맷·실제 도구·최종 결합 source 검증은 아직 완료되지 않았다.
 
 포맷 검사는 새 B11 integration 회귀의 배치만 지적하여 처음 exit 1이었다. 동작·assertion을 바꾸지 않은 worker 후속 commit a21e5e8c140cb201bb47f04214e0cc78105fbcd2에서 재검사 exit 0을 확인하고 b7f1346으로 통합했다. 관련 daemon/CLI/hook/remote/orch/status 내용은 worker와 같다. owned-format-check-20261118-102312-125의 실패와 owned-format-fixed-20261118-102335-225의 통과 기록을 함께 보존한다. 서식만 바뀌어 이미 유효한 제품 테스트 전체를 중복 실행하지 않으며, 실제 도구와 최종 결합 검증은 계속한다.
+
+## 실제 에이전트 중간 검증
+
+기존 인증 경로 사용과 ephemeral 실행 범위를 coordinator가 승인한 뒤, Codex CLI 0.167.2가 Pod의 독립 fixture task에서 gpt-6.2-sol로 실제 실행됐다. argv에는 workspace-write가 있으나 실제 banner는 read-only였고, calc.py 읽기와 python unittest가 blocked by policy로 거부됐다. 파일 수정이 없고 독립 검사도 기존 2개 실패를 유지했다. 따라서 agent 종료 코드 0은 작업 성공이 아니며, 실제 수정 시나리오는 외부 Codex 정책으로 BLOCKED다. 정책 우회는 하지 않았다.
+
+Pod가 관찰한 상태는 unknown/process → idle/heuristic → exited/process이며, argv로 prompt를 주는 noninteractive 실행이므로 Enter/submit 경로는 N/A다. 실제 에이전트가 작업했다는 이유만으로 working/done 훅 전환이나 대화 resume까지 통과 처리하지 않는다. 근거는 daemon-cli/fixtures/real-codex-3afcc820f5a54b589237d8328f4e49e2의 agent-output.txt, pod-timeline.json과 테스트·파일 기록이다.
+
+이후 외부 보고 wrapper가 Get-Content의 확장 provider metadata를 깊게 직렬화하다 멈춰, 식별한 보고 프로세스만 중지했다. real-codex-fixture-20261118-103130-370의 executor exit -1/FAIL은 이 보고 도구 실패이며, 이미 끝난 Codex의 exit 0 및 과제 BLOCKED와 구분한다. 원래 기록을 유지하고 기존 artifact로 결과를 복원한다. Claude는 별도 fixture에서 검증 중이다. 실제 GitHub의 Pod read-only 상태 조회는 github-read-result.json에서 PASS지만 fixture branch의 PR·check 수는 0이므로 실제 PR 생성·CI 체크·병합 통과로 확대하지 않는다.
