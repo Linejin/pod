@@ -123,3 +123,11 @@ B11의 변경하지 않은 원래 linked_check_mail_retries_after_save_failure_a
 추가 waiter 회귀에서는 실제 exit 101, 182개 통과·1개 실패로 새 경계 문제가 재현됐다. journal에서 복구된 기존 mail은 fresh=false이므로 공개 이벤트 중복을 피하는 분기가 check --wait 대기자 알림까지 생략한다. 수정은 공개 이벤트를 재발행하거나 mail·읽음 표시를 바꾸지 않고 로컬 대기자가 복구된 미확인 mail을 다시 조회하게 하는 범위다. 근거는 daemon-cli/commands/b11-core-supplement-retry-20261118-100523-396, podd-lib-b11-20261118-100705-902, podd-lib-b11-waiter-baseline-20261118-101004-759의 JSON·raw log이며, 새 실패가 해소되고 결합 검증을 마칠 때까지 ORCH04 전체 판정은 FAIL을 유지한다.
 
 waiter 수정 후 podd-lib-b11-waiter-fixed-20261118-101051-792는 실제 exit 0, 183개 통과·실패/ignored 0개다. 공개 이벤트 재발행 없이 로컬 Notify만 깨우며, 테스트가 중복 발행 0회도 확인한다. 검증은 동결된 diff에서 실행됐고, 이를 보존한 worker commit 72b9c54015e5e3764f8124b310e82293cd67f29b를 검토하여 a90b913으로 통합했다. 원래 재현 테스트 cf634616은 5b3109a로 통합했다. podd·pod-orch·pod-status의 통합본과 worker commit 내용은 동일하다. 나머지 17개 daemon integration target, Clippy·포맷 및 전체 결합 검증은 남아 있으므로 최종 통과 판정은 보류한다.
+
+## 실제 Windows 설정·IME 중간 결과
+
+설정 진입 경로를 분리한 native-settings-final-20261118-100321-972는 실제 exit 1이다. 96 DPI에서 Ctrl+,와 UIA Invoke는 설정 탭을 열지만 실제 마우스 입력은 열지 못했다. foreground와 클릭 지점의 창 소유권을 확인했으며, 초기의 다른 창 가림·준비 대기 문제와 구별되는 재현이다. UI05는 FAIL로 기록하고 앱 내부 제목 표시줄 hit-test를 조사한다.
+
+Microsoft Korean IME의 실제 키 입력에서 조합·수정 중 터미널 입력은 없었으나 Escape 때 한글 음절과 Escape가 전달됐다. native-ime-results.json은 이 기대값 불일치를 FAIL로 기록했다. native-ime-isolated-20261118-100938-304의 wrapper가 내부 script의 종료 코드를 전달하지 않아 PASS/0으로 남긴 결과는 IME 통과 근거에서 제외한다. 실행기 v3가 관찰한 wrapper 종료 코드 자체와 내부 기능 판정을 구별한다. Windows 기본 text box 비교로 운영체제 동작인지 확인하기 전에는 Pod 결함으로 확정하지 않는다.
+
+별도로 PR 버튼의 한국어 접근성 이름 보완과 stale Task fixture 기대값 수정인 worker commit 016b8b1bed083384a0c7caf1c856aedbd6332c4c를 검토하여 558bcd5로 통합했다. 동일 commit의 APP 431개와 Clippy는 통과했고, 앱·편집기·UI·terminal-view 내용은 통합본과 같다. 13개 native UIA scene 재실행, 설치된 rust-analyzer의 실제 검사 2개와 설정·IME 후속 검증은 진행 중이다. 이 접근성 수정이 설정 클릭 실패를 해결했다고 판정하지 않는다.

@@ -518,9 +518,50 @@
                      {
                          "feature_id":  "UI05",
                          "feature":  "설정 버튼·설정 저장",
-                         "overall_status":  "NOT_RUN",
+                         "overall_status":  "FAIL",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "UI05-NATIVE-MOUSE",
+                                           "layer":  "U",
+                                           "phase":  "baseline",
+                                           "status":  "FAIL",
+                                           "source_commit":  "016b8b1bed083384a0c7caf1c856aedbd6332c4c",
+                                           "expected":  "Native activation opens settings TabItem",
+                                           "actual":  "Settings TabItem did not appear after native mouse",
+                                           "evidence":  [
+                                                            "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/app-editor/native-settings-final-results.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\native-settings-final-20261118-100321-972.log"
+                                                        ],
+                                           "dpi":  96
+                                       },
+                                       {
+                                           "case_id":  "UI05-NATIVE-KEYBOARD",
+                                           "layer":  "U",
+                                           "phase":  "baseline",
+                                           "status":  "PASS",
+                                           "source_commit":  "016b8b1bed083384a0c7caf1c856aedbd6332c4c",
+                                           "expected":  "Native activation opens settings TabItem",
+                                           "actual":  "Settings TabItem present",
+                                           "evidence":  [
+                                                            "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/app-editor/native-settings-final-results.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\native-settings-final-20261118-100321-972.log"
+                                                        ],
+                                           "dpi":  96
+                                       },
+                                       {
+                                           "case_id":  "UI05-NATIVE-INVOKE",
+                                           "layer":  "U",
+                                           "phase":  "baseline",
+                                           "status":  "PASS",
+                                           "source_commit":  "016b8b1bed083384a0c7caf1c856aedbd6332c4c",
+                                           "expected":  "Native activation opens settings TabItem",
+                                           "actual":  "Settings TabItem present",
+                                           "evidence":  [
+                                                            "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/app-editor/native-settings-final-results.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\native-settings-final-20261118-100321-972.log"
+                                                        ],
+                                           "dpi":  96
+                                       }
                                    ],
                          "notes":  [
 
@@ -4209,5 +4250,222 @@
                                                      "serialization_group":  "main",
                                                      "resource_snapshot":  null
                                                  }
-                                   }
+                                   },
+    "native_settings_ime_milestone":  {
+                                          "worker_commit":  "016b8b1bed083384a0c7caf1c856aedbd6332c4c",
+                                          "accessibility_integration_commit":  "558bcd5457ac09e2b492faa4a06e3792b4e5ad1b",
+                                          "app_passed":  431,
+                                          "clippy":  "PASS",
+                                          "settings":  {
+                                                           "value":  [
+                                                                         {
+                                                                             "expected":  "Native activation opens settings TabItem",
+                                                                             "method":  "mouse",
+                                                                             "actual":  "Settings TabItem did not appear after native mouse",
+                                                                             "status":  "FAIL",
+                                                                             "fixture":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\native-3611d4ad6e7e490fbf75f7f6d3c10958"
+                                                                         },
+                                                                         {
+                                                                             "binary":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-ui-20261118\\target\\debug\\pod-app.exe",
+                                                                             "commit":  "016b8b1bed083384a0c7caf1c856aedbd6332c4c",
+                                                                             "method":  "keyboard",
+                                                                             "fixture":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\native-d1e959e4ff824385a270015382fdec62",
+                                                                             "expected":  "Native activation opens settings TabItem",
+                                                                             "actual":  "Settings TabItem present",
+                                                                             "dpi":  96,
+                                                                             "sha256":  "DFF56AC991956B046D257E5A66EE897C4DF9CBAD571AD9BE614B226752937EF2",
+                                                                             "button_rect":  [
+                                                                                                 -1666,
+                                                                                                 -1099,
+                                                                                                 28,
+                                                                                                 28
+                                                                                             ],
+                                                                             "status":  "PASS"
+                                                                         },
+                                                                         {
+                                                                             "binary":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-ui-20261118\\target\\debug\\pod-app.exe",
+                                                                             "commit":  "016b8b1bed083384a0c7caf1c856aedbd6332c4c",
+                                                                             "method":  "invoke",
+                                                                             "fixture":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\native-7c22bbfceff545b5a2041e2e8bc5d417",
+                                                                             "expected":  "Native activation opens settings TabItem",
+                                                                             "actual":  "Settings TabItem present",
+                                                                             "dpi":  96,
+                                                                             "sha256":  "DFF56AC991956B046D257E5A66EE897C4DF9CBAD571AD9BE614B226752937EF2",
+                                                                             "button_rect":  [
+                                                                                                 -1666,
+                                                                                                 -1099,
+                                                                                                 28,
+                                                                                                 28
+                                                                                             ],
+                                                                             "status":  "PASS"
+                                                                         }
+                                                                     ],
+                                                           "Count":  3
+                                                       },
+                                          "ime_assertion":  {
+                                                                "source_commit":  "016b8b1bed083384a0c7caf1c856aedbd6332c4c",
+                                                                "binary":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\native-bf4d3fb9ef7d494ea5705fee6400c9c1\\pod-app.exe",
+                                                                "sha256":  "DFF56AC991956B046D257E5A66EE897C4DF9CBAD571AD9BE614B226752937EF2",
+                                                                "fixture":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\terminal-627ce6b62f5b4302a2991b4986b0d65f",
+                                                                "app_fixture":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\native-bf4d3fb9ef7d494ea5705fee6400c9c1",
+                                                                "dpi":  96,
+                                                                "input":  "Real installed Korean keyboard layout + Win32 SendInput virtual keys, no Unicode Text",
+                                                                "stages":  [
+                                                                               {
+                                                                                   "received":  "",
+                                                                                   "name":  "initial"
+                                                                               },
+                                                                               {
+                                                                                   "received":  "",
+                                                                                   "name":  "preedit"
+                                                                               },
+                                                                               {
+                                                                                   "received":  "",
+                                                                                   "name":  "edited-preedit"
+                                                                               },
+                                                                               {
+                                                                                   "received":  "54620:0\n27:Escape\n",
+                                                                                   "name":  "cancel"
+                                                                               }
+                                                                           ],
+                                                                "status":  "FAIL",
+                                                                "ime_window":  9571432,
+                                                                "layout":  68289554,
+                                                                "open":  1,
+                                                                "conversion":  1,
+                                                                "actual":  "Product failure: cancelling IME preedit sent terminal input"
+                                                            },
+                                          "ime_product_defect_classification":  "PENDING: compare standard Windows textbox",
+                                          "ime_wrapper_pass_eligible":  false,
+                                          "final_uia_13_scenes":  "PENDING",
+                                          "real_rust_analyzer_2_cases":  "QUEUED",
+                                          "checks":  [
+                                                         {
+                                                             "executor_version":  3,
+                                                             "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                             "check_name":  "app-final",
+                                                             "source_commit":  "016b8b1bed083384a0c7caf1c856aedbd6332c4c",
+                                                             "branch":  "Linejin/pod-qa-ui-20261118",
+                                                             "dirty_files":  [
+
+                                                                             ],
+                                                             "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                             "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                             "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-ui-20261118",
+                                                             "file":  "cargo",
+                                                             "arguments":  [
+                                                                               "test",
+                                                                               "-p",
+                                                                               "pod-app",
+                                                                               "--locked"
+                                                                           ],
+                                                             "started_at":  "2026-11-18T01:01:15.0111445Z",
+                                                             "finished_at":  "2026-11-18T01:02:02.6766780Z",
+                                                             "exit_code":  0,
+                                                             "check_status":  "PASS",
+                                                             "error":  null,
+                                                             "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\app-final-20261118-100115-011.log",
+                                                             "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\app-final-20261118-100115-011.log.stdout",
+                                                             "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\app-final-20261118-100115-011.log.stderr",
+                                                             "serialized":  true,
+                                                             "serialization_group":  "main",
+                                                             "resource_snapshot":  null
+                                                         },
+                                                         {
+                                                             "executor_version":  3,
+                                                             "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                             "check_name":  "app-clippy-final",
+                                                             "source_commit":  "016b8b1bed083384a0c7caf1c856aedbd6332c4c",
+                                                             "branch":  "Linejin/pod-qa-ui-20261118",
+                                                             "dirty_files":  [
+
+                                                                             ],
+                                                             "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                             "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                             "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-ui-20261118",
+                                                             "file":  "cargo",
+                                                             "arguments":  [
+                                                                               "clippy",
+                                                                               "-p",
+                                                                               "pod-app",
+                                                                               "--all-targets",
+                                                                               "--locked",
+                                                                               "--",
+                                                                               "-D",
+                                                                               "warnings"
+                                                                           ],
+                                                             "started_at":  "2026-11-18T01:02:29.5025387Z",
+                                                             "finished_at":  "2026-11-18T01:02:38.5345435Z",
+                                                             "exit_code":  0,
+                                                             "check_status":  "PASS",
+                                                             "error":  null,
+                                                             "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\app-clippy-final-20261118-100229-502.log",
+                                                             "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\app-clippy-final-20261118-100229-502.log.stdout",
+                                                             "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\app-clippy-final-20261118-100229-502.log.stderr",
+                                                             "serialized":  true,
+                                                             "serialization_group":  "main",
+                                                             "resource_snapshot":  null
+                                                         },
+                                                         {
+                                                             "executor_version":  3,
+                                                             "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                             "check_name":  "native-settings-final",
+                                                             "source_commit":  "016b8b1bed083384a0c7caf1c856aedbd6332c4c",
+                                                             "branch":  "Linejin/pod-qa-ui-20261118",
+                                                             "dirty_files":  [
+
+                                                                             ],
+                                                             "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                             "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                             "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-ui-20261118",
+                                                             "file":  "powershell.exe",
+                                                             "arguments":  [
+                                                                               "-NoProfile",
+                                                                               "-File",
+                                                                               "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/app-editor/native-settings-check.ps1"
+                                                                           ],
+                                                             "started_at":  "2026-11-18T01:03:21.9711515Z",
+                                                             "finished_at":  "2026-11-18T01:05:35.4215852Z",
+                                                             "exit_code":  1,
+                                                             "check_status":  "FAIL",
+                                                             "error":  null,
+                                                             "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\native-settings-final-20261118-100321-972.log",
+                                                             "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\native-settings-final-20261118-100321-972.log.stdout",
+                                                             "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\native-settings-final-20261118-100321-972.log.stderr",
+                                                             "serialized":  true,
+                                                             "serialization_group":  "main",
+                                                             "resource_snapshot":  null
+                                                         },
+                                                         {
+                                                             "executor_version":  3,
+                                                             "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                             "check_name":  "native-ime-isolated",
+                                                             "source_commit":  "016b8b1bed083384a0c7caf1c856aedbd6332c4c",
+                                                             "branch":  "Linejin/pod-qa-ui-20261118",
+                                                             "dirty_files":  [
+
+                                                                             ],
+                                                             "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                             "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                             "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-ui-20261118",
+                                                             "file":  "powershell.exe",
+                                                             "arguments":  [
+                                                                               "-NoProfile",
+                                                                               "-File",
+                                                                               "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/app-editor/run-native-ime.ps1"
+                                                                           ],
+                                                             "started_at":  "2026-11-18T01:09:38.3039394Z",
+                                                             "finished_at":  "2026-11-18T01:09:48.2015067Z",
+                                                             "exit_code":  0,
+                                                             "check_status":  "PASS",
+                                                             "error":  null,
+                                                             "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\native-ime-isolated-20261118-100938-304.log",
+                                                             "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\native-ime-isolated-20261118-100938-304.log.stdout",
+                                                             "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\native-ime-isolated-20261118-100938-304.log.stderr",
+                                                             "serialized":  true,
+                                                             "serialization_group":  "main",
+                                                             "resource_snapshot":  null
+                                                         }
+                                                     ]
+                                      }
 }
