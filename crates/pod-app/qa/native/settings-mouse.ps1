@@ -13,11 +13,14 @@ public static class PodSettingsMouse {
  [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(POINT p);
  [DllImport("user32.dll")] public static extern IntPtr GetAncestor(IntPtr h,uint flags);
  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
+ [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h,uint msg,IntPtr w,IntPtr l);
  [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint x,uint y,uint data,UIntPtr extra);
  public static long Probe(IntPtr h,int x,int y) {
   if(GetForegroundWindow()!=h || GetAncestor(WindowFromPoint(new POINT {X=x,Y=y}),2)!=h) throw new Exception("BLOCKED: fixture is not foreground or its target is covered");
   SetCursorPos(x,y); System.Threading.Thread.Sleep(150);
+  POINT actual; GetCursorPos(out actual);
+  if(actual.X!=x || actual.Y!=y) throw new Exception("BLOCKED: target point is outside the usable desktop");
   if(GetForegroundWindow()!=h) throw new Exception("BLOCKED: fixture lost foreground");
   uint point=(((uint)y & 65535u)<<16)|((uint)x & 65535u);
   return SendMessage(h,0x84,IntPtr.Zero,new IntPtr((long)point)).ToInt64();
