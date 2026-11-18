@@ -24,13 +24,22 @@
 | check-vendor-notices | PASS |
 | test-publish-public | PASS |
 | 전체 포맷 검사 | PASS: cargo fmt --all -- --check |
+| 서명 경로 검증 스크립트 | PASS: tools/installer/test-signing.ps1. 실제 서명된 배포본 증명과 별개 |
 
 ## 병렬 검증과 수정 배치
 
 | 영역 | 담당 범위 | 상태 |
 |---|---|---|
-| core-status | 상태·영속 저장·프로토콜·client·모드·발견·forge 라이브러리, STATE04/B20와 관련 결함 | 준비 중 |
-| app-editor | 앱·터미널 뷰·편집기·LSP·리뷰 UI, 실제 native 검사와 B06–B09 | 준비 중 |
-| daemon-cli | daemon/CLI 전체 도메인과 원격·모바일·권한·프로세스 수명 통합 검사 | 준비 중 |
+| core-status | 상태·영속 저장·프로토콜·client·모드·발견·forge 라이브러리, STATE04/B20와 관련 결함 | Astra 실행 중 |
+| app-editor | 앱·터미널 뷰·편집기·LSP·리뷰 UI, 실제 native 검사와 B06–B09 | Astra 실행 중 |
+| daemon-cli | daemon/CLI 전체 도메인과 원격·모바일·권한·프로세스 수명 통합 검사 | Astra 실행 중 |
+
+Run은 run_b2d83d8d7f6a이며, 세 worker 모두 d9a230d6541a02ac638b0d269dd7225a890acad8에서 gpt-6-astra/high로 시작했다.
+
+| 영역 | branch / worktree | Task / Dispatch |
+|---|---|---|
+| core-status | Linejin/pod-qa-core-20261118 · C:/Users/Sejin/orca/workspaces/pod/pod-qa-core-20261118 | task_6dba5c7fe1ce / ctx_0e30d9f36c3a |
+| app-editor | Linejin/pod-qa-ui-20261118 · C:/Users/Sejin/orca/workspaces/pod/pod-qa-ui-20261118 | task_8b1fb33ed1e1 / ctx_e9c80f5dca26 |
+| daemon-cli | Linejin/pod-qa-daemon-20261118 · C:/Users/Sejin/orca/workspaces/pod/pod-qa-daemon-20261118 | task_6448805f10b5 / ctx_0ba5bb1420e4 |
 
 완료 보고의 소스·명령·로그·회귀 범위를 검토한 뒤 commit과 기능 case 결과를 여기에 갱신한다. 모든 worker가 끝나면 결합 소스 검증과 남은 BLOCKED/NOT_RUN 범위를 확인한다.

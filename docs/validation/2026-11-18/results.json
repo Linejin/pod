@@ -1007,5 +1007,119 @@
 
                                    ]
                      }
-                 ]
+                 ],
+    "workers":  [
+                    {
+                        "area":  "core-status",
+                        "task_id":  "task_6dba5c7fe1ce",
+                        "dispatch_id":  "ctx_0e30d9f36c3a",
+                        "path":  "C:/Users/Sejin/orca/workspaces/pod/pod-qa-core-20261118",
+                        "branch":  "Linejin/pod-qa-core-20261118"
+                    },
+                    {
+                        "area":  "app-editor",
+                        "task_id":  "task_8b1fb33ed1e1",
+                        "dispatch_id":  "ctx_e9c80f5dca26",
+                        "path":  "C:/Users/Sejin/orca/workspaces/pod/pod-qa-ui-20261118",
+                        "branch":  "Linejin/pod-qa-ui-20261118"
+                    },
+                    {
+                        "area":  "daemon-cli",
+                        "task_id":  "task_6448805f10b5",
+                        "dispatch_id":  "ctx_0ba5bb1420e4",
+                        "path":  "C:/Users/Sejin/orca/workspaces/pod/pod-qa-daemon-20261118",
+                        "branch":  "Linejin/pod-qa-daemon-20261118"
+                    }
+                ],
+    "preliminary_checks":  {
+                               "policies":  [
+                                                {
+                                                    "value":  [
+                                                                  {
+                                                                      "name":  "check-workspace",
+                                                                      "exit_code":  0,
+                                                                      "status":  "PASS",
+                                                                      "started_at":  "2026-11-17T23:58:49.1471572Z",
+                                                                      "finished_at":  "2026-11-17T23:58:49.5805591Z"
+                                                                  },
+                                                                  {
+                                                                      "name":  "check-docs",
+                                                                      "exit_code":  0,
+                                                                      "status":  "PASS",
+                                                                      "started_at":  "2026-11-17T23:58:49.5805591Z",
+                                                                      "finished_at":  "2026-11-17T23:58:49.9739950Z"
+                                                                  },
+                                                                  {
+                                                                      "name":  "check-boundaries",
+                                                                      "exit_code":  0,
+                                                                      "status":  "PASS",
+                                                                      "started_at":  "2026-11-17T23:58:49.9739950Z",
+                                                                      "finished_at":  "2026-11-17T23:58:50.5223419Z"
+                                                                  },
+                                                                  {
+                                                                      "name":  "check-vendor-notices",
+                                                                      "exit_code":  0,
+                                                                      "status":  "PASS",
+                                                                      "started_at":  "2026-11-17T23:58:50.5223419Z",
+                                                                      "finished_at":  "2026-11-17T23:58:50.8748417Z"
+                                                                  },
+                                                                  {
+                                                                      "name":  "test-publish-public",
+                                                                      "exit_code":  0,
+                                                                      "status":  "PASS",
+                                                                      "started_at":  "2026-11-17T23:58:50.8748417Z",
+                                                                      "finished_at":  "2026-11-17T23:59:05.9215333Z"
+                                                                  }
+                                                              ],
+                                                    "Count":  5
+                                                }
+                                            ],
+                               "commands":  [
+                                                {
+                                                    "check_name":  "baseline-format",
+                                                    "source_commit":  "fd9a1f04f66864cdeadfe41bc703ad3a02cf5792",
+                                                    "branch":  "improvements/stability-foundation",
+                                                    "dirty_files":  [
+
+                                                                    ],
+                                                    "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-improvements",
+                                                    "file":  "cargo",
+                                                    "arguments":  [
+                                                                      "fmt",
+                                                                      "--all",
+                                                                      "--",
+                                                                      "--check"
+                                                                  ],
+                                                    "started_at":  "2026-11-18T00:00:14.1244119Z",
+                                                    "finished_at":  "2026-11-18T00:00:21.3929701Z",
+                                                    "exit_code":  0,
+                                                    "check_status":  "PASS",
+                                                    "error":  null,
+                                                    "evidence":  "target\\feature-validation\\20261118-085848\\coordinator\\baseline-format-20261118-090014-125.log",
+                                                    "serialized":  true
+                                                },
+                                                {
+                                                    "check_name":  "baseline-signing",
+                                                    "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                                    "branch":  "improvements/stability-foundation",
+                                                    "dirty_files":  [
+
+                                                                    ],
+                                                    "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-improvements",
+                                                    "file":  "powershell.exe",
+                                                    "arguments":  [
+                                                                      "-NoProfile",
+                                                                      "-File",
+                                                                      "tools/installer/test-signing.ps1"
+                                                                  ],
+                                                    "started_at":  "2026-11-18T00:02:44.5123215Z",
+                                                    "finished_at":  "2026-11-18T00:02:45.6003400Z",
+                                                    "exit_code":  0,
+                                                    "check_status":  "PASS",
+                                                    "error":  null,
+                                                    "evidence":  "target\\feature-validation\\20261118-085848\\coordinator\\baseline-signing-20261118-090244-512.log",
+                                                    "serialized":  false
+                                                }
+                                            ]
+                           }
 }
