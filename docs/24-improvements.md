@@ -46,8 +46,8 @@ Pod의 우선 개선 과제는 편집 내용 보존, 워커 정리와 상태 저
 | B07 | P2 · 코드 확인 | 리뷰 저장 중 계속 입력할 수 있지만 성공 응답은 전송 당시 내용과 이후 입력을 구별하지 않고 초안을 제거한다. | 전송 revision과 현재 revision을 비교하거나 저장 중 편집을 명시적으로 잠근다. 지연 응답 후 추가 입력 보존과 실패·재시도를 확인한다. | S |
 | B08 | P2 · 코드 확인 | 외부 변경 reload가 Loaded.large를 반영하지 않아 커진 파일은 계속 편집되고 작아진 파일은 읽기 전용으로 남을 수 있다. | 크기·강조·LSP 정책을 함께 재평가한다. 1 MiB→3 MiB→1 MiB 변경에서 실제 편집 상태와 LSP 연결이 양방향으로 일치한다. | M |
 | B09 | P2 · 코드 확인 | 디스크 reload 전에 충돌 상태를 지우므로 읽기 실패 시 설명과 충돌 배너가 사라진다. | 읽기 성공 후에만 충돌 상태를 해제한다. 잠금·삭제·읽기 실패에서 기존 버퍼와 배너를 유지하고 재시도 오류를 표시한다. | S |
-| B10 | P2 · 코드 확인 | 상태 파일 read/read_dir 실패를 부재처럼 처리해 일부 run이 정상적으로 없는 것처럼 보일 수 있다. | NotFound와 다른 I/O 오류를 구분하고 복구 중 쓰기를 제한한다. index·run·root 및 동시 읽기 실패에서도 오류를 표시하고 기존 ID·데이터를 보존한다. | M |
-| B11 | P2 · 코드 확인 | 연계 review/check 이벤트의 Lagged를 무시하고, 메일 저장 전에 dedup 키를 확정한다. 전달 실패 후 알림이 영구 누락될 수 있다. | 영속 outbox 또는 원본 기록 재조정과 재시도를 도입한다. overflow·중간 수신자 저장 실패·재시작 후 대상별 정확히 한 번 전달을 확인한다. | M |
+| B10 | P2 · core 수정·집중 검증 완료 | 수정 전 read/read_dir 실패를 부재처럼 처리하여 복구되지 않은 상태에서 쓰거나 기존 ID를 재사용할 수 있었다. | 실제 읽기 오류를 진단하고 불완전 복구에는 쓰기 fence를 적용한다. 기존 Run 디렉터리 ID를 예약한다. 신규 회귀 5개 포함 core 150개 통과, daemon 결합 검증은 진행 중이다. | M |
+| B11 | P2 · core 수정, daemon 작업 중 | 연계 review/check 이벤트의 Lagged와 메일 저장 전 dedup 때문에 알림이 영구 누락될 수 있다. | core의 event·수신 Run별 idempotent journal API와 모호한 append 복구를 구현·집중 검증했다. daemon durable source 재조정과 overflow·수신 실패·restart·기존 payload 호환 회귀를 진행한다. | M |
 
 관련 코드:
 
@@ -71,11 +71,11 @@ Pod의 우선 개선 과제는 편집 내용 보존, 워커 정리와 상태 저
 | B17 | P3 · 구성 확인 | 최소 Rust 1.99, CI stable, 패키징 1.100.0의 역할을 명시하고 재현 가능한 버전 기준을 공유한다. | 최소·권장·배포 버전과 artifact의 정확한 toolchain을 기록하고 선택한 MSRV를 실제 검사한다. | S–M |
 | B18 | P2 · 성능 가설 | 많은 탭 복원과 외부 일괄 변경 중 동기 파일 I/O의 UI 지연을 측정한다. 측정 후 활성 탭 우선 복원·지연 로딩·백그라운드 처리를 선택한다. | 1·20·100개 탭과 일괄 변경의 p95 입력 지연·최대 프레임 시간을 기록하고 합의한 기준을 충족한다. | M |
 | B19 | P2 · 접근성 검증 제안 | 편집기의 저장 재시도·덮어쓰기·reload·LSP 신뢰 버튼을 공용 semantic control로 통일한다. | Tab·Enter·Space·UIA Invoke·실제 낭독에서 이름·포커스·실행 결과가 일치한다. | M |
-| B20 | P2 · 진단 재현 확인, 미수정 | OSC working→idle 보고가 같은 PTY 청크에 합쳐지면 최종 상태만 재계산하여 turn을 누락한다. 동일 보고를 나눈 입력은 turn=1, 묶은 입력은 turn=0이었다. Turn을 사용하는 감독 처리에 영향을 줄 수 있다. | 같은 바이트 순서를 다양한 청크 경계로 입력해도 최종 상태·완료 턴 수가 일치하도록 수정한다. 여러 턴·부분 OSC·프로그램 교체와 hook 우선순위도 보호한다. 과거 통합 시험 시간 초과의 직접 원인이라는 단정은 하지 않는다. | M |
+| B20 | P2 · 수정·집중 검증 완료 | 수정 전 같은 청크 안의 OSC working→idle 보고에서 완료 턴이 누락됐다. | 보고를 순서대로 재계산하여 청크 경계와 무관하게 턴을 센다. 신규 회귀 4개 포함 core 150개 통과. daemon 결합 검증은 진행하며 과거 시간 초과의 직접 원인으로 단정하지 않는다. | M |
 
 관련 자료: [보안 신고](../SECURITY.md), [CI](../.github/workflows/ci.yml), [설치 시험](../tools/installer/test-install.ps1), [실제 LSP 시험](../crates/pod-editor/tests/lsp_lifecycle.rs), [시각 QA의 검증 범위](../tools/visual/README.md), [세션 복원](../crates/pod-editor/src/ui/workspace/session.rs), [편집기 배너](../crates/pod-editor/src/ui/workspace/render_panels.rs).
 
-B20은 1차 결합 검증 조사 중 추가한 과제다. [청크 입력](../crates/pod-status/src/engine/input.rs#L78), [상태·턴 재계산](../crates/pod-status/src/engine.rs#L314), [턴 기반 감독](../crates/podd/src/server/orch_runs/supervisor.rs#L291)을 대조하고 실제 pod_status를 사용하는 진단 시험으로 차이를 확인했다. 이번 B01–B05 수정에 포함하지 않았다.
+B20은 1차 결합 검증에서 발견했고, [청크 입력](../crates/pod-status/src/engine/input.rs#L78), [상태·턴 재계산](../crates/pod-status/src/engine.rs#L314), [턴 기반 감독](../crates/podd/src/server/orch_runs/supervisor.rs#L291)을 대조했다. 1차 B01–B05에서는 미수정이었으며, [2026-11-18 기능 검증](27-feature-validation-results.md)에서 재현·수정·집중 회귀를 완료했다.
 
 설정 버튼 무응답 제보는 **별도 재현 과제**다. 설치본에서 Ctrl+, 및 접근성 명령으로 설정이 열리는 것까지 확인했으며, 실제 마우스 hit-test와 제목 표시줄 경로의 원인은 미확정이다. B13에서 마우스와 단축키를 비교하는 재현을 추가한다.
 

@@ -34,7 +34,7 @@
 
 정책 검사 5개는 v2로 재실행하여 실제 종료 코드 0을 확인했다. 서명 검사는 원래 로그에도 ConPTY 미준비 오류가 있었으므로 최초 실패를 유지한다. tools/fetch-conpty.ps1의 고정 버전·SHA-256 검증을 통과한 뒤 서명 검사를 다시 실행해 통과했다. 모든 결과가 같아질 때까지 반복한 것이 아니라 도구 결함과 명시적인 누락 선행 조건을 해결한 재검증이다.
 
-제품 검증 중간 결과: core worker가 B20 청크별 턴 누락과 B10 index/read_dir 오류·기존 Run 디렉터리 ID 보호 실패를 재현하여 수정 중이다. 앱 worker의 실제 Windows input desktop은 접근 가능하지만 rust-analyzer는 설치된 구성요소가 없는 rustup proxy여서 해당 실제 도구 case는 BLOCKED다.
+제품 검증 중간 결과: B20 턴 누락과 B10 복구 오류를 재현한 뒤 수정했고, B11 core API와 함께 집중 검사 150개를 통과했다. 앱 baseline은 431개 중 429개 통과·2개 실패로 B06 초안 전환 유실과 B07 저장 중 추가 입력 유실을 재현했다. 앱·데몬 전체 검증은 진행 중이다. 실제 Windows input desktop은 접근 가능하지만 rust-analyzer 구성요소가 없어 해당 실제 도구 case는 BLOCKED다.
 
 실행기 v3는 실제 종료 코드 수집을 유지하면서 위 자원 제한 core-dependency 실행 경로를 추가했다. 정상 자원의 jobs=1 실행과 jobs=2 거부를 별도로 확인한다. 기존 v2 실행 결과의 종료 코드 근거는 유효하다.
 
@@ -58,4 +58,16 @@ Run은 run_b2d83d8d7f6a이며, 세 worker 모두 d9a230d6541a02ac638b0d269dd7225
 
 ### B11 의존 계약 조정
 
-데몬 worker는 완료된 check/review의 durable 재조정과 수신 Run별 재시도를 맡는다. core worker는 send_link_once로 Pod 출처·Status 종류·대상 Run·source event에 묶인 idempotent mail을 제공한다. 기존 send는 partial/complete append 후 오류에서 메모리에 반영되지 않을 수 있으므로, journal 재읽기·복구 또는 후속 쓰기 fence 없이는 단순 mail_of 중복 검사만으로 보장하지 않는다. 구현과 결합 회귀는 진행 중이다.
+데몬 worker는 완료된 check/review의 durable 재조정과 수신 Run별 재시도를 맡는다. core의 send_link_once는 Pod 출처·Status 종류·대상 Run·source event에 묶인 idempotent mail을 제공한다. 기존 send는 partial/complete append 후 오류에서 메모리에 반영되지 않을 수 있으므로 journal 재읽기·복구 또는 후속 쓰기 fence가 필요하다. core 구현은 집중 검사 후 통합했고, 데몬 구현·결합 회귀는 진행 중이다. 기존 marker 없는 알림은 원래 payload와 Pod 출처·Run을 대조하여 업그레이드 중복도 방지하도록 요구했다.
+
+## 검토하고 통합한 core 수정
+
+| 과제 | worker commit | 통합 commit | 검증 범위 |
+|---|---|---|---|
+| B10 | a13ed3709bc8c560d9580eeff449db044d66acb3 | eea94ca | read/read_dir·Windows 공유 위반·기존 ID 예약·복구 중 journal 쓰기 보호 5개 신규 회귀 |
+| B11 core | b4ac5b12ad8872afc8894ba673e44b771819a1bd | 5a81a29 | 부분 append·완전 append 후 오류·재시작·읽음 유지·수신 Run·위조 marker·복구 불가 fence 5개 신규 회귀 |
+| B20 | ab931609a22ff005a52a6c596a84b1111bc32c6a | d0f6e24 | 모든 청크 크기·분할 OSC·여러 턴·hook 우선순위·프로그램 교체 4개 신규 회귀 |
+
+동결 소스에서 cargo test -p pod-status -p pod-orch --locked가 실제 exit 0, 150개 통과·실패/ignored 0이었다. 실행기의 전후 fingerprint가 일치했으며, 그 내용을 보존한 위 commit들과 통합 브랜치의 pod-orch/pod-status 트리가 같음을 확인했다. 기존 baseline 실패 로그는 유지한다.
+
+이 결과는 두 core crate의 시험 범위이며 daemon source outbox, 전체 worker/앱 경로, 나머지 라이브러리, 실제 도구·설치 검증을 대신하지 않는다. 세 worker는 나머지 배치를 계속 진행한다.

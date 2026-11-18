@@ -328,12 +328,107 @@
                      {
                          "feature_id":  "STATE04",
                          "feature":  "청크와 무관한 완료 턴 기록",
-                         "overall_status":  "NOT_RUN",
+                         "overall_status":  "PASS",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "STATE04-01",
+                                           "layer":  "A",
+                                           "phase":  "baseline",
+                                           "status":  "FAIL",
+                                           "expected":  "Same reports give same complete turn count across chunk boundaries",
+                                           "actual":  "osc_turns_are_independent_of_chunk_boundaries",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\core-baseline-20261118-090413-951.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B20"
+                                                         ],
+                                           "source_note":  "Original production code plus new regression tests; v1 exit/provenance metadata not trusted, raw assertion failure retained"
+                                       },
+                                       {
+                                           "case_id":  "STATE04-01",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "expected":  "Same reports give same turn count; preserve hook and program boundaries",
+                                           "actual":  "osc_turns_are_independent_of_chunk_boundaries",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B20"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "STATE04-02",
+                                           "layer":  "A",
+                                           "phase":  "baseline",
+                                           "status":  "FAIL",
+                                           "expected":  "Same reports give same complete turn count across chunk boundaries",
+                                           "actual":  "coalesced_osc_preserves_hook_precedence_and_program_boundaries",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\core-baseline-20261118-090413-951.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B20"
+                                                         ],
+                                           "source_note":  "Original production code plus new regression tests; v1 exit/provenance metadata not trusted, raw assertion failure retained"
+                                       },
+                                       {
+                                           "case_id":  "STATE04-02",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "expected":  "Same reports give same turn count; preserve hook and program boundaries",
+                                           "actual":  "coalesced_osc_preserves_hook_precedence_and_program_boundaries",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B20"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "STATE04-03",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "expected":  "Same reports give same turn count; preserve hook and program boundaries",
+                                           "actual":  "coalesced_turn_returns_last_transition_even_when_final_state_is_unchanged",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B20"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "STATE04-04",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "expected":  "Same reports give same turn count; preserve hook and program boundaries",
+                                           "actual":  "fragmented_st_osc_and_hook_blocked_end_match_separate_reports",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B20"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       }
                                    ],
                          "notes":  [
-
+                                       "PASS applies to the four automatic STATE04 cases at the integrated equivalent tree; daemon/worker behavior remains separately pending"
                                    ]
                      },
                      {
@@ -592,9 +687,40 @@
                      {
                          "feature_id":  "REVIEW03",
                          "feature":  "미저장 초안과 저장 중 입력",
-                         "overall_status":  "NOT_RUN",
+                         "overall_status":  "FAIL",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "REVIEW03-01",
+                                           "layer":  "A",
+                                           "phase":  "baseline",
+                                           "status":  "FAIL",
+                                           "expected":  "Retain first draft when changing comment location",
+                                           "actual":  "Draft became empty instead of first; 429 passed / 2 failed",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\app-baseline-20261118-090433-129.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B06"
+                                                         ],
+                                           "source_note":  "Original production code plus new regression tests; v1 exit/provenance metadata not trusted, raw assertion failure retained"
+                                       },
+                                       {
+                                           "case_id":  "REVIEW03-02",
+                                           "layer":  "A",
+                                           "phase":  "baseline",
+                                           "status":  "FAIL",
+                                           "expected":  "Retain input typed after asynchronous save started",
+                                           "actual":  "Draft became None instead of submitted + newer",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\app-editor\\commands\\app-baseline-20261118-090433-129.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B07"
+                                                         ],
+                                           "source_note":  "Original production code plus new regression tests; v1 exit/provenance metadata not trusted, raw assertion failure retained"
+                                       }
                                    ],
                          "notes":  [
 
@@ -704,10 +830,89 @@
                          "feature":  "메일·그룹 주소·질문·응답·읽음",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "ORCH04-B11-01",
+                                           "layer":  "A",
+                                           "phase":  "core_seam",
+                                           "status":  "PASS",
+                                           "expected":  "Deduplicate journal events across ambiguous append and restart",
+                                           "actual":  "link_event_is_once_per_run_and_survives_restart_and_read_receipts",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B11"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "ORCH04-B11-02",
+                                           "layer":  "A",
+                                           "phase":  "core_seam",
+                                           "status":  "PASS",
+                                           "expected":  "Deduplicate journal events across ambiguous append and restart",
+                                           "actual":  "link_partial_append_is_repaired_before_other_mail_and_retry",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B11"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "ORCH04-B11-03",
+                                           "layer":  "A",
+                                           "phase":  "core_seam",
+                                           "status":  "PASS",
+                                           "expected":  "Deduplicate journal events across ambiguous append and restart",
+                                           "actual":  "link_complete_append_before_error_is_not_duplicated_in_process_or_after_restart",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B11"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "ORCH04-B11-04",
+                                           "layer":  "A",
+                                           "phase":  "core_seam",
+                                           "status":  "PASS",
+                                           "expected":  "Deduplicate journal events across ambiguous append and restart",
+                                           "actual":  "link_worker_payload_cannot_claim_a_pod_event_or_other_destination",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B11"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "ORCH04-B11-05",
+                                           "layer":  "A",
+                                           "phase":  "core_seam",
+                                           "status":  "PASS",
+                                           "expected":  "Deduplicate journal events across ambiguous append and restart",
+                                           "actual":  "link_unresolved_tail_repair_fences_appends_without_erasing_evidence",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B11"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       }
                                    ],
                          "notes":  [
-
+                                       "Core send_link_once cases pass; daemon source outbox, overflow, legacy notification replay and UI still pending"
                                    ]
                      },
                      {
@@ -781,10 +986,89 @@
                          "feature":  "설정·limits·영속 상태",
                          "overall_status":  "NOT_RUN",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "ORCH11-B10-01",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "expected":  "Diagnose incomplete recovery, fence writes and retain IDs/data",
+                                           "actual":  "recovery_read_errors_are_diagnosed_and_block_writes_until_reload",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B10"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "ORCH11-B10-02",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "expected":  "Diagnose incomplete recovery, fence writes and retain IDs/data",
+                                           "actual":  "recovery_directory_error_is_not_an_empty_store",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B10"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "ORCH11-B10-03",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "expected":  "Diagnose incomplete recovery, fence writes and retain IDs/data",
+                                           "actual":  "recovery_missing_store_is_empty_but_existing_run_ids_are_reserved",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B10"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "ORCH11-B10-04",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "expected":  "Diagnose incomplete recovery, fence writes and retain IDs/data",
+                                           "actual":  "recovery_sharing_violation_keeps_original_bytes_and_blocks_mutation",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B10"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       },
+                                       {
+                                           "case_id":  "ORCH11-B10-05",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "expected":  "Diagnose incomplete recovery, fence writes and retain IDs/data",
+                                           "actual":  "recovery_incomplete_defers_journal_snapshot_replay_until_reload",
+                                           "evidence":  [
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log"
+                                                        ],
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "issue_ids":  [
+                                                             "B10"
+                                                         ],
+                                           "source_note":  "Frozen-source fingerprint verified; equivalent committed tree ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                       }
                                    ],
                          "notes":  [
-
+                                       "Five B10 recovery cases pass; broader daemon config and combined feature verification still pending"
                                    ]
                      },
                      {
@@ -1120,7 +1404,9 @@
                                                     "evidence":  "target\\feature-validation\\20261118-085848\\coordinator\\baseline-signing-20261118-090244-512.log",
                                                     "serialized":  false
                                                 }
-                                            ]
+                                            ],
+                               "eligible_for_pass":  false,
+                               "invalidation_reason":  "Superseded v1 exit capture; historical values preserved, use verified coordinator records"
                            },
     "verified_coordinator_checks":  [
                                         {
@@ -1362,5 +1648,66 @@
                                                        "B10 three read/recovery probes failed"
                                                    ],
                                  "real_rust_analyzer":  "BLOCKED missing toolchain component"
-                             }
+                             },
+    "core_milestone":  {
+                           "check":  {
+                                         "executor_version":  3,
+                                         "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                         "check_name":  "repair-status-orch-focused-03",
+                                         "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                         "branch":  "Linejin/pod-qa-core-20261118",
+                                         "dirty_files":  [
+                                                             " M crates/pod-orch/src/engine.rs",
+                                                             " M crates/pod-orch/src/engine/mail.rs",
+                                                             " M crates/pod-orch/src/engine/persistence.rs",
+                                                             " M crates/pod-orch/src/engine/requests.rs",
+                                                             " M crates/pod-orch/src/engine/tests.rs",
+                                                             " M crates/pod-orch/src/store.rs",
+                                                             " M crates/pod-status/src/engine.rs",
+                                                             " M crates/pod-status/src/engine/input.rs",
+                                                             " M crates/pod-status/tests/state_machine.rs",
+                                                             "?? crates/pod-orch/src/engine/tests/link_mail.rs",
+                                                             "?? crates/pod-orch/src/engine/tests/recovery_reads.rs"
+                                                         ],
+                                         "source_fingerprint_before":  "9db8bc4575a214e3731e637febaab0908447d17ffd1aa10fc160c83c1cad8280",
+                                         "source_fingerprint_after":  "9db8bc4575a214e3731e637febaab0908447d17ffd1aa10fc160c83c1cad8280",
+                                         "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-core-20261118",
+                                         "file":  "cargo",
+                                         "arguments":  [
+                                                           "test",
+                                                           "-p",
+                                                           "pod-status",
+                                                           "-p",
+                                                           "pod-orch",
+                                                           "--locked"
+                                                       ],
+                                         "started_at":  "2026-11-18T00:26:01.8102196Z",
+                                         "finished_at":  "2026-11-18T00:26:30.0344454Z",
+                                         "exit_code":  0,
+                                         "check_status":  "PASS",
+                                         "error":  null,
+                                         "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log",
+                                         "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log.stdout",
+                                         "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\repair-status-orch-focused-03-20261118-092601-810.log.stderr",
+                                         "serialized":  true,
+                                         "serialization_group":  "core-dependency",
+                                         "resource_snapshot":  {
+                                                                   "free_gib":  10.149749755859375,
+                                                                   "cpu_percent":  17
+                                                               }
+                                     },
+                           "test_count":  150,
+                           "integration_commits":  [
+                                                       "eea94ca",
+                                                       "5a81a29",
+                                                       "d0f6e24"
+                                                   ],
+                           "worker_commits":  [
+                                                  "a13ed3709bc8c560d9580eeff449db044d66acb3",
+                                                  "b4ac5b12ad8872afc8894ba673e44b771819a1bd",
+                                                  "ab931609a22ff005a52a6c596a84b1111bc32c6a"
+                                              ],
+                           "daemon_integration":  "PENDING"
+                       },
+    "current_integration_commit":  "d0f6e2483ff245dd344c23889f7244e749a779c9"
 }

@@ -101,7 +101,7 @@ A는 상태·저장·프로토콜·입력 바이트 자동 검사, U는 GPUI와 
 | STATE01 | 훅·OSC·휴리스틱 상태와 출처 | working/permission/question/idle/done/error/exit를 출처별로 주입한다. 우선순위·신뢰도·완료 확인 ack·stale 처리와 앱 표시가 일치한다. | [pod-status](../crates/pod-status/src/engine.rs), status, A+U |
 | STATE02 | 훅 설치·상태·제거와 격리 | 임시 agent 설정에서 설치→재설치→status→제거한다. 다른 훅과 설정·백업을 보존하고 정확한 설치 계획 승인과 Pod 밖 no-op을 확인한다. | [CLI hooks](../crates/pod-cli/tests/hooks.rs), [pod-hook CLI](../crates/pod-hook/tests/cli.rs), A+R |
 | STATE03 | 실제 agent 승인·질문·취소 상태 | Claude/Codex 각각 짧은 작업에서 권한 요청·승인·거절·질문·취소·완료를 관측한다. 승인 후 실행 중을 blocked로 고정하지 않고 toast와 상태 출처가 실제 행동과 맞는다. | orchestration의 permission 회귀, [실제 E2E](12-e2e-verification.md), U+R |
-| STATE04 | 청크와 무관한 완료 턴 기록 | 동일 OSC working→idle 바이트를 한 청크·여러 청크·부분 시퀀스로 입력한다. 최종 상태와 완료 턴 수가 같아야 한다. 여러 턴·hook 우선순위·프로그램 교체도 검사한다. | [청크 입력](../crates/pod-status/src/engine/input.rs), 신규 회귀 필요. B20은 진단 재현된 미수정 문제 |
+| STATE04 | 청크와 무관한 완료 턴 기록 | 동일 OSC working→idle 바이트를 한 청크·여러 청크·부분 시퀀스로 입력한다. 최종 상태와 완료 턴 수가 같아야 한다. 여러 턴·hook 우선순위·프로그램 교체도 검사한다. | [청크 입력](../crates/pod-status/src/engine/input.rs), [state_machine](../crates/pod-status/tests/state_machine.rs). B20 후속 수정·집중 회귀 결과는 27 문서 |
 
 ### 앱 화면과 조작
 
@@ -170,7 +170,7 @@ A는 상태·저장·프로토콜·입력 바이트 자동 검사, U는 GPUI와 
 | ORCH08 | 감독·대기·lost·회로 차단·중첩 | report 없는 완료·정상 질문 대기·활성 출력·프로세스 소실·반복 start 실패·깊이 제한을 검사한다. 정당한 대기를 lost로 오인하지 않고 정확한 이유로 알린다. | orch_runs, [supervisor](../crates/podd/src/server/orch_runs/supervisor.rs), A+R. STATE04 영향 포함 |
 | ORCH09 | keep·사람 입력·자동 release 경합 | due 선정 직후와 release claim 직후 keep/입력을 넣는다. 선정 후 claim 전에는 프로세스를 보존하고 claim 후에는 보존을 거짓 약속하지 않으며 실패 시 claim을 해제한다. | orch_runs automatic_release_, A+U. B03 수정 이력 |
 | ORCH10 | 출력 archive·release·재시작 복구 | archive 쓰기·경로 저장·최종 Released 저장을 각각 실패시킨다. 제거 전에는 출력/프로세스를 유지하고 제거 후에는 보관본과 재시도 상태를 보존하며 재시작 후 완료한다. | orch_runs archive_failure/persistence_failure, A. B04·B05 결합 이력 |
-| ORCH11 | 설정·limits·영속 상태 | config 변경과 감독을 barrier로 겹치고 snapshot/index 저장 실패 후 같은 요청을 재시도·restart한다. 교착·유령 Attempt·중복 세대가 없어야 한다. 읽기 실패도 진단해야 한다. | [attempt_persistence](../crates/pod-orch/src/engine/tests/attempt_persistence.rs), orch_runs, A. B02·B05 수정, B10 미수정 |
+| ORCH11 | 설정·limits·영속 상태 | config 변경과 감독을 barrier로 겹치고 snapshot/index 저장 실패 후 같은 요청을 재시도·restart한다. 교착·유령 Attempt·중복 세대가 없어야 한다. 읽기 실패도 진단해야 한다. | [attempt_persistence](../crates/pod-orch/src/engine/tests/attempt_persistence.rs), [recovery_reads](../crates/pod-orch/src/engine/tests/recovery_reads.rs), orch_runs, A. B10 core 수정 후 daemon 결합 검증 중 |
 | ORCH12 | worker endpoint·token·허용 커밋 | 인증 없는 호출·다른 worker/Task·옛 token·권한 확대·저장소 hook/filter 실행 시도를 검사한다. 닫힌 허용 목록을 지키고 커밋은 승인된 대상·동작만 수행한다. | worker_endpoint, [worker_commit_boundary](../crates/podd/tests/worker_commit_boundary.rs), [worker_commit_filters](../crates/podd/tests/worker_commit_filters.rs), [worker_commit_env](../crates/podd/tests/worker_commit_env.rs), A |
 | ORCH13 | 다른 worker 기다리기·정리 UI | worker 간 wait·완료·취소와 cleanup protected/review/ready 선택을 검사한다. 교착 없이 결과를 관측하고 보존 대상은 기본 bulk 정리에서 빠지며 새로운 활동을 재검사한다. | orch_runs, [cleanup UI](../crates/pod-app/src/orch_ui/cleanup.rs), A+U. 일반 Task 통합 계획은 F15 |
 | ORCH14 | worker stop·abandon·수동 release | 실행 중·종료·도달 불가 worker에 각 동작을 요청한다. stop은 종료를 증명할 때만 Stopped로 확정하고, abandon은 기록을 닫되 프로세스를 유지하며, 수동 release는 보관·강제 종료 정책을 명시적으로 따른다. | orch_runs, [workers](../crates/podd/src/server/orch_runs/workers.rs), A+U |
