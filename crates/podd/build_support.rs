@@ -8,21 +8,38 @@ pub fn profile_dir(out: &Path) -> Option<&Path> {
 }
 
 pub fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
-    let Ok(entries) = std::fs::read_dir(from) else {
-        return Ok(());
-    };
-    let _ = std::fs::create_dir_all(to);
-    for e in entries.flatten() {
+    let entries = std::fs::read_dir(from)?;
+    std::fs::create_dir_all(to)?;
+    for e in entries {
+        let e = e?;
         let p = e.path();
         let name = e.file_name();
         if p.is_dir() {
             copy_tree(&p, &to.join(&name))?;
         } else if p.extension().is_some_and(|x| x == "dll" || x == "exe") {
             let dst = to.join(&name);
-            let same = std::fs::metadata(&dst).ok().map(|m| m.len())
-                == std::fs::metadata(&p).ok().map(|m| m.len());
-            if !same {
-                let _ = std::fs::copy(&p, &dst);
+            let bytes = std::fs::read(&p)?;
+            match std::fs::read(&dst) {
+                Ok(current) if current == bytes => continue,
+                Ok(_) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => {
+                    return Err(std::io::Error::new(
+                        e.kind(),
+                        format!("cannot inspect {}: {e}", dst.display()),
+                    ));
+                }
+            }
+            // Preserve a stale destination if it is locked by a running
+            // holder. A failed replacement must be visible to the build.
+            let tmp = dst.with_extension(format!("pod-copy-{}.tmp", std::process::id()));
+            let replaced = std::fs::write(&tmp, bytes).and_then(|()| std::fs::rename(&tmp, &dst));
+            if let Err(e) = replaced {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(std::io::Error::new(
+                    e.kind(),
+                    format!("cannot update {} from {}: {e}", dst.display(), p.display()),
+                ));
             }
         }
     }
