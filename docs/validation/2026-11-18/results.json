@@ -577,12 +577,65 @@
                      {
                          "feature_id":  "EDIT06",
                          "feature":  "외부 변경·충돌·저장 실패",
-                         "overall_status":  "NOT_RUN",
+                         "overall_status":  "FAIL",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "EDIT06-B08-01",
+                                           "layer":  "A",
+                                           "phase":  "baseline",
+                                           "status":  "FAIL",
+                                           "expected":  "Growing reloaded file becomes readonly with matching large-file policy",
+                                           "actual":  "b08_reload_rechecks_large_file_editing_and_highlighting",
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "source_note":  "Unchanged editor production source plus preserved regressions-before-fix.patch; old executor PASS/0 invalidated",
+                                           "exit_code":  null,
+                                           "invalid_reported_exit_code":  0,
+                                           "evidence":  [
+                                                            "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/app-editor/commands/editor-regressions-baseline-20261118-090910-014.log"
+                                                        ],
+                                           "issue_ids":  [
+                                                             "B08"
+                                                         ]
+                                       },
+                                       {
+                                           "case_id":  "EDIT06-B08-02",
+                                           "layer":  "A",
+                                           "phase":  "baseline",
+                                           "status":  "FAIL",
+                                           "expected":  "Shrinking initially large file becomes editable after reload",
+                                           "actual":  "b08_initially_large_file_becomes_editable_after_reload",
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "source_note":  "Unchanged editor production source plus preserved regressions-before-fix.patch; old executor PASS/0 invalidated",
+                                           "exit_code":  null,
+                                           "invalid_reported_exit_code":  0,
+                                           "evidence":  [
+                                                            "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/app-editor/commands/editor-regressions-baseline-20261118-090910-014.log"
+                                                        ],
+                                           "issue_ids":  [
+                                                             "B08"
+                                                         ]
+                                       },
+                                       {
+                                           "case_id":  "EDIT06-B09-01",
+                                           "layer":  "A",
+                                           "phase":  "baseline",
+                                           "status":  "FAIL",
+                                           "expected":  "Failed reload preserves the dirty buffer and disk-conflict explanation",
+                                           "actual":  "b09_failed_reload_keeps_conflict_buffer_and_retry",
+                                           "source_commit":  "d9a230d6541a02ac638b0d269dd7225a890acad8",
+                                           "source_note":  "Unchanged editor production source plus preserved regressions-before-fix.patch; old executor PASS/0 invalidated",
+                                           "exit_code":  null,
+                                           "invalid_reported_exit_code":  0,
+                                           "evidence":  [
+                                                            "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/app-editor/commands/editor-regressions-baseline-20261118-090910-014.log"
+                                                        ],
+                                           "issue_ids":  [
+                                                             "B09"
+                                                         ]
+                                       }
                                    ],
                          "notes":  [
-
+                                       "Three deterministic baseline regressions failed; fixes and frozen-source reruns in progress; original logs and invalid v1 JSON preserved"
                                    ]
                      },
                      {
@@ -1709,5 +1762,6 @@
                                               ],
                            "daemon_integration":  "PENDING"
                        },
-    "current_integration_commit":  "d0f6e2483ff245dd344c23889f7244e749a779c9"
+    "current_integration_commit":  "d0f6e2483ff245dd344c23889f7244e749a779c9",
+    "ui_evidence_corrections":  "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/app-editor/evidence-corrections.json"
 }
