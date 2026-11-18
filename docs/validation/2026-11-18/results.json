@@ -5533,5 +5533,132 @@
                                                                                   "exit_code":  0
                                                                               }
                                                                           ]
-                                       }
+                                       },
+    "daemon_owned_automated_profiles":  {
+                                            "daemon_integration_passed":  176,
+                                            "podd_lib_passed":  183,
+                                            "cli_passed":  61,
+                                            "hook_passed":  18,
+                                            "remote_passed":  21,
+                                            "automated_profile_passed":  459,
+                                            "aggregate_includes_earlier_frozen_sources":  true,
+                                            "clippy":  "PASS",
+                                            "fmt":  "PENDING",
+                                            "actual_agent_e2e":  "NOT_RUN",
+                                            "real_ssh_host_e2e":  "BLOCKED: no designated host",
+                                            "full_integration_validation":  "PENDING",
+                                            "ignored":  [
+                                                            "protocol_wire::write_golden"
+                                                        ],
+                                            "filtered":  [
+                                                             "codex_hooks_trusted_via_app_server_in_temp_home"
+                                                         ],
+                                            "checks":  [
+                                                           {
+                                                               "executor_version":  3,
+                                                               "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                               "check_name":  "pod-hook-all",
+                                                               "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                               "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                               "dirty_files":  [
+
+                                                                               ],
+                                                               "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                               "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                               "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                               "file":  "powershell",
+                                                               "arguments":  [
+                                                                                 "-NoProfile",
+                                                                                 "-File",
+                                                                                 "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/daemon-cli/Run-IsolatedProfile.ps1",
+                                                                                 "-Profile",
+                                                                                 "pod-hook"
+                                                                             ],
+                                                               "started_at":  "2026-11-18T01:19:21.7622186Z",
+                                                               "finished_at":  "2026-11-18T01:20:14.8622770Z",
+                                                               "exit_code":  0,
+                                                               "check_status":  "PASS",
+                                                               "error":  null,
+                                                               "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\pod-hook-all-20261118-101921-763.log",
+                                                               "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\pod-hook-all-20261118-101921-763.log.stdout",
+                                                               "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\pod-hook-all-20261118-101921-763.log.stderr",
+                                                               "serialized":  true,
+                                                               "serialization_group":  "main",
+                                                               "resource_snapshot":  null
+                                                           },
+                                                           {
+                                                               "executor_version":  3,
+                                                               "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                               "check_name":  "pod-remote-all",
+                                                               "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                               "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                               "dirty_files":  [
+
+                                                                               ],
+                                                               "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                               "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                               "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                               "file":  "powershell",
+                                                               "arguments":  [
+                                                                                 "-NoProfile",
+                                                                                 "-File",
+                                                                                 "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/daemon-cli/Run-IsolatedProfile.ps1",
+                                                                                 "-Profile",
+                                                                                 "pod-remote"
+                                                                             ],
+                                                               "started_at":  "2026-11-18T01:20:32.3006837Z",
+                                                               "finished_at":  "2026-11-18T01:21:28.9728464Z",
+                                                               "exit_code":  0,
+                                                               "check_status":  "PASS",
+                                                               "error":  null,
+                                                               "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\pod-remote-all-20261118-102032-300.log",
+                                                               "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\pod-remote-all-20261118-102032-300.log.stdout",
+                                                               "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\pod-remote-all-20261118-102032-300.log.stderr",
+                                                               "serialized":  true,
+                                                               "serialization_group":  "main",
+                                                               "resource_snapshot":  null
+                                                           },
+                                                           {
+                                                               "executor_version":  3,
+                                                               "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                               "check_name":  "owned-all-target-clippy",
+                                                               "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                               "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                               "dirty_files":  [
+
+                                                                               ],
+                                                               "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                               "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                               "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                               "file":  "cargo",
+                                                               "arguments":  [
+                                                                                 "clippy",
+                                                                                 "-p",
+                                                                                 "podd",
+                                                                                 "-p",
+                                                                                 "pod-cli",
+                                                                                 "-p",
+                                                                                 "pod-hook",
+                                                                                 "-p",
+                                                                                 "pod-remote",
+                                                                                 "--all-targets",
+                                                                                 "--locked",
+                                                                                 "--",
+                                                                                 "-D",
+                                                                                 "warnings"
+                                                                             ],
+                                                               "started_at":  "2026-11-18T01:22:03.4356983Z",
+                                                               "finished_at":  "2026-11-18T01:22:45.9239134Z",
+                                                               "exit_code":  0,
+                                                               "check_status":  "PASS",
+                                                               "error":  null,
+                                                               "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\owned-all-target-clippy-20261118-102203-436.log",
+                                                               "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\owned-all-target-clippy-20261118-102203-436.log.stdout",
+                                                               "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\owned-all-target-clippy-20261118-102203-436.log.stderr",
+                                                               "serialized":  true,
+                                                               "serialization_group":  "main",
+                                                               "resource_snapshot":  null
+                                                           }
+                                                       ]
+                                        }
 }
