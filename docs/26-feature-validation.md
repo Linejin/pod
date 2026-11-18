@@ -129,7 +129,7 @@ A는 상태·저장·프로토콜·입력 바이트 자동 검사, U는 GPUI와 
 | EDIT03 | 탭·미리 보기·고정·MRU·재열기 | 미리 보기→편집 고정, 재정렬·동명 파일·overflow·닫기·Ctrl+Tab·Ctrl+Shift+T를 검사한다. 탭 순서와 실제 파일·커서가 일치하고 dirty 닫기는 확인한다. | [tabs_ui](../crates/pod-editor/tests/tabs_ui.rs), A+U |
 | EDIT04 | 코드 편집·강조·찾기·치환·undo | 지원 언어와 일반 텍스트에서 입력·선택·한글·Ctrl+F/H·undo/redo를 검사한다. 바뀐 본문·위치·강조가 일치하고 파일 내 치환이 다른 파일에 적용되지 않는다. | [buffers](../crates/pod-editor/src/ui/workspace/buffers.rs), native_qa, U |
 | EDIT05 | 저장·전체 저장·인코딩·줄 끝 | UTF-8/BOM/CRLF·혼합 줄 끝과 지원 재해석 인코딩을 편집·저장한다. 기대 바이트를 비교하고 표현 불가 문자·읽기 전용·이진·대형 파일을 정책대로 거부한다. | [save_ui](../crates/pod-editor/tests/save_ui.rs), [text](../crates/pod-editor/src/text.rs), A+U |
-| EDIT06 | 외부 변경·충돌·저장 실패 | clean/dirty 각각에 agent 수정·삭제·권한/공유 잠금·reload 실패를 주입한다. 자동 reload/경고/차이/덮어쓰기 선택이 정확하고 실패 시 원문·충돌 상태를 보존한다. 크기 경계를 왕복 검사한다. | save_ui, [files](../crates/pod-editor/src/ui/workspace/files.rs), A+U. B08·B09 미수정 |
+| EDIT06 | 외부 변경·충돌·저장 실패 | clean/dirty 각각에 agent 수정·삭제·권한/공유 잠금·reload 실패를 주입한다. 자동 reload/경고/차이/덮어쓰기 선택이 정확하고 실패 시 원문·충돌 상태를 보존한다. 크기 경계를 왕복 검사한다. | save_ui, [files](../crates/pod-editor/src/ui/workspace/files.rs), A+U. B08·B09 자동 회귀 수정 후 native 검사 진행 |
 | EDIT07 | rename 이후 dirty·저장·LSP | 열린 clean/dirty·배경 파일과 부모 폴더를 rename한 뒤 편집→전체 저장→닫기를 검사한다. 새 경로 dirty·경고·저장과 LSP URI가 유지되고 옛 이름 재사용도 안전하다. | save_ui, [tabs_lsp](../crates/pod-editor/tests/tabs_lsp.rs), A+U. B01 수정 이력 |
 | EDIT08 | 탭·커서 복원과 LSP 지연 시작 | 여러 탭으로 재시작하고 비활성 탭을 차례로 연다. 파일·탭 순서·커서를 복원하고 보여 주기 전 배경 탭은 불필요한 서버를 시작하지 않는다. | tabs_lsp, [session](../crates/pod-editor/src/ui/workspace/session.rs), A+U |
 | LSP01 | 서버 설정·저장소 신뢰 | 사용자·저장소 설정의 command/args/probe를 바꾼다. 미승인 저장소 설정은 실행하지 않고 hash 변경 재승인, enable/ignore·없는 서버 안내를 검사한다. | pod-editor --lib, [registry](../crates/pod-editor/src/lsp/registry.rs), U+R |
@@ -146,7 +146,7 @@ A는 상태·저장·프로토콜·입력 바이트 자동 검사, U는 GPUI와 
 |---|---|---|---|
 | REVIEW01 | 변경 파일·diff·에디터 연결 | staged/unstaged/committed/untracked·rename/삭제/이진·큰 diff를 확인하고 줄에서 편집기로 이동한다. 기준 base와 before/after·줄 번호가 맞고 저장소 실행 훅을 호출하지 않는다. | [pod-diff](../crates/pod-diff/src/lib.rs), [files](../crates/podd/tests/files.rs), U |
 | REVIEW02 | 줄·범위 의견·해결·삭제·재열기 | 양쪽 diff에 의견을 저장·해결·재열기·삭제하고 앱/daemon을 재시작한다. 위치·작성 내용·상태가 유지되며 변경 후 stale 위치를 안전하게 표시한다. | [orchestration](../crates/podd/tests/orchestration.rs), [review 시험](../crates/pod-app/src/review/tests.rs), A+U |
-| REVIEW03 | 미저장 초안과 저장 중 입력 | A 의견 작성→B 위치 이동→복귀, 저장 응답을 지연시키고 추가 입력한다. 작성 중 내용이 확인 없이 교체되거나 늦은 성공 응답으로 지워지지 않아야 한다. | review 시험 확장, U. B06·B07 미수정, F08의 재시작 복구는 제안 |
+| REVIEW03 | 미저장 초안과 저장 중 입력 | A 의견 작성→B 위치 이동→복귀, 저장 응답을 지연시키고 추가 입력한다. 작성 중 내용이 확인 없이 교체되거나 늦은 성공 응답으로 지워지지 않아야 한다. | [review QA](../crates/pod-app/src/review/qa.rs), A+U. B06·B07 자동 회귀 수정 완료, F08의 재시작 복구는 제안 |
 | REVIEW04 | 의견 전달·큐·취소·만료 | idle/working/blocked/종료 agent에 의견을 전송하고 취소·만료·daemon 재시작을 주입한다. 큐는 유지되고 실제 제출은 한 번이며 전달 실패를 표시한다. | orchestration, A+U+R |
 | GROUP01 | 같은 요청의 다중 agent 비교 | 같은 base·프롬프트로 서로 다른 agent 2개를 시작한다. 독립 worktree·멤버 상태·변경 요약이 분리되고 비교 화면이 실제 결과와 일치한다. | orchestration의 group_fan_out_compare_check_pick, [groups 시험](../crates/pod-app/src/groups/tests.rs), A+U+R |
 | GROUP02 | 멤버별 check 실행·중지·결과 | 한 멤버는 성공, 다른 멤버는 실패/timeout하도록 검사 명령을 실행·취소한다. 각 exit/log/진행 상태를 구분하고 살아 있는 검사 프로세스를 남기지 않는다. | orchestration, [groups 구현](../crates/podd/src/server/groups.rs), A+U |

@@ -34,7 +34,7 @@
 
 정책 검사 5개는 v2로 재실행하여 실제 종료 코드 0을 확인했다. 서명 검사는 원래 로그에도 ConPTY 미준비 오류가 있었으므로 최초 실패를 유지한다. tools/fetch-conpty.ps1의 고정 버전·SHA-256 검증을 통과한 뒤 서명 검사를 다시 실행해 통과했다. 모든 결과가 같아질 때까지 반복한 것이 아니라 도구 결함과 명시적인 누락 선행 조건을 해결한 재검증이다.
 
-제품 검증 중간 결과: B20 턴 누락과 B10 복구 오류를 재현한 뒤 수정했고, B11 core API와 함께 집중 검사 150개를 통과했다. 앱 baseline은 431개 중 429개 통과·2개 실패로 B06 초안 전환 유실과 B07 저장 중 추가 입력 유실을 재현했다. 앱·데몬 전체 검증은 진행 중이다. 실제 Windows input desktop은 접근 가능하지만 rust-analyzer 구성요소가 없어 해당 실제 도구 case는 BLOCKED다.
+제품 검증 중간 결과: B20·B10·B11 core 집중 검사 150개와 앱·편집기 4개 package의 640개 시험을 통과했다. B06–B09 baseline 실패와 수정 후 결과는 아래에 구분한다. Windows input desktop은 접근 가능하다. 처음 rust-analyzer 구성요소가 없어 BLOCKED였으나, 09:44 기존 stable 도구체인에 구성요소를 추가하여 실제 1.100.0 버전 조회가 성공했다. Rust compiler 버전은 그대로이며 실제 언어 서버 검사는 다시 진행한다.
 
 편집기 baseline의 신규 회귀 3개도 모두 실패했다. B08 파일 증가 후 읽기 전용 정책 누락, 처음부터 큰 파일의 축소 후 읽기 전용 해제 누락, B09 Windows 공유 잠금에 따른 reload 실패 후 충돌 표시 유실이다. 해당 실행도 이미 시작된 v1 executor였으므로 잘못된 PASS/0 기록은 보존하되 무효로 표시했다. 원래 제품 코드는 바꾸지 않고 회귀를 추가한 baseline patch와 로그를 worker가 보존했으며, 수정 후 동결 소스에서 재검증한다.
 
@@ -73,3 +73,25 @@ Run은 run_b2d83d8d7f6a이며, 세 worker 모두 d9a230d6541a02ac638b0d269dd7225
 동결 소스에서 cargo test -p pod-status -p pod-orch --locked가 실제 exit 0, 150개 통과·실패/ignored 0이었다. 실행기의 전후 fingerprint가 일치했으며, 그 내용을 보존한 위 commit들과 통합 브랜치의 pod-orch/pod-status 트리가 같음을 확인했다. 기존 baseline 실패 로그는 유지한다.
 
 이 결과는 두 core crate의 시험 범위이며 daemon source outbox, 전체 worker/앱 경로, 나머지 라이브러리, 실제 도구·설치 검증을 대신하지 않는다. 세 worker는 나머지 배치를 계속 진행한다.
+
+## 앱과 편집기 수정 통합
+
+worker commit 6ef0455a18930f06e0a7860a96495e85d55abdb4를 검토하여 cb1ec04로 통합했다. 위치별 리뷰 초안, 전송 원문과 현재 입력의 비교, reload 크기·강조·provider/LSP 정책, reload 실패 시 충돌 보존을 수정했다. 신규 회귀 7개와 기존 B01 인접 회귀가 포함된다.
+
+- 집중 검사: review QA 7개, save_ui 8개, tabs_lsp 6개 통과.
+- 동일하게 동결한 수정 소스에서 4개 package all-target Clippy가 -D warnings로 통과.
+- 깨끗한 6ef0455 commit에서 pod-app/pod-editor/pod-terminal-view/pod-ui의 결합 검사 640개 통과·3개 ignored. 앱은 431개 모두 통과했다.
+- ignored 3개는 실제 rust-analyzer 2개와 terminal-view doc 예제 1개다. rust-analyzer 설치 조건을 해결했으므로 2개는 명시적 실행으로 이어가고, doc 예제는 별도 생략 사유로 남긴다.
+- 통합한 앱·편집기 파일이 검증된 commit과 같음을 확인했다. 전체 통합 브랜치의 새 core와 결합한 최종 검사는 별도로 수행한다.
+
+## 번들 ConPTY 빌드 수정
+
+처음 provider 회귀는 fetch가 성공했는데도 inbox를 선택하여 실패했다. 0d7f6de·e6bc59b에서 경로 회귀와 수정을 만들었고, f4c120f·2cddfc8로 통합했다. 이어 dd163b6에서 같은 길이의 다른 DLL과 잠긴 오래된 payload의 baseline 실패를 재현하고, 7603eeb에서 바이트 비교·원자적 교체·명시적 오류로 수정했다. 후속 통합 commit은 266776d·87cd4dc다.
+
+최종 holder_contract는 두 Cargo 배치·같은 길이 교체·잠금 보존/재시도·동일 내용 잠금과 실제 bundled provider를 포함하여 7개 모두 통과했다. 검사 중 source fingerprint가 같았으며, daemon outbox 작업 diff가 포함된 실행이었다는 점을 보존한다. build helper·holder 시험 파일은 통합본과 같고 전체 결합 검증은 남아 있다. 잠긴 stale bundle을 조용히 최신으로 취급하지 않으므로 갱신이 불가능하면 빌드가 명시적으로 실패할 수 있으며, 실행 중인 holder를 강제로 종료하지 않는다. 설치 stage의 별도 vendor 복사는 이 개발 빌드 결함과 구분한다.
+
+## 추가 profile 결과와 진행 중인 결합 실패
+
+core worker의 깨끗한 ab931609 기준 CORE 157개, ORCH 64개, MODS 28개, DISCOVERY 36개가 통과했다. 앞선 집중 검사와 겹치는 시험이 있으므로 이를 전부 고유 시험 수로 합산하지 않는다. FORGE·owned clippy/fmt와 daemon·native/실제 도구 검사는 계속 진행한다.
+
+B11의 원래 daemon baseline은 실제 exit 1로 재현했다. check는 Finished/all_passed=true였지만 mail 파일 OS32 잠금 해제 후 알림을 재시도하지 않았다. durable outbox draft와 core API를 연결한 다음 실행도 exit 1이었다. API preflight 읽기 실패가 startup과 같은 영구 fence를 설정하여 잠금 해제 후에도 재시도하지 못하는 새 결합 실패다. 성공한 check와 pending 알림은 보존됐으며, core는 startup 복구 보호와 일시적인 link-journal 복구 보호를 분리하는 보완을 진행한다. 원래 retry assertion은 완화하지 않는다.
