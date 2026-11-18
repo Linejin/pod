@@ -5543,7 +5543,7 @@
                                             "automated_profile_passed":  459,
                                             "aggregate_includes_earlier_frozen_sources":  true,
                                             "clippy":  "PASS",
-                                            "fmt":  "PENDING",
+                                            "fmt":  "PASS: formatting-only followup a21e5e8 integrated b7f1346",
                                             "actual_agent_e2e":  "NOT_RUN",
                                             "real_ssh_host_e2e":  "BLOCKED: no designated host",
                                             "full_integration_validation":  "PENDING",
@@ -5660,5 +5660,88 @@
                                                                "resource_snapshot":  null
                                                            }
                                                        ]
-                                        }
+                                        },
+    "daemon_format_followup":  {
+                                   "worker_commit":  "a21e5e8c140cb201bb47f04214e0cc78105fbcd2",
+                                   "integration_commit":  "b7f13462fa7656638e5c7b5807c78a6175b0e7ee",
+                                   "behavior_changed":  false,
+                                   "checks":  [
+                                                  {
+                                                      "executor_version":  3,
+                                                      "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                      "check_name":  "owned-format-check",
+                                                      "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                                      "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                      "dirty_files":  [
+
+                                                                      ],
+                                                      "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                      "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                      "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                      "file":  "cargo",
+                                                      "arguments":  [
+                                                                        "fmt",
+                                                                        "-p",
+                                                                        "podd",
+                                                                        "-p",
+                                                                        "pod-cli",
+                                                                        "-p",
+                                                                        "pod-hook",
+                                                                        "-p",
+                                                                        "pod-remote",
+                                                                        "--",
+                                                                        "--check"
+                                                                    ],
+                                                      "started_at":  "2026-11-18T01:23:12.1249055Z",
+                                                      "finished_at":  "2026-11-18T01:23:13.8855009Z",
+                                                      "exit_code":  1,
+                                                      "check_status":  "FAIL",
+                                                      "error":  null,
+                                                      "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\owned-format-check-20261118-102312-125.log",
+                                                      "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\owned-format-check-20261118-102312-125.log.stdout",
+                                                      "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\owned-format-check-20261118-102312-125.log.stderr",
+                                                      "serialized":  true,
+                                                      "serialization_group":  "main",
+                                                      "resource_snapshot":  null
+                                                  },
+                                                  {
+                                                      "executor_version":  3,
+                                                      "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                      "check_name":  "owned-format-fixed",
+                                                      "source_commit":  "a21e5e8c140cb201bb47f04214e0cc78105fbcd2",
+                                                      "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                      "dirty_files":  [
+
+                                                                      ],
+                                                      "source_fingerprint_before":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                      "source_fingerprint_after":  "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                                                      "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                      "file":  "cargo",
+                                                      "arguments":  [
+                                                                        "fmt",
+                                                                        "-p",
+                                                                        "podd",
+                                                                        "-p",
+                                                                        "pod-cli",
+                                                                        "-p",
+                                                                        "pod-hook",
+                                                                        "-p",
+                                                                        "pod-remote",
+                                                                        "--",
+                                                                        "--check"
+                                                                    ],
+                                                      "started_at":  "2026-11-18T01:23:35.2256108Z",
+                                                      "finished_at":  "2026-11-18T01:23:57.1729069Z",
+                                                      "exit_code":  0,
+                                                      "check_status":  "PASS",
+                                                      "error":  null,
+                                                      "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\owned-format-fixed-20261118-102335-225.log",
+                                                      "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\owned-format-fixed-20261118-102335-225.log.stdout",
+                                                      "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\owned-format-fixed-20261118-102335-225.log.stderr",
+                                                      "serialized":  true,
+                                                      "serialization_group":  "main",
+                                                      "resource_snapshot":  null
+                                                  }
+                                              ]
+                               }
 }
