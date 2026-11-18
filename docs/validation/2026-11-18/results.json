@@ -1243,6 +1243,24 @@
                                                             "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\core-status\\commands\\owned-tests-final-20261118-095232-971.log"
                                                         ],
                                            "exit_code":  0
+                                       },
+                                       {
+                                           "case_id":  "ORCH04-B11-WAITER",
+                                           "layer":  "A",
+                                           "phase":  "after_fix",
+                                           "status":  "PASS",
+                                           "expected":  "Recovered durable mail wakes blocked local readers without duplicate public events",
+                                           "actual":  "183 podd lib tests pass including recovered_mail_wakes_a_blocked_reader_without_republishing",
+                                           "evidence":  [
+                                                            "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/daemon-cli/commands/podd-lib-b11-waiter-fixed-20261118-101051-792.json",
+                                                            "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\podd-lib-b11-waiter-fixed-20261118-101051-792.log"
+                                                        ],
+                                           "source_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                           "source_note":  "Frozen uncommitted diff verified during check, then content-preserving commit; podd/orch/status match integration",
+                                           "exit_code":  0,
+                                           "issue_ids":  [
+                                                             "B11"
+                                                         ]
                                        }
                                    ],
                          "notes":  [
@@ -4017,7 +4035,7 @@
                                         "recovered_mail_waiter_probe_exit":  101,
                                         "recovered_mail_waiter_probe_passed":  182,
                                         "recovered_mail_waiter_probe_failed":  1,
-                                        "resolution":  "IN_PROGRESS",
+                                        "resolution":  "Library PASS after waiter fix; full integration pending",
                                         "frozen_uncommitted_outbox":  true,
                                         "final_integration_validation":  false,
                                         "checks":  [
@@ -4142,5 +4160,54 @@
                                                            "resource_snapshot":  null
                                                        }
                                                    ]
-                                    }
+                                    },
+    "b11_daemon_fix_integration":  {
+                                       "worker_commit":  "72b9c54015e5e3764f8124b310e82293cd67f29b",
+                                       "integration_commit":  "a90b913c67a37390a9f3eef4d9d2b4a56ba88a6f",
+                                       "baseline_regression_commit":  "5b3109a0535a9e7152a7c794ad42d3be71e3b9b9",
+                                       "podd_orch_status_trees_match_worker":  true,
+                                       "library_passed":  183,
+                                       "library_failed":  0,
+                                       "library_ignored":  0,
+                                       "remaining_integration_targets":  17,
+                                       "full_integration_validation":  "PENDING",
+                                       "check":  {
+                                                     "executor_version":  3,
+                                                     "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                     "check_name":  "podd-lib-b11-waiter-fixed",
+                                                     "source_commit":  "a9437644e2c44d77e477fef4dbf9d1a0e63cf2bd",
+                                                     "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                     "dirty_files":  [
+                                                                         " M crates/podd/src/server/groups.rs",
+                                                                         " M crates/podd/src/server/orch_runs.rs",
+                                                                         " M crates/podd/src/server/orch_runs/mail.rs",
+                                                                         " M crates/podd/src/server/orch_runs/supervisor.rs",
+                                                                         " M crates/podd/src/server/orch_store.rs",
+                                                                         " M crates/podd/src/server/review.rs",
+                                                                         "?? crates/podd/src/server/orch_runs/links.rs"
+                                                                     ],
+                                                     "source_fingerprint_before":  "547702755844d1a35e0ce1464fd034e8c20d7d1c0b62342eae93c96af010f73d",
+                                                     "source_fingerprint_after":  "547702755844d1a35e0ce1464fd034e8c20d7d1c0b62342eae93c96af010f73d",
+                                                     "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                     "file":  "powershell",
+                                                     "arguments":  [
+                                                                       "-NoProfile",
+                                                                       "-File",
+                                                                       "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/daemon-cli/Run-IsolatedProfile.ps1",
+                                                                       "-Profile",
+                                                                       "podd-lib"
+                                                                   ],
+                                                     "started_at":  "2026-11-18T01:10:51.7911975Z",
+                                                     "finished_at":  "2026-11-18T01:11:09.8157338Z",
+                                                     "exit_code":  0,
+                                                     "check_status":  "PASS",
+                                                     "error":  null,
+                                                     "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\podd-lib-b11-waiter-fixed-20261118-101051-792.log",
+                                                     "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\podd-lib-b11-waiter-fixed-20261118-101051-792.log.stdout",
+                                                     "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\podd-lib-b11-waiter-fixed-20261118-101051-792.log.stderr",
+                                                     "serialized":  true,
+                                                     "serialization_group":  "main",
+                                                     "resource_snapshot":  null
+                                                 }
+                                   }
 }
