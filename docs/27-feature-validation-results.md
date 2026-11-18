@@ -4,12 +4,24 @@
 
 [기능 목록과 검증 계획](26-feature-validation.md)의 91개 기능을 대상으로 자동 검사, 실제 UI와 도구 검사를 실행한다. 기능별 결과는 [결과 레코드](validation/2026-11-18/results.json)에 저장하고, 재현된 결함은 담당 worker branch에서 수정한 뒤 통합 브랜치에서 검토한다.
 
+## 최신 통합 검증 상태
+
+깨끗한 779456ecf525c5a1ccdc115854bcfd64deb12af5에서 배포 대상 19개 package와 daemon integration target 37개를 모두 실행했다. 최신 전체 profile 집계는 **1,449개 통과·1개 실패·4개 ignored·1개 명시적 filtered**다. 앞선 worker별 검사를 더해 고유 테스트 수를 부풀리지 않는다. 전체 빌드, all-target Clippy(-D warnings), 전체 포맷과 정책 검사 6개는 통과했다. 서명 경로 스크립트는 29개 assertion을 통과했으며 실제 파일 서명이나 새 설치 파일 생성은 하지 않았다.
+
+남은 실패는 attach_snapshot_then_live_bytes_without_gaps_and_resize의 마지막 live 줄 검사다. 진단에서 1~299줄·바이트 오프셋·resize 순서·300줄 개수는 정확했고, 90칸 길이의 PowerShell 프롬프트가 폭 90으로 resize된 뒤 마지막 줄을 덮어쓰는 raw cursor 명령을 확인했다. 명시적 90칸 prompt에서도 재현하고 짧은 prompt에서는 기존 검증 조건이 통과했다. resize 단독으로는 모든 줄을 보존하며, 캡처한 cursor 이동 뒤 `>` 바이트를 쓸 때 마지막 줄이 바뀌는 결정적 replay도 통과했다. 현재 제안은 제품 코드 수정이 아니라 이 transport 검사의 prompt를 경로와 무관하게 고정하고 경계 replay를 남기는 tests/daemon.rs 보완이다. 담당 worker의 인접 검사와 통합본 재검증을 마칠 때까지 자동 검증 전체는 FAIL을 유지한다.
+
+별도 실제 검증에서는 설정 진입 세 경로·light 테마 저장/재시작·인접 검색 버튼·빈 제목 표시줄 hit-test, 한글 IME의 선언한 조합/수정/삭제 취소/공백 확정, rust-analyzer 검사 2개, UIA scene 13개가 통과했다. 7종 레이아웃의 workspace/settings·dark/light 캡처 28장은 worker와 coordinator가 contact sheet로 검토했다. Narrator 낭독·전체 DPI/IME/native 흐름 조합·144 DPI pixel golden과 96 DPI 캡처의 비교는 실행하지 않았다.
+
+실제 Claude와 Codex는 독립 fixture에서 실행됐으나 각각 Edit 권한 거부와 read-only/command 정책으로 수정 과제가 BLOCKED다. agent exit 0을 성공으로 세지 않는다. GitHub read-only 상태 조회는 통과했지만 해당 fixture의 PR/check가 0개여서 PR 생성·CI·병합을 증명하지 않는다. 지정되지 않은 SSH host·격리 설치 사용자/VM·휴대폰 검증도 완료로 처리하지 않는다. 기존 인증 경로 사용은 별도 승인 범위였고, 실행 중 Claude settings.json의 크기/mtime 변경과 새 .claude.json을 관찰했다. 내용·원인을 확인하지 않아 전역 설정이 완전히 불변이었다고 주장하거나 임의 복원하지 않는다.
+
+통합 보고서·정확한 명령·실패 이력·package별 수치·cleanup은 coordination-validation/reports/integration-final의 report.md, final-results.json, package-results.json, check-results.json에 보존한다. 소스 수정 없이 검증한 worker는 인계 후 활성 child와 잔류 fixture/target 프로세스 0개를 확인했다. 최종 기능 범위 감사와 attach 보완은 별도 worker에서 진행 중이다.
+
 ## 환경과 실행 규칙
 
 - Windows 11 Home, OS build 10.0.26200, x86_64-pc-windows-msvc.
 - rustc 1.100.0 (0ef1bc386), cargo 1.100.0 (3acc79c0c). 이번 실행에서는 Rust 버전 조회가 성공했다.
 - 최초 여유 메모리 약 13.6 GiB. 기본 빌드·시험은 공통 named mutex와 cargo jobs=2로 직렬화한다. 긴 UI 최초 빌드가 core API 검증을 막아 09:22에 여유 메모리 10.89 GiB·CPU 6%를 확인한 뒤, core worker의 짧은 의존 검사만 jobs=1의 별도 core-dependency 잠금에 허용했다. 해당 경로는 여유 8 GiB 미만·CPU 80% 초과 또는 jobs=1 미설정 시 시작하지 않는다. 다른 worker와 광범위한 빌드는 기본 잠금을 유지한다.
-- 각 worker는 같은 기준 commit에서 별도 branch/worktree를 사용하고 자체 target을 쓴다. 사용자 daemon·작업·agent 설정을 시험 fixture로 사용하지 않는다.
+- 각 worker는 같은 기준 commit에서 별도 branch/worktree를 사용하고 자체 target을 쓴다. 사용자 daemon·작업을 시험 fixture로 사용하지 않는다. 실제 agent 실행만 기존 인증 경로를 허용한 예외 범위이며, 설정 변경·credential 복사와 구분하고 관찰한 메타데이터 변화도 기록한다.
 - 원격 push·PR·릴리스·main/master 변경은 하지 않는다. 실제 외부 쓰기·설치는 별도 지정된 시험 환경이 있을 때만 실행 범위에 포함한다.
 - 로그와 command별 JSON은 통합 worktree의 target/feature-validation/20261118-085848와 worker 보고 디렉터리에 보존한다. 실행 레코드에는 실제 증거 경로·exit code·소스 commit을 남긴다.
 - 자동 suite의 PASS는 그 안의 실제 assertion 범위만 증명한다. 미실행 UI·실제 도구·설치 case를 함께 PASS로 바꾸지 않는다.
@@ -23,7 +35,7 @@
 | check-boundaries | PASS |
 | check-vendor-notices | PASS |
 | test-publish-public | PASS |
-| 전체 포맷 검사 | v1 로그 보존. 실제 종료 코드 수집 결함으로 v2에서 재검증 예정 |
+| 전체 포맷 검사 | 초기 v1 기록은 무효로 보존. 최종 통합본의 v3 전체 검사 PASS |
 | 서명 경로 검증 스크립트 | 최초 FAIL: 번들 ConPTY 미준비. 고정 SHA-256 패키지 준비 후 v2 실행 PASS. 실제 Pod 서명 증명과 별개 |
 
 ### 실행 기록 도구 수정

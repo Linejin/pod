@@ -242,9 +242,22 @@
                      {
                          "feature_id":  "TERM04",
                          "feature":  "attach·detach·다중 뷰",
-                         "overall_status":  "NOT_RUN",
+                         "overall_status":  "FAIL",
                          "cases":  [
-
+                                       {
+                                           "case_id":  "TERM04-COMBINED-ATTACH",
+                                           "phase":  "combined_baseline",
+                                           "layer":  "A",
+                                           "status":  "FAIL",
+                                           "source_commit":  "779456ecf525c5a1ccdc115854bcfd64deb12af5",
+                                           "expected":  "300 exact ordered live output lines after attach and resize",
+                                           "actual":  "Last line contaminated by prompt/next command; offsets, resize order and count300 pass. Controlled prompt diagnosis in progress.",
+                                           "evidence":  [
+                                                            "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/integration-final/daemon-failure.json",
+                                                            "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/integration-final/commands/integration-daemon-20261118-113142-980.log"
+                                                        ],
+                                           "exit_code":  1
+                                       }
                                    ],
                          "notes":  [
 
@@ -6171,7 +6184,7 @@
                                                                                        "resource_snapshot":  null
                                                                                    }
                                                             },
-                                                  "claude":  "IN_PROGRESS",
+                                                  "claude":  "BLOCKED: actual Edit requests denied; independent fixture tests remain failing",
                                                   "github_read_only":  {
                                                                            "profile":  "GitHub product read-only PR status",
                                                                            "fixture":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\fixtures\\github-read-1933bdd6a3a34581a987eebf6cf1ec28",
@@ -6206,5 +6219,292 @@
                                                                            "status":  "PASS"
                                                                        },
                                                   "github_scope_limit":  "No PR/checks on fixture branch; no write/create/merge coverage"
-                                              }
+                                              },
+    "combined_integration_initial":  {
+                                         "report":  "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/integration-final/report.md",
+                                         "final_result":  {
+                                                              "status":  "FAIL",
+                                                              "unresolved_checks":  [
+                                                                                        "integration-daemon"
+                                                                                    ],
+                                                              "scope":  "Assigned automatic integration validation only",
+                                                              "source_commit":  "779456ecf525c5a1ccdc115854bcfd64deb12af5",
+                                                              "required_checks":  [
+                                                                                      "executor-selftest",
+                                                                                      "integration-fixtures",
+                                                                                      "integration-build",
+                                                                                      "integration-compile-daemon-fixture-fixed",
+                                                                                      "integration-libraries-fixture-fixed",
+                                                                                      "integration-cli",
+                                                                                      "integration-podd-lib",
+                                                                                      "integration-podd-bins",
+                                                                                      "integration-podd-doc",
+                                                                                      "integration-daemon",
+                                                                                      "integration-clippy",
+                                                                                      "integration-fmt",
+                                                                                      "policy-workspace",
+                                                                                      "policy-docs",
+                                                                                      "policy-boundaries",
+                                                                                      "policy-vendor",
+                                                                                      "policy-publish-fixture-fixed",
+                                                                                      "policy-signing-fixture-fixed"
+                                                                                  ],
+                                                              "test_counts":  {
+                                                                                  "passed":  1449,
+                                                                                  "failed":  1,
+                                                                                  "ignored":  4,
+                                                                                  "filtered":  1
+                                                                              },
+                                                              "package_count":  19,
+                                                              "daemon_target_count":  37,
+                                                              "ignored_tests":  [
+                                                                                    {
+                                                                                        "check":  "integration-libraries-fixture-fixed",
+                                                                                        "test":  "rust_analyzer_code_actions"
+                                                                                    },
+                                                                                    {
+                                                                                        "check":  "integration-libraries-fixture-fixed",
+                                                                                        "test":  "rust_analyzer_smoke"
+                                                                                    },
+                                                                                    {
+                                                                                        "check":  "integration-libraries-fixture-fixed",
+                                                                                        "test":  "crates\\pod-terminal-view\\src\\lib.rs - (line 9)"
+                                                                                    },
+                                                                                    {
+                                                                                        "check":  "integration-daemon",
+                                                                                        "test":  "write_golden"
+                                                                                    }
+                                                                                ],
+                                                              "explicit_skips":  [
+                                                                                     {
+                                                                                         "check":  "integration-cli",
+                                                                                         "test":  "codex_hooks_trusted_via_app_server_in_temp_home"
+                                                                                     }
+                                                                                 ],
+                                                              "remaining_scope":  [
+                                                                                      {
+                                                                                          "scope":  "Real native desktop interaction and visual proof",
+                                                                                          "status":  "NOT_RUN",
+                                                                                          "reason":  "This dispatch covers automatic checks; GPUI headless tests are not native desktop execution"
+                                                                                      },
+                                                                                      {
+                                                                                          "scope":  "Authenticated real agent sessions, external GitHub writes, unspecified SSH hosts, user-profile install/uninstall",
+                                                                                          "status":  "NOT_RUN",
+                                                                                          "reason":  "Outside this automatic dispatch; prior feature ledgers retain their own PASS/BLOCKED/NOT_RUN evidence"
+                                                                                      },
+                                                                                      {
+                                                                                          "scope":  "Two real rust-analyzer ignored tests on combined commit",
+                                                                                          "status":  "NOT_RUN",
+                                                                                          "reason":  "Optional exact reruns not requested as required; coordinator accepted prior RA2 evidence remains valid"
+                                                                                      }
+                                                                                  ],
+                                                              "historical_failures_retained":  true,
+                                                              "product_source_modified":  false,
+                                                              "cleanup_evidence":  "cleanup-final.json",
+                                                              "worker_check_children_active":  false,
+                                                              "cleanup_process_matches":  0,
+                                                              "unresolved_failure_evidence":  "daemon-failure.json"
+                                                          },
+                                         "packages":  {
+                                                          "value":  [
+                                                                        {
+                                                                            "package":  "podd",
+                                                                            "suites":  41,
+                                                                            "status":  "FAIL",
+                                                                            "passed":  358,
+                                                                            "failed":  1,
+                                                                            "ignored":  1,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-cli",
+                                                                            "suites":  9,
+                                                                            "status":  "PASS",
+                                                                            "passed":  61,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  1
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-status",
+                                                                            "suites":  7,
+                                                                            "status":  "PASS",
+                                                                            "passed":  86,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-hook",
+                                                                            "suites":  2,
+                                                                            "status":  "PASS",
+                                                                            "passed":  18,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-terminal-view",
+                                                                            "suites":  2,
+                                                                            "status":  "PASS",
+                                                                            "passed":  48,
+                                                                            "failed":  0,
+                                                                            "ignored":  1,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-app",
+                                                                            "suites":  1,
+                                                                            "status":  "PASS",
+                                                                            "passed":  431,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-ui",
+                                                                            "suites":  4,
+                                                                            "status":  "PASS",
+                                                                            "passed":  37,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-diff",
+                                                                            "suites":  2,
+                                                                            "status":  "PASS",
+                                                                            "passed":  17,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-editor",
+                                                                            "suites":  8,
+                                                                            "status":  "PASS",
+                                                                            "passed":  124,
+                                                                            "failed":  0,
+                                                                            "ignored":  2,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-forge",
+                                                                            "suites":  2,
+                                                                            "status":  "PASS",
+                                                                            "passed":  33,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-mods",
+                                                                            "suites":  4,
+                                                                            "status":  "PASS",
+                                                                            "passed":  28,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-remote",
+                                                                            "suites":  3,
+                                                                            "status":  "PASS",
+                                                                            "passed":  21,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-discover",
+                                                                            "suites":  4,
+                                                                            "status":  "PASS",
+                                                                            "passed":  36,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-orch",
+                                                                            "suites":  3,
+                                                                            "status":  "PASS",
+                                                                            "passed":  67,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-process",
+                                                                            "suites":  2,
+                                                                            "status":  "PASS",
+                                                                            "passed":  12,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-storage",
+                                                                            "suites":  2,
+                                                                            "status":  "PASS",
+                                                                            "passed":  5,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-test-support",
+                                                                            "suites":  2,
+                                                                            "status":  "PASS",
+                                                                            "passed":  13,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-protocol",
+                                                                            "suites":  2,
+                                                                            "status":  "PASS",
+                                                                            "passed":  30,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        },
+                                                                        {
+                                                                            "package":  "pod-client",
+                                                                            "suites":  2,
+                                                                            "status":  "PASS",
+                                                                            "passed":  24,
+                                                                            "failed":  0,
+                                                                            "ignored":  0,
+                                                                            "filtered":  0
+                                                                        }
+                                                                    ],
+                                                          "Count":  19
+                                                      },
+                                         "cleanup":  {
+                                                         "label":  "final",
+                                                         "captured_utc":  "2026-11-18T02:50:02.8585763Z",
+                                                         "scope_target":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-improvements\\target\\",
+                                                         "since":  "2026-11-18T10:45:16.9229075+09:00",
+                                                         "before":  [
+
+                                                                    ],
+                                                         "observed_descendants":  [
+
+                                                                                  ],
+                                                         "cleanup_actions":  [
+
+                                                                             ],
+                                                         "after":  [
+
+                                                                   ],
+                                                         "remaining_observed_descendants":  [
+
+                                                                                            ]
+                                                     },
+                                         "source_freeze_released":  true,
+                                         "attach_followup":  "IN_PROGRESS: controlled long/short prompt and raw replay distinguish fixture redraw; tests-only patch under verification",
+                                         "coverage_audit":  "IN_PROGRESS"
+                                     },
+    "latest_full_automatic_source_commit":  "779456ecf525c5a1ccdc115854bcfd64deb12af5"
 }
