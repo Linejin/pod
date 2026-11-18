@@ -3911,5 +3911,103 @@
                                                   "resource_snapshot":  null
                                               }
                                           ]
-                           }
+                           },
+    "daemon_cli_intermediate":  {
+                                    "cli_passed":  61,
+                                    "cli_filtered":  [
+                                                         "codex_hooks_trusted_via_app_server_in_temp_home"
+                                                     ],
+                                    "lifecycle_passed":  36,
+                                    "lifecycle_targets":  13,
+                                    "completed_daemon_integration_targets":  20,
+                                    "total_daemon_integration_targets":  37,
+                                    "frozen_uncommitted_outbox":  true,
+                                    "final_integration_validation":  false,
+                                    "supplemental_core_commit":  "661a9f0ff4bc8032628fdb906fddcf1e52c60d14",
+                                    "daemon_supplemental_commit":  "a943764",
+                                    "b11_original_retry":  "PENDING",
+                                    "checks":  [
+                                                   {
+                                                       "executor_version":  3,
+                                                       "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                       "check_name":  "cli-all",
+                                                       "source_commit":  "7603eeb9429c5fbfbb46f4df8e2c712999859eff",
+                                                       "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                       "dirty_files":  [
+                                                                           " M crates/podd/src/server/groups.rs",
+                                                                           " M crates/podd/src/server/orch_runs.rs",
+                                                                           " M crates/podd/src/server/orch_runs/mail.rs",
+                                                                           " M crates/podd/src/server/orch_runs/supervisor.rs",
+                                                                           " M crates/podd/src/server/orch_store.rs",
+                                                                           " M crates/podd/src/server/review.rs",
+                                                                           "?? crates/podd/src/server/orch_runs/links.rs"
+                                                                       ],
+                                                       "source_fingerprint_before":  "518f1d06887aa2482d4b08541a1cdec6d5cbd8dde19530840f1f89242d718e2c",
+                                                       "source_fingerprint_after":  "518f1d06887aa2482d4b08541a1cdec6d5cbd8dde19530840f1f89242d718e2c",
+                                                       "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                       "file":  "powershell",
+                                                       "arguments":  [
+                                                                         "-NoProfile",
+                                                                         "-File",
+                                                                         "C:/Users/Sejin/orca/workspaces/pod/coordination-validation/reports/daemon-cli/Run-IsolatedProfile.ps1",
+                                                                         "-Profile",
+                                                                         "pod-cli"
+                                                                     ],
+                                                       "started_at":  "2026-11-18T00:52:43.6580899Z",
+                                                       "finished_at":  "2026-11-18T00:59:42.0387030Z",
+                                                       "exit_code":  0,
+                                                       "check_status":  "PASS",
+                                                       "error":  null,
+                                                       "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\cli-all-20261118-095243-658.log",
+                                                       "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\cli-all-20261118-095243-658.log.stdout",
+                                                       "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\cli-all-20261118-095243-658.log.stderr",
+                                                       "serialized":  true,
+                                                       "serialization_group":  "main",
+                                                       "resource_snapshot":  null
+                                                   },
+                                                   {
+                                                       "executor_version":  3,
+                                                       "executor_sha256":  "09afc5830b2a1aa7c5cf8eb6abe01619973edd367903f06304fedd153534ce79",
+                                                       "check_name":  "daemon-terminal-20261118-100245-638",
+                                                       "source_commit":  "7603eeb9429c5fbfbb46f4df8e2c712999859eff",
+                                                       "branch":  "Linejin/pod-qa-daemon-20261118",
+                                                       "dirty_files":  [
+                                                                           " M crates/podd/src/server/groups.rs",
+                                                                           " M crates/podd/src/server/orch_runs.rs",
+                                                                           " M crates/podd/src/server/orch_runs/mail.rs",
+                                                                           " M crates/podd/src/server/orch_runs/supervisor.rs",
+                                                                           " M crates/podd/src/server/orch_store.rs",
+                                                                           " M crates/podd/src/server/review.rs",
+                                                                           "?? crates/podd/src/server/orch_runs/links.rs"
+                                                                       ],
+                                                       "source_fingerprint_before":  "518f1d06887aa2482d4b08541a1cdec6d5cbd8dde19530840f1f89242d718e2c",
+                                                       "source_fingerprint_after":  "518f1d06887aa2482d4b08541a1cdec6d5cbd8dde19530840f1f89242d718e2c",
+                                                       "working_directory":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\pod-qa-daemon-20261118",
+                                                       "file":  "powershell",
+                                                       "arguments":  [
+                                                                         "-NoProfile",
+                                                                         "-File",
+                                                                         "tools/test-daemon-refactor.ps1",
+                                                                         "-Test",
+                                                                         "daemon,detach,retention,submit,status,stop_race,rediscover,stream_order,unreachable,input_budget,reply_budget,gaps,lifecycle",
+                                                                         "-Filter",
+                                                                         "--show-output",
+                                                                         "-Threads",
+                                                                         "2",
+                                                                         "-Keep"
+                                                                     ],
+                                                       "started_at":  "2026-11-18T01:02:45.6641594Z",
+                                                       "finished_at":  "2026-11-18T01:04:58.2496960Z",
+                                                       "exit_code":  0,
+                                                       "check_status":  "PASS",
+                                                       "error":  null,
+                                                       "evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-terminal-20261118-100245-638-20261118-100245-664.log",
+                                                       "stdout_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-terminal-20261118-100245-638-20261118-100245-664.log.stdout",
+                                                       "stderr_evidence":  "C:\\Users\\Sejin\\orca\\workspaces\\pod\\coordination-validation\\reports\\daemon-cli\\commands\\daemon-terminal-20261118-100245-638-20261118-100245-664.log.stderr",
+                                                       "serialized":  true,
+                                                       "serialization_group":  "main",
+                                                       "resource_snapshot":  null
+                                                   }
+                                               ]
+                                }
 }

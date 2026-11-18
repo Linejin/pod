@@ -111,3 +111,9 @@ core worker는 깨끗한 661a9f0에서 담당 9개 crate의 결합 검증을 완
 | FORGE | 33 |
 
 근거는 coordination-validation/reports/core-status의 report.md, feature-results.json, test-inventory.json, binary-hashes.json과 commands/owned-tests-final-20261118-095232-971, owned-clippy-after-retry-20261118-095626-889, owned-fmt-after-retry-20261118-100033-957 기록이다. 기존 150개 집중 검증 및 318개 중간 profile과 겹치므로 합산하지 않는다. feature-results의 21개 라이브러리 assertion group을 중앙 결과에 추가하되, 21개 기능의 전체 사용자 흐름 통과로 판정하지 않는다. daemon B11 source 보존·legacy 중복 방지와 native UI·실제 도구 검증, 최종 결합 브랜치 검증은 남아 있다.
+
+## daemon·CLI 중간 검증
+
+CLI 전체 profile은 61개 통과, 실패·ignored 0개다. 실제 도구를 쓰는 codex_hooks_trusted_via_app_server_in_temp_home 1개를 명시적으로 제외했으므로 해당 기능까지 통과한 것은 아니다. daemon의 terminal/lifecycle 13개 target에서는 36개가 통과했고, ignored·filtered·skip 출력이나 fixture 프로세스 잔류 경고는 없었다. 이로써 daemon 37개 integration target 중 기존 contract·holder를 포함한 20개 target의 실행을 마쳤다.
+
+근거는 daemon-cli/commands/cli-all-20261118-095243-658 및 daemon-terminal-20261118-100245-638-20261118-100245-664의 JSON·raw log다. 두 실행은 7603eeb와 아직 commit하지 않은 B11 outbox diff를 포함했으며 전후 fingerprint는 동일하다. 따라서 깨끗한 최종 commit이나 통합 브랜치 전체의 검증으로 해석하지 않는다. core 보완 661a9f0는 이 실행들이 끝난 뒤 daemon 브랜치에 a943764로 적용됐고, 변경하지 않은 원래 B11 재시도 회귀 검증을 이어간다.
