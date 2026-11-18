@@ -132,6 +132,12 @@ Microsoft Korean IME의 실제 키 입력에서 조합·수정 중 터미널 입
 
 별도로 PR 버튼의 한국어 접근성 이름 보완과 stale Task fixture 기대값 수정인 worker commit 016b8b1bed083384a0c7caf1c856aedbd6332c4c를 검토하여 558bcd5로 통합했다. 동일 commit의 APP 431개와 Clippy는 통과했고, 앱·편집기·UI·terminal-view 내용은 통합본과 같다. 13개 native UIA scene 재실행, 설치된 rust-analyzer의 실제 검사 2개와 설정·IME 후속 검증은 진행 중이다. 이 접근성 수정이 설정 클릭 실패를 해결했다고 판정하지 않는다.
 
+후속 on-display 검증은 실제 커서 위치까지 확인하여 설정 버튼에서 HTCAPTION=2를 측정했다. 앱의 title-actions에 occlude를 적용한 worker a2951e2와 화면 밖 클릭을 BLOCKED 처리하는 회귀 보완 e225e6c를 검토하여 f06ee08·94c4d7a로 통합했다. 수정 후 HTCLIENT=1이며 실제 마우스·Ctrl+,·UIA Invoke 세 경로가 96 DPI에서 모두 통과했다. 같은 앱 수정의 APP 431개와 Clippy도 통과했다. 세 경로 열기와 설정값 저장·재시작 유지 여부는 구분하고, 후자는 별도 검증 전까지 전체 UI05를 통과 처리하지 않는다.
+
+설치된 rust-analyzer의 smoke와 code-actions를 각각 --ignored --exact로 명시 실행하여 각 1개 통과·ignored 0개를 확인했다. 진단·cross-file 정의·hover·종료와 UTF-32·import quick fix·completion 추가 edit·snippet을 실제 서버에서 검사했다. 이는 native 앱 provider 전체 흐름을 대신하지 않는다. 원래 결합 profile의 ignored 이력은 유지한다.
+
+표준 Windows TextBox에서도 Microsoft IME가 Escape 전에 조합 음절을 확정하는 것을 확인하여 앞선 Escape=취소 기대값은 fixture 오류로 분류했다. 조합 중 음절을 삭제하여 취소하고 space로 확정하는 실제 IME 재검증은 조합·수정·취소 중 입력 0회, 확정 후 한글 음절 1회와 입력한 공백만 수신하여 통과했다. Pod IME 구현은 변경하지 않았다. 근거는 app-editor/commands의 native-settings-on-display-20261118-102319-177, native-settings-repaired-20261118-102825-195, native-ime-final-20261118-102905-112, ra-smoke-20261118-101749-637, ra-code-actions-20261118-101941-934와 ime-reference-result.json이다. 13개 UIA scene·7종 레이아웃의 dark/light 검증은 계속한다.
+
 ## daemon 통합 target 전체 실행 완료
 
 깨끗한 72b9c54에서 daemon-remaining-full-20261118-101137-920가 실제 exit 0으로 끝났고, 나머지 17개 target의 94개 테스트가 통과했다. orch_runs 25개 전체에는 변경하지 않은 B11 재시도 회귀와 B03–B05 인접 회귀, worker 권한·수동 release 검사가 포함된다. B02 lock 회귀는 앞선 183개 라이브러리 검사에서 통과했다.
