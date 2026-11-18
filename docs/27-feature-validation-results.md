@@ -117,3 +117,7 @@ core worker는 깨끗한 661a9f0에서 담당 9개 crate의 결합 검증을 완
 CLI 전체 profile은 61개 통과, 실패·ignored 0개다. 실제 도구를 쓰는 codex_hooks_trusted_via_app_server_in_temp_home 1개를 명시적으로 제외했으므로 해당 기능까지 통과한 것은 아니다. daemon의 terminal/lifecycle 13개 target에서는 36개가 통과했고, ignored·filtered·skip 출력이나 fixture 프로세스 잔류 경고는 없었다. 이로써 daemon 37개 integration target 중 기존 contract·holder를 포함한 20개 target의 실행을 마쳤다.
 
 근거는 daemon-cli/commands/cli-all-20261118-095243-658 및 daemon-terminal-20261118-100245-638-20261118-100245-664의 JSON·raw log다. 두 실행은 7603eeb와 아직 commit하지 않은 B11 outbox diff를 포함했으며 전후 fingerprint는 동일하다. 따라서 깨끗한 최종 commit이나 통합 브랜치 전체의 검증으로 해석하지 않는다. core 보완 661a9f0는 이 실행들이 끝난 뒤 daemon 브랜치에 a943764로 적용됐고, 변경하지 않은 원래 B11 재시도 회귀 검증을 이어간다.
+
+B11의 변경하지 않은 원래 linked_check_mail_retries_after_save_failure_and_restart는 보완 적용 후 실제 exit 0으로 통과했다. daemon 라이브러리도 legacy markerless 중복 방지·위조 출처 거부·source 보존·부분 수신자 실패·재시작을 포함하여 182개 통과했다. 두 실행 모두 아직 commit 전 outbox diff를 포함하며 실행 중 fingerprint는 동일했다.
+
+추가 waiter 회귀에서는 실제 exit 101, 182개 통과·1개 실패로 새 경계 문제가 재현됐다. journal에서 복구된 기존 mail은 fresh=false이므로 공개 이벤트 중복을 피하는 분기가 check --wait 대기자 알림까지 생략한다. 수정은 공개 이벤트를 재발행하거나 mail·읽음 표시를 바꾸지 않고 로컬 대기자가 복구된 미확인 mail을 다시 조회하게 하는 범위다. 근거는 daemon-cli/commands/b11-core-supplement-retry-20261118-100523-396, podd-lib-b11-20261118-100705-902, podd-lib-b11-waiter-baseline-20261118-101004-759의 JSON·raw log이며, 새 실패가 해소되고 결합 검증을 마칠 때까지 ORCH04 전체 판정은 FAIL을 유지한다.
