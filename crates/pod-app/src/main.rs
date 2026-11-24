@@ -46,6 +46,7 @@ mod panel;
 mod pr_panel;
 #[cfg(test)]
 mod pr_qa;
+mod project_graph;
 mod qa_marks;
 mod review;
 mod sessions_ui;
@@ -215,6 +216,11 @@ fn install(cx: &mut App) {
     register_panel(cx, groups::GROUP_PANEL_NAME, workspace::build_group_panel);
     register_panel(cx, gates::GATES_PANEL_NAME, workspace::build_gates_panel);
     register_panel(cx, tree::TREE_PANEL_NAME, workspace::build_tree_panel);
+    register_panel(
+        cx,
+        project_graph::PROJECT_GRAPH_PANEL_NAME,
+        workspace::build_graph_panel,
+    );
     register_panel(
         cx,
         editor_panel::EDITOR_PANEL_NAME,

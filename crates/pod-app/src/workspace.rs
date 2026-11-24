@@ -39,7 +39,7 @@ mod tests;
 pub use commands::WorkspaceAction;
 pub use dock::{
     AppGlobals, RestoreCtx, RestoredPanel, build_editor_panel, build_gates_panel,
-    build_group_panel, build_panel, build_review_panel, build_tree_panel,
+    build_graph_panel, build_group_panel, build_panel, build_review_panel, build_tree_panel,
 };
 pub(crate) use notifications::Toast;
 pub use notifications::ToastKind;
