@@ -59,6 +59,8 @@ pub(crate) fn read_stdin(budget: Duration) -> Option<Vec<u8>> {
 pub(crate) fn ingest(input: Option<&[u8]>, dir: &std::path::Path, profile: &Profile) -> String {
     let sample = input
         .filter(|b| b.len() <= MAX_STATUSLINE_BYTES)
+        // Windows PowerShell pipes text to a native command with a UTF-8 BOM.
+        .map(|b| b.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(b))
         .and_then(|b| serde_json::from_slice::<serde_json::Value>(b).ok())
         .filter(serde_json::Value::is_object);
     // Unreadable input is not a sample: nothing is written.

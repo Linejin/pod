@@ -102,6 +102,26 @@ fn stores_normalized_limits_and_prints_a_short_line() {
     let _ = std::fs::remove_dir_all(&d);
 }
 
+/// Windows PowerShell pipes text with a UTF-8 BOM (seen live): still a sample.
+#[test]
+fn a_utf8_bom_from_powershell_is_accepted() {
+    let d = dir("bom");
+    let mut input = b"\xEF\xBB\xBF".to_vec();
+    input.extend(sample(12.0));
+    input.extend(b"\r\n");
+    let (out, code, _) = run(&d, None, &[], &input);
+    assert_eq!(code, 0);
+    assert_eq!(
+        String::from_utf8_lossy(&out).trim(),
+        "5h 88% 남음 · 7d 59% 남음"
+    );
+    assert_eq!(
+        pod_status_record(&d, "default")["five_hour"]["used_percentage"],
+        12.0
+    );
+    let _ = std::fs::remove_dir_all(&d);
+}
+
 #[test]
 fn passthrough_keeps_the_input_for_an_existing_status_line() {
     let d = dir("pass");
