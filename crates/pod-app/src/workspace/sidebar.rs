@@ -303,6 +303,13 @@ impl Sidebar {
     }
 }
 
+/// Height of an action button inside a tree row of `row` px: the density's
+/// `hit` area, but never taller than the row that clips it (dense rows are
+/// 22 px against 28, comfortable rows 34 px against 36).
+pub(crate) fn row_action_height(hit: f32, row: f32) -> f32 {
+    hit.min(row)
+}
+
 impl Sidebar {
     /// An open project agent graph follows the repository row selected here.
     fn follow(&self, item: &SidebarItem, cx: &mut Context<Self>) {
@@ -614,6 +621,9 @@ impl Render for Sidebar {
                                             w.open_project_graph(&repo, window, cx)
                                         });
                                     })
+                                    // Inside the row: the row clips (overflow hidden), so a
+                                    // taller button would advertise rows it cannot be clicked in.
+                                    .h(px(row_action_height(pod_ui::hit_area(), height)))
                                     .flex_shrink_0()
                                     .qa_id(move || format!("graph-action:{qa}"))
                                 })
@@ -733,8 +743,10 @@ impl Render for Sidebar {
                                     .into_any_element()
                             }
                         };
+                        let mark = key.clone();
                         div()
                             .id(SharedString::from(key.clone()))
+                            .qa_id(move || format!("sidebar-row:{mark}"))
                             .when(!matches!(item, SidebarItem::Terminal(_)), |d| {
                                 let name = match &item {
                                     SidebarItem::Repo(_, label, _) => label.clone(),

@@ -15,6 +15,9 @@ mod qa;
 #[cfg(test)]
 mod tests;
 
+use std::cell::Cell;
+use std::rc::Rc;
+
 use gpui_kit::base::dock::{Panel, PanelEvent, PanelInfo, PanelState};
 use gpui_kit::component::dock::{DockPlacement, PanelId, panel_handle};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -30,18 +33,93 @@ pub const PROJECT_GRAPH_PANEL_NAME: &str = "PodProjectAgentGraph";
 
 /// Node card and spacing, in logical pixels.
 const NODE_W: f32 = 236.;
+/// The narrowest (compact) card, for a graph column narrower than one full card.
+const NODE_MIN_W: f32 = 148.;
 const NODE_H: f32 = 96.;
 const GAP_X: f32 = 28.;
 const GAP_Y: f32 = 52.;
 const PAD: f32 = 16.;
 const LINE: f32 = 2.;
-
-fn node_x(col: f32) -> f32 {
-    PAD + col * (NODE_W + GAP_X)
-}
+/// The right dock's share of the dock area when the graph opens it.
+const DOCK_W: f32 = 480.;
 
 fn node_y(depth: usize) -> f32 {
     PAD + depth as f32 * (NODE_H + GAP_Y)
+}
+
+/// Horizontal geometry of the cards: one card fits the visible graph width
+/// with its padding, between [`NODE_MIN_W`] and [`NODE_W`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Geom {
+    pub(crate) node_w: f32,
+}
+
+impl Geom {
+    /// For a graph whose visible width is `visible` (`None`: not measured yet).
+    pub(crate) fn for_width(visible: Option<f32>) -> Self {
+        let node_w = match visible {
+            Some(w) if w > 0. => (w - 2. * PAD).clamp(NODE_MIN_W, NODE_W),
+            _ => NODE_W,
+        };
+        Self { node_w }
+    }
+
+    pub(crate) fn x(&self, col: f32) -> f32 {
+        PAD + col * (self.node_w + GAP_X)
+    }
+
+    fn center(&self, n: &GraphNode) -> f32 {
+        self.x(n.col) + self.node_w / 2.
+    }
+
+    fn width(&self, cols: usize) -> f32 {
+        PAD * 2. + cols.max(1) as f32 * (self.node_w + GAP_X) - GAP_X
+    }
+}
+
+/// Scroll offset along one axis that shows the span `[start, start + len)`
+/// (content coordinates) in a viewport of `view` px, a padding away from the
+/// edge when there is room. A span longer than the viewport shows its start.
+pub(crate) fn reveal_axis(off: f32, start: f32, len: f32, view: f32) -> f32 {
+    let pad = PAD.min(((view - len) / 2.).max(0.));
+    if start + off < pad || len > view {
+        pad - start
+    } else if start + len + off > view - pad {
+        view - pad - start - len
+    } else {
+        off
+    }
+}
+
+/// The width the right dock gets when the graph creates it, from the dock
+/// area's measured width (`area` 0: not laid out yet → [`DOCK_W`]): half of
+/// it, so the centre keeps room at small window sizes, but at least one whole
+/// card, at most [`DOCK_W`], and never wider than the area itself (a dock
+/// that overflows its column is clipped by it).
+pub(crate) fn dock_width(area: f32) -> f32 {
+    if area <= 0. {
+        return DOCK_W;
+    }
+    let one_card = NODE_W + 2. * PAD;
+    (area / 2.)
+        .max(one_card)
+        .min(DOCK_W)
+        .min(area)
+        .max(f32::from(gpui_kit::base::PANEL_MIN_SIZE))
+}
+
+/// The panel's box and the part of it actually on screen (the ancestors' clip:
+/// a dock wider than its column, a scrolled or clipped layout region).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) struct Viewport {
+    pub(crate) area: Bounds<Pixels>,
+    pub(crate) visible: Bounds<Pixels>,
+}
+
+impl Viewport {
+    fn measured(&self) -> bool {
+        self.visible.size.width > px(0.) && self.visible.size.height > px(0.)
+    }
 }
 
 /// The graph of `repo` from the workspace's current snapshot.
@@ -65,6 +143,11 @@ pub struct ProjectGraphPanel {
     /// Last thing the panel could not do (a node podd no longer lists).
     pub(crate) notice: Option<String>,
     scroll: ScrollHandle,
+    /// Measured on every prepaint; the content is laid out in its visible part.
+    pub(crate) viewport: Rc<Cell<Viewport>>,
+    /// Bring the selected node back into view on the next render (the visible
+    /// width, and with it the card width, changed).
+    reveal_pending: bool,
 }
 
 impl ProjectGraphPanel {
@@ -78,7 +161,15 @@ impl ProjectGraphPanel {
             selected: None,
             notice: None,
             scroll: ScrollHandle::new(),
+            viewport: Rc::default(),
+            reveal_pending: false,
         }
+    }
+
+    /// The card geometry for the current visible width.
+    pub(crate) fn geom(&self) -> Geom {
+        let v = self.viewport.get();
+        Geom::for_width(v.measured().then(|| f32::from(v.visible.size.width)))
     }
 
     /// Focusing the panel (its dock tab, the sidebar action) lands in the graph.
@@ -89,8 +180,13 @@ impl ProjectGraphPanel {
     }
 
     /// Show another repository (keeps the panel and its place in the dock).
-    pub fn set_repo(&mut self, repo: &str, cx: &mut Context<Self>) {
-        if self.repo != repo {
+    /// `true` when the repository changed: the saved layout is then stale and
+    /// the caller must persist it. Nothing subscribes to the panel's own
+    /// `PanelEvent`s: the workspace saves on the dock's `DockEvent`s only, and a
+    /// retarget changes no dock structure.
+    pub fn set_repo(&mut self, repo: &str, cx: &mut Context<Self>) -> bool {
+        let changed = self.repo != repo;
+        if changed {
             self.repo = repo.to_string();
             self.selected = None;
             self.notice = None;
@@ -98,6 +194,7 @@ impl ProjectGraphPanel {
             cx.emit(PanelEvent::LayoutChanged);
         }
         cx.notify();
+        changed
     }
 
     /// Open (or focus) the node's terminal; a node podd no longer lists only
@@ -119,28 +216,54 @@ impl ProjectGraphPanel {
         cx.notify();
     }
 
-    /// Scroll node `n` into view.
-    fn reveal(&self, n: &GraphNode) {
+    /// Scroll node `n` into view. The scroll area is laid out inside the
+    /// visible part of the panel (see `render`); its width is also capped by
+    /// the latest measurement, which can be a frame newer than the layout.
+    fn reveal(&self, n: &GraphNode, g: Geom) {
         let view = self.scroll.bounds().size;
-        let (vw, vh) = (f32::from(view.width), f32::from(view.height));
+        let mut vw = f32::from(view.width);
+        let vp = self.viewport.get();
+        if vp.measured() {
+            vw = vw.min(f32::from(vp.visible.size.width));
+        }
+        let vh = f32::from(view.height);
         if vw <= 0. || vh <= 0. {
             return;
         }
         let off = self.scroll.offset();
-        let (mut ox, mut oy) = (f32::from(off.x), f32::from(off.y));
-        let (x, y) = (node_x(n.col), node_y(n.depth));
-        let (w, h) = (NODE_W + PAD, NODE_H + PAD);
-        if x + ox < 0. {
-            ox = -(x - PAD).max(0.);
-        } else if x + w + ox > vw {
-            ox = vw - x - w;
-        }
-        if y + oy < 0. {
-            oy = -(y - PAD).max(0.);
-        } else if y + h + oy > vh {
-            oy = vh - y - h;
-        }
+        let ox = reveal_axis(f32::from(off.x), g.x(n.col), g.node_w, vw);
+        let oy = reveal_axis(f32::from(off.y), node_y(n.depth), NODE_H, vh);
         self.scroll.set_offset(point(px(ox), px(oy)));
+    }
+
+    /// Record the panel's box and its on-screen part (prepaint); a changed
+    /// visible size re-renders the panel and keeps the selected node in view.
+    fn measure(
+        viewport: &Rc<Cell<Viewport>>,
+        me: &WeakEntity<Self>,
+        area: Bounds<Pixels>,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        let visible = area.intersect(&window.content_mask().bounds);
+        let next = Viewport { area, visible };
+        let before = viewport.replace(next);
+        let shape = |v: Viewport| {
+            (
+                v.area.size,
+                v.visible.size,
+                v.visible.origin - v.area.origin,
+            )
+        };
+        if shape(before) != shape(next) {
+            let me = me.clone();
+            cx.defer(move |cx| {
+                let _ = me.update(cx, |p, cx| {
+                    p.reveal_pending = true;
+                    cx.notify();
+                });
+            });
+        }
     }
 }
 
@@ -264,7 +387,7 @@ fn edge_color(kind: EdgeKind, t: &pod_ui::Tokens) -> u32 {
 
 /// Elbow connectors parent → children: a stem down from the parent, a bar
 /// across the children, a drop into each child (coloured by its relation).
-fn connectors(g: &ProjectGraph, t: &pod_ui::Tokens) -> Vec<AnyElement> {
+fn connectors(g: &ProjectGraph, geom: Geom, t: &pod_ui::Tokens) -> Vec<AnyElement> {
     let seg = |x: f32, y: f32, w: f32, h: f32, color: u32| {
         div()
             .absolute()
@@ -279,7 +402,7 @@ fn connectors(g: &ProjectGraph, t: &pod_ui::Tokens) -> Vec<AnyElement> {
         if n.children.is_empty() {
             continue;
         }
-        let px_center = |m: &GraphNode| node_x(m.col) + NODE_W / 2.;
+        let px_center = |m: &GraphNode| geom.center(m);
         let top = node_y(n.depth) + NODE_H;
         let mid = top + GAP_Y / 2.;
         let cx = px_center(n);
@@ -334,6 +457,12 @@ impl Render for ProjectGraphPanel {
         };
         let selected = self.selected.as_deref().and_then(|id| g.index_of(id));
         let me = cx.entity().downgrade();
+        let geom = self.geom();
+        if std::mem::take(&mut self.reveal_pending)
+            && let Some(i) = selected
+        {
+            self.reveal(&g.nodes[i], geom);
+        }
 
         // Header: what the graph shows, counts, the two relations.
         let legend = |kind: EdgeKind| {
@@ -493,7 +622,7 @@ impl Render for ProjectGraphPanel {
                 .child(pod_ui::Frame::new(id, pod_ui::FrameKind::Empty, title, text).render(m, []))
                 .into_any_element()
         } else {
-            let width = PAD * 2. + g.cols.max(1) as f32 * (NODE_W + GAP_X) - GAP_X;
+            let width = geom.width(g.cols);
             let height = PAD * 2. + g.rows.max(1) as f32 * (NODE_H + GAP_Y) - GAP_Y;
             let nodes: Vec<AnyElement> = cards
                 .into_iter()
@@ -511,9 +640,9 @@ impl Render for ProjectGraphPanel {
                         .aria_label(c.spoken.clone())
                         .aria_selected(on)
                         .absolute()
-                        .left(px(node_x(n.col)))
+                        .left(px(geom.x(n.col)))
                         .top(px(node_y(n.depth)))
-                        .w(px(NODE_W))
+                        .w(px(geom.node_w))
                         .h(px(NODE_H))
                         .p_2()
                         .flex()
@@ -631,7 +760,7 @@ impl Render for ProjectGraphPanel {
                             }
                             if let Some(next) = model::graph_key(&keys, at, key) {
                                 p.selected = Some(keys.nodes[next].id.clone());
-                                p.reveal(&keys.nodes[next]);
+                                p.reveal(&keys.nodes[next], p.geom());
                                 cx.notify();
                                 cx.stop_propagation();
                             }
@@ -640,7 +769,7 @@ impl Render for ProjectGraphPanel {
                         .flex_shrink_0()
                         .w(px(width))
                         .h(px(height))
-                        .children(connectors(&g, &t))
+                        .children(connectors(&g, geom, &t))
                         .children(nodes),
                 )
                 .into_any_element()
@@ -699,17 +828,52 @@ impl Render for ProjectGraphPanel {
                 .into_any_element()
         };
 
-        div()
-            .id("project-graph-panel")
-            .size_full()
+        // The content takes only the part of the panel that is on screen: a
+        // dock wider than its column (dense layout, small window) is clipped by
+        // the column, and the graph must not scroll nodes into the clipped part.
+        let vp = self.viewport.get();
+        let content = div()
+            .id("project-graph-content")
+            .qa_id(|| "project-graph-content".into())
+            .absolute()
+            .map(|d| {
+                if vp.measured() {
+                    let at = vp.visible.origin - vp.area.origin;
+                    d.left(at.x)
+                        .top(at.y)
+                        .w(vp.visible.size.width)
+                        .h(vp.visible.size.height)
+                } else {
+                    d.top_0().left_0().size_full()
+                }
+            })
             .flex()
             .flex_col()
-            .bg(tc(t.bg_surface))
             .text_color(tc(t.text_primary))
             .child(header)
             .children(banners)
             .child(body)
-            .when(!g.nodes.is_empty(), |d| d.child(connections))
+            .when(!g.nodes.is_empty(), |d| d.child(connections));
+        let (viewport, measure_me) = (self.viewport.clone(), me.clone());
+        div()
+            .id("project-graph-panel")
+            .size_full()
+            .relative()
+            .overflow_hidden()
+            .bg(tc(t.bg_surface))
+            .child(
+                canvas(
+                    move |bounds, window, cx| {
+                        Self::measure(&viewport, &measure_me, bounds, window, cx)
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .top_0()
+                .left_0()
+                .size_full(),
+            )
+            .child(content)
             .into_any_element()
     }
 }
@@ -719,7 +883,9 @@ impl Workspace {
     /// `repo`), else open it in the right dock.
     pub fn open_project_graph(&mut self, repo: &str, window: &mut Window, cx: &mut Context<Self>) {
         if let Some(p) = self.orch.graph_panel.as_ref().and_then(|w| w.upgrade()) {
-            p.update(cx, |p, cx| p.set_repo(repo, cx));
+            if p.update(cx, |p, cx| p.set_repo(repo, cx)) {
+                self.schedule_save(cx);
+            }
             let pid = PanelId::from(p.entity_id());
             self.dock
                 .update(cx, |a, cx| a.select_panel(pid, window, cx));
@@ -732,11 +898,13 @@ impl Workspace {
         panel.update(cx, |p, cx| p.forward_focus(window, cx));
         self.orch.graph_panel = Some(panel.downgrade());
         let focus = panel.read(cx).focus_handle(cx);
+        // Seeds a new right dock only; an existing one keeps the user's width.
+        let width = dock_width(f32::from(self.dock.read(cx).bounds().size.width));
         self.dock.update(cx, |a, cx| {
             a.add_panel_view(
                 panel_handle(panel),
                 DockPlacement::Right,
-                Some(px(480.)),
+                Some(px(width)),
                 window,
                 cx,
             )
@@ -748,8 +916,10 @@ impl Workspace {
     /// A repository row was selected in the sidebar: an open graph follows it
     /// (without taking focus). Must not touch the sidebar (it may be updating).
     pub(crate) fn follow_project_selection(&mut self, repo: &str, cx: &mut Context<Self>) {
-        if let Some(p) = self.orch.graph_panel.as_ref().and_then(|w| w.upgrade()) {
-            p.update(cx, |p, cx| p.set_repo(repo, cx));
+        if let Some(p) = self.orch.graph_panel.as_ref().and_then(|w| w.upgrade())
+            && p.update(cx, |p, cx| p.set_repo(repo, cx))
+        {
+            self.schedule_save(cx);
         }
     }
 

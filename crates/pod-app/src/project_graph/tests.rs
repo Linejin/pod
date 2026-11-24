@@ -373,3 +373,64 @@ fn copy_names_edges_and_notes() {
         "작업 로그인 · 그룹 s/g"
     );
 }
+
+#[test]
+fn cards_fit_the_visible_graph_width() {
+    use super::Geom;
+    assert_eq!(
+        Geom::for_width(None).node_w,
+        236.,
+        "not measured yet: full card"
+    );
+    assert_eq!(Geom::for_width(Some(1000.)).node_w, 236.);
+    // 822 px dense-details: about 246 px of graph column are on screen.
+    let dense = Geom::for_width(Some(246.));
+    assert_eq!(dense.node_w, 214., "one whole card with its padding");
+    assert!(dense.x(0.) + dense.node_w + 16. <= 246.);
+    assert_eq!(Geom::for_width(Some(120.)).node_w, 148., "compact floor");
+    assert_eq!(dense.x(3.), 16. + 3. * (214. + 28.));
+}
+
+#[test]
+fn reveal_keeps_the_card_inside_the_visible_viewport() {
+    use super::reveal_axis;
+    // The QA case: a 214 px card at column 3 (x 742) in a 246 px viewport.
+    let off = reveal_axis(0., 742., 214., 246.);
+    assert_eq!(off, 246. - 16. - 742. - 214.);
+    let (l, r) = (742. + off, 742. + 214. + off);
+    assert!(l >= 0. && r <= 246., "{l}..{r} inside 0..246");
+    // Back to column 0: aligned after the padding.
+    assert_eq!(reveal_axis(off, 16., 214., 246.), 0.);
+    // Already visible: no jump.
+    assert_eq!(reveal_axis(-10., 100., 50., 400.), -10.);
+    // Wider than the viewport: its start (name, id) is shown.
+    assert_eq!(reveal_axis(0., 500., 148., 120.), -500.);
+}
+
+#[test]
+fn a_new_graph_dock_leaves_the_centre_room() {
+    use super::dock_width;
+    assert_eq!(dock_width(0.), 480., "not laid out yet");
+    assert_eq!(dock_width(1400.), 480.);
+    assert_eq!(
+        dock_width(560.),
+        280.,
+        "822 px workbench: half the dock area"
+    );
+    assert_eq!(dock_width(400.), 268., "one whole card");
+    assert_eq!(
+        dock_width(246.),
+        246.,
+        "822 px dense column: the column, no overflow"
+    );
+    assert_eq!(dock_width(60.), 100., "never below the dock minimum");
+}
+
+#[test]
+fn row_actions_fit_inside_their_row() {
+    use crate::workspace::sidebar_row_action_height as fit;
+    assert_eq!(fit(28., 22.), 22., "dense: the 22 px row, not 28");
+    assert_eq!(fit(28., 28.), 28., "default density unchanged");
+    assert_eq!(fit(36., 34.), 34., "comfortable: not 36 in a 34 px row");
+    assert_eq!(fit(36., 40.), 36., "accessible: the full hit area");
+}

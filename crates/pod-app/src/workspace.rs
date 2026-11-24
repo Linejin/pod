@@ -44,6 +44,8 @@ pub use dock::{
 pub(crate) use notifications::Toast;
 pub use notifications::ToastKind;
 pub use sidebar::Sidebar;
+#[cfg(test)]
+pub(crate) use sidebar::row_action_height as sidebar_row_action_height;
 // Named by the QA modules (`ui_review_qa`, `native_qa`) at their old path.
 #[cfg(test)]
 pub(crate) use status_bar::StatusPlan;
