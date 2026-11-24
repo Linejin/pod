@@ -372,17 +372,39 @@ fn open_graph(h: &mut Harness, repo: &str) {
     h.settle();
 }
 
-/// A harness whose A2A section reads `file` from its own temp dir. The
+/// A test-owned config dir (layout.json, settings, a2a-peers.json) for the
+/// life of the guard: these tests open the graph in the right dock, and a
+/// layout saved into the process-wide test dir would reach other tests.
+struct OwnConfig {
+    dir: tempfile::TempDir,
+}
+
+impl OwnConfig {
+    fn new() -> Self {
+        let dir = tempfile::tempdir().expect("config dir");
+        crate::layout::set_test_config_dir(Some(dir.path().to_path_buf()));
+        Self { dir }
+    }
+}
+
+impl Drop for OwnConfig {
+    fn drop(&mut self) {
+        crate::layout::set_test_config_dir(None);
+    }
+}
+
+/// A harness in its own config dir whose A2A section reads `file`. The
 /// window is tall so the whole section (card, review, task list) is on
 /// screen without scrolling: clicks land where the user would click.
-fn harness(name: &'static str, file: &str) -> (Harness, tempfile::TempDir) {
+/// Bind as `let (_cfg, mut h)`: the harness drops before its config dir.
+fn harness(name: &'static str, file: &str) -> (OwnConfig, Harness) {
+    let cfg = OwnConfig::new();
+    std::fs::write(super::config::path_in(cfg.dir.path()), file).unwrap();
     let mut h = Harness::sized(name, 1.0, size(px(1440.), px(4000.)), seed);
-    let dir = tempfile::tempdir().unwrap();
-    std::fs::write(super::config::path_in(dir.path()), file).unwrap();
     let s = section(&mut h);
-    let path = dir.path().to_path_buf();
+    let path = cfg.dir.path().to_path_buf();
     h.cx.update(|_, cx| s.update(cx, |s, _| s.config_dir = path));
-    (h, dir)
+    (cfg, h)
 }
 
 fn type_draft(h: &mut Harness, text: &str) {
@@ -406,7 +428,7 @@ fn tasks_drawn(h: &mut Harness, ids: &[&str]) -> Vec<String> {
 fn review_then_send_reaches_the_peer_exactly_and_shows_the_remote_task() {
     let peer = Peer::start();
     let other = Peer::start();
-    let (mut h, _dir) = harness("a2a-review-send", &peers_file(&peer.base(), &other.base()));
+    let (_cfg, mut h) = harness("a2a-review-send", &peers_file(&peer.base(), &other.base()));
     open_graph(&mut h, "alpha");
     assert!(h.bounds("a2a-section").is_none(), "hidden until asked for");
     click(&mut h, "a2a-toggle");
@@ -523,7 +545,7 @@ fn review_then_send_reaches_the_peer_exactly_and_shows_the_remote_task() {
 #[test]
 fn an_unknown_outcome_keeps_the_draft_and_resends_only_on_request() {
     let peer = Peer::start();
-    let (mut h, _dir) = harness("a2a-unknown", &peers_file(&peer.base(), &peer.base()));
+    let (_cfg, mut h) = harness("a2a-unknown", &peers_file(&peer.base(), &peer.base()));
     open_graph(&mut h, "alpha");
     click(&mut h, "a2a-toggle");
     click(&mut h, "a2a-peer:echo");
@@ -560,7 +582,7 @@ fn an_unknown_outcome_keeps_the_draft_and_resends_only_on_request() {
 #[test]
 fn refresh_runs_only_while_viewed_and_stops_at_a_terminal_state() {
     let peer = Peer::start();
-    let (mut h, _dir) = harness("a2a-refresh", &peers_file(&peer.base(), &peer.base()));
+    let (_cfg, mut h) = harness("a2a-refresh", &peers_file(&peer.base(), &peer.base()));
     open_graph(&mut h, "alpha");
     click(&mut h, "a2a-toggle");
     click(&mut h, "a2a-peer:echo");
@@ -605,7 +627,7 @@ fn refresh_runs_only_while_viewed_and_stops_at_a_terminal_state() {
 fn another_project_sees_neither_the_peers_nor_the_tasks() {
     let peer = Peer::start();
     let other = Peer::start();
-    let (mut h, _dir) = harness("a2a-isolation", &peers_file(&peer.base(), &other.base()));
+    let (_cfg, mut h) = harness("a2a-isolation", &peers_file(&peer.base(), &other.base()));
     open_graph(&mut h, "alpha");
     click(&mut h, "a2a-toggle");
     click(&mut h, "a2a-peer:echo");
@@ -641,7 +663,7 @@ fn another_project_sees_neither_the_peers_nor_the_tasks() {
 
 #[test]
 fn no_configuration_and_unreachable_peers_explain_themselves() {
-    let (mut h, _dir) = harness(
+    let (_cfg, mut h) = harness(
         "a2a-offline",
         &peers_file("http://127.0.0.1:9", "http://127.0.0.1:9"),
     );
@@ -675,7 +697,7 @@ fn no_configuration_and_unreachable_peers_explain_themselves() {
 
 #[test]
 fn the_toggle_is_reached_and_operated_with_the_keyboard() {
-    let (mut h, _dir) = harness(
+    let (_cfg, mut h) = harness(
         "a2a-keyboard",
         &peers_file("http://127.0.0.1:9", "http://127.0.0.1:9"),
     );
@@ -710,7 +732,7 @@ fn official_sdk_fixture_flow_when_configured() {
         println!("[a2a-ui] POD_A2A_UI_FIXTURE not set: official SDK fixture flow not run");
         return;
     };
-    let (mut h, _dir) = harness("a2a-official-sdk", &peers_file(&base, "http://127.0.0.1:9"));
+    let (_cfg, mut h) = harness("a2a-official-sdk", &peers_file(&base, "http://127.0.0.1:9"));
     open_graph(&mut h, "alpha");
     click(&mut h, "a2a-toggle");
     click(&mut h, "a2a-peer:echo");
