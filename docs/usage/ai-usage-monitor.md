@@ -77,7 +77,8 @@ statusLine이 없을 때:
 }
 ```
 
-- 경로는 슬래시(`/`)로 쓴다. Windows의 Claude Code는 Git Bash로 명령을 실행하며 역슬래시가 사라진다([Windows 설정](https://code.claude.com/docs/en/statusline#windows-configuration)). 공백이 있는 경로는 따옴표로 감싸는데, Git Bash가 없는 PowerShell 환경에서는 공백 없는 경로(`%LOCALAPPDATA%\Pod\bin`)를 쓴다.
+- 경로는 슬래시(`/`)로 쓴다. Windows의 Claude Code는 Git Bash가 있으면 Git Bash로 명령을 실행하며 역슬래시가 사라진다([Windows 설정](https://code.claude.com/docs/en/statusline#windows-configuration)). 공백이 있는 경로는 따옴표로 감싼다. 위 명령은 Git Bash 파이프라인(단독·`--passthrough` 조합)으로 실제 `pod-hook.exe`를 실행해 확인했다.
+- Git Bash가 없어 Claude Code가 PowerShell로 실행하는 환경: Windows PowerShell 5.1은 창 없는(GUI 서브시스템) `pod-hook.exe`에 표준 입출력을 연결하지 않으므로 `cmd /d /c "C:/…/pod-hook.exe statusline"`처럼 `cmd`로 감싼다(Git Bash에서는 이 형태를 쓰지 않는다). PowerShell 파이프가 붙이는 UTF-8 BOM은 수집기가 무시한다. PowerShell 파이프 → `cmd /d /c` 경로는 직접 확인했지만, 실제 Claude Code 세션의 PowerShell 대체 실행은 이 작업에서 검증하지 않았다. 앱의 "설정 복사"는 Git Bash 형태만 만든다.
 - 단독 사용 시 Claude 상태 줄에는 `5h 76% 남음 · 7d 59% 남음`처럼 짧게 표시된다(한도 보고 전에는 빈 줄).
 - 연결 해제: `statusLine`에서 Pod 명령을 지운다. 수집기가 설정에 없고 15분 동안 보고가 없으면 이전 값은 숨기고 "연결 안 됨"으로 표시한다. **기록 지우기**는 Pod 캐시 파일만 지운다.
 
