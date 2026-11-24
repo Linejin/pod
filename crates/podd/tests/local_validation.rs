@@ -14,10 +14,18 @@ use std::time::Duration;
 struct Fixture(PathBuf);
 impl Fixture {
     fn new() -> Self {
-        let p = std::env::temp_dir().join(format!("lv-{}-{}", std::process::id(), podd::now_ms()));
-        std::fs::create_dir_all(&p).unwrap();
+        let name = unique("lv");
+        let p = std::env::temp_dir().join(name.trim_start_matches("podd-test-"));
+        std::fs::create_dir(&p).expect("create a fresh fixture directory");
         println!("fixture={}", p.display());
         Self(p)
+    }
+
+    fn pipe(&self) -> String {
+        format!(
+            r"\\.\pipe\{}",
+            self.0.file_name().unwrap().to_str().unwrap()
+        )
     }
 }
 impl Drop for Fixture {
@@ -80,7 +88,7 @@ fn task06_sparse_failure_recovery_and_existing_task_isolation() {
     )
     .unwrap();
     let d = Daemon::start_full(
-        format!(r"\\.\pipe\lv-s-{}", std::process::id()),
+        f.pipe(),
         f.0.join("s"),
         &[],
         &[("POD_GIT", wrapper.to_str().unwrap())],
@@ -269,10 +277,7 @@ fn consume(
 #[test]
 fn term04_two_live_attachments_order_input_and_single_detach() {
     let f = Fixture::new();
-    let d = Daemon::start_on(
-        format!(r"\\.\pipe\lv-a-{}", std::process::id()),
-        f.0.join("s"),
-    );
+    let d = Daemon::start_on(f.pipe(), f.0.join("s"));
     let mut a = d.client();
     let mut b = d.client();
     let t = inert_shell(&mut a, &f.0);
@@ -358,10 +363,7 @@ fn term04_two_live_attachments_order_input_and_single_detach() {
 fn term09_stop_and_crash_rediscover_original_pids_offline_output_and_input() {
     for crash in [false, true] {
         let f = Fixture::new();
-        let mut d = Daemon::start_on(
-            format!(r"\\.\pipe\lv-r-{}-{}", std::process::id(), crash),
-            f.0.join("s"),
-        );
+        let mut d = Daemon::start_on(f.pipe(), f.0.join("s"));
         let mut c = d.client();
         let t = inert_shell(&mut c, &f.0);
         send(&mut c, &t.id, "before");
