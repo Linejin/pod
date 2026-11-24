@@ -1319,6 +1319,85 @@
       "stderr": ""
     },
     {
+      "name": "help a2a",
+      "args": [
+        "a2a",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": "Standard Agent2Agent (A2A 1.0, JSON-RPC) client for one explicitly named peer agent: card, send, task show|list|cancel (docs/a2a-client.md). Runs on this PC; never uses podd or orch mail\n\nUsage: pod.exe a2a [OPTIONS] <COMMAND>\n\nCommands:\n  card  Fetch and check a peer's Agent Card and show the interface Pod would use (no credential is sent)\n  send  Send a message (SendMessage) and print the Task or Message reply. Continue a task with --task-id (and --context-id) from an earlier reply\n  task  Tasks at the peer\n  help  Print this message or the help of the given subcommand(s)\n\nOptions:\n      --json            Print machine-readable JSON instead of text\n      --pipe <PIPE>     Pipe name or path (default: $POD_SOCKET, else \\\\.\\pipe\\podd-<username>)\n      --machine <NAME>  Run the command on this SSH machine profile (`pod machine add`) instead of the local daemon\n  -h, --help            Print help\n",
+      "stderr": ""
+    },
+    {
+      "name": "help a2a card",
+      "args": [
+        "a2a",
+        "card",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": "Fetch and check a peer's Agent Card and show the interface Pod would use (no credential is sent)\n\nUsage: pod.exe a2a card [OPTIONS]\n\nOptions:\n      --json                 Print machine-readable JSON instead of text\n      --peer <URL>           Peer base URL (https). Its Agent Card is read from <URL>/.well-known/agent-card.json\n      --card-url <URL>       Explicit Agent Card URL instead of the well-known location\n      --pipe <PIPE>          Pipe name or path (default: $POD_SOCKET, else \\\\.\\pipe\\podd-<username>)\n      --endpoint <URL>       Use this advertised JSONRPC interface URL. Needed when the card's interface is on another origin than the card itself\n      --machine <NAME>       Run the command on this SSH machine profile (`pod machine add`) instead of the local daemon\n      --allow-http-loopback  Allow plain http to a loopback address (local development and tests only)\n      --timeout <S>          Seconds to wait for the response (default 120 for send, 30 otherwise; at most 3600)\n  -h, --help                 Print help\n",
+      "stderr": ""
+    },
+    {
+      "name": "help a2a send",
+      "args": [
+        "a2a",
+        "send",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": "Send a message (SendMessage) and print the Task or Message reply. Continue a task with --task-id (and --context-id) from an earlier reply\n\nUsage: pod.exe a2a send [OPTIONS]\n\nOptions:\n      --json                        Print machine-readable JSON instead of text\n      --peer <URL>                  Peer base URL (https). Its Agent Card is read from <URL>/.well-known/agent-card.json\n      --card-url <URL>              Explicit Agent Card URL instead of the well-known location\n      --pipe <PIPE>                 Pipe name or path (default: $POD_SOCKET, else \\\\.\\pipe\\podd-<username>)\n      --endpoint <URL>              Use this advertised JSONRPC interface URL. Needed when the card's interface is on another origin than the card itself\n      --machine <NAME>              Run the command on this SSH machine profile (`pod machine add`) instead of the local daemon\n      --allow-http-loopback         Allow plain http to a loopback address (local development and tests only)\n      --timeout <S>                 Seconds to wait for the response (default 120 for send, 30 otherwise; at most 3600)\n      --token-file <PATH>           Read an HTTP Bearer token from this file. Sent only to the selected interface, and only if the Agent Card declares an HTTP Bearer scheme\n      --token-env <NAME>            Read an HTTP Bearer token from this environment variable (same rules)\n      --text <TEXT>                 The message text\n      --body-file <PATH>            Read the message text from this UTF-8 file (`-`: stdin), at most 1 MiB\n      --message-id <ID>             messageId to use (default: a new UUID). Reuse one only to resend the same message after an unknown outcome\n      --task-id <ID>                Continue this existing task (input-required, auth-required, ...)\n      --context-id <ID>             Conversation context from an earlier reply\n      --reference-task-id <ID>      Related task for additional context (repeatable)\n      --return-immediately          Return once the task is created instead of waiting for it to finish or pause (returnImmediately)\n      --history-length <N>          At most this many history messages in the reply\n      --accept-output <MEDIA_TYPE>  Accepted output media type (repeatable), e.g. text/plain\n  -h, --help                        Print help\n",
+      "stderr": ""
+    },
+    {
+      "name": "help a2a task",
+      "args": [
+        "a2a",
+        "task",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": "Tasks at the peer\n\nUsage: pod.exe a2a task [OPTIONS] <COMMAND>\n\nCommands:\n  show    Show one task (GetTask)\n  list    List tasks, newest first (ListTasks, one page)\n  cancel  Ask the peer to cancel a task (CancelTask)\n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n      --json            Print machine-readable JSON instead of text\n      --pipe <PIPE>     Pipe name or path (default: $POD_SOCKET, else \\\\.\\pipe\\podd-<username>)\n      --machine <NAME>  Run the command on this SSH machine profile (`pod machine add`) instead of the local daemon\n  -h, --help            Print help\n",
+      "stderr": ""
+    },
+    {
+      "name": "help a2a task show",
+      "args": [
+        "a2a",
+        "task",
+        "show",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": "Show one task (GetTask)\n\nUsage: pod.exe a2a task show [OPTIONS] <TASK_ID>\n\nArguments:\n  <TASK_ID>  \n\nOptions:\n      --json                 Print machine-readable JSON instead of text\n      --peer <URL>           Peer base URL (https). Its Agent Card is read from <URL>/.well-known/agent-card.json\n      --card-url <URL>       Explicit Agent Card URL instead of the well-known location\n      --pipe <PIPE>          Pipe name or path (default: $POD_SOCKET, else \\\\.\\pipe\\podd-<username>)\n      --endpoint <URL>       Use this advertised JSONRPC interface URL. Needed when the card's interface is on another origin than the card itself\n      --machine <NAME>       Run the command on this SSH machine profile (`pod machine add`) instead of the local daemon\n      --allow-http-loopback  Allow plain http to a loopback address (local development and tests only)\n      --timeout <S>          Seconds to wait for the response (default 120 for send, 30 otherwise; at most 3600)\n      --token-file <PATH>    Read an HTTP Bearer token from this file. Sent only to the selected interface, and only if the Agent Card declares an HTTP Bearer scheme\n      --token-env <NAME>     Read an HTTP Bearer token from this environment variable (same rules)\n      --history-length <N>   \n  -h, --help                 Print help\n",
+      "stderr": ""
+    },
+    {
+      "name": "help a2a task list",
+      "args": [
+        "a2a",
+        "task",
+        "list",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": "List tasks, newest first (ListTasks, one page)\n\nUsage: pod.exe a2a task list [OPTIONS]\n\nOptions:\n      --json                 Print machine-readable JSON instead of text\n      --peer <URL>           Peer base URL (https). Its Agent Card is read from <URL>/.well-known/agent-card.json\n      --card-url <URL>       Explicit Agent Card URL instead of the well-known location\n      --pipe <PIPE>          Pipe name or path (default: $POD_SOCKET, else \\\\.\\pipe\\podd-<username>)\n      --endpoint <URL>       Use this advertised JSONRPC interface URL. Needed when the card's interface is on another origin than the card itself\n      --machine <NAME>       Run the command on this SSH machine profile (`pod machine add`) instead of the local daemon\n      --allow-http-loopback  Allow plain http to a loopback address (local development and tests only)\n      --timeout <S>          Seconds to wait for the response (default 120 for send, 30 otherwise; at most 3600)\n      --token-file <PATH>    Read an HTTP Bearer token from this file. Sent only to the selected interface, and only if the Agent Card declares an HTTP Bearer scheme\n      --token-env <NAME>     Read an HTTP Bearer token from this environment variable (same rules)\n      --context-id <ID>      \n      --status <STATE>       Only tasks in this state: submitted, working, completed, failed, canceled, input-required, rejected, auth-required (or TASK_STATE_*)\n      --page-size <N>        \n      --page-token <TOKEN>   \n      --history-length <N>   \n      --include-artifacts    \n  -h, --help                 Print help\n",
+      "stderr": ""
+    },
+    {
+      "name": "help a2a task cancel",
+      "args": [
+        "a2a",
+        "task",
+        "cancel",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": "Ask the peer to cancel a task (CancelTask)\n\nUsage: pod.exe a2a task cancel [OPTIONS] <TASK_ID>\n\nArguments:\n  <TASK_ID>  \n\nOptions:\n      --json                 Print machine-readable JSON instead of text\n      --peer <URL>           Peer base URL (https). Its Agent Card is read from <URL>/.well-known/agent-card.json\n      --card-url <URL>       Explicit Agent Card URL instead of the well-known location\n      --pipe <PIPE>          Pipe name or path (default: $POD_SOCKET, else \\\\.\\pipe\\podd-<username>)\n      --endpoint <URL>       Use this advertised JSONRPC interface URL. Needed when the card's interface is on another origin than the card itself\n      --machine <NAME>       Run the command on this SSH machine profile (`pod machine add`) instead of the local daemon\n      --allow-http-loopback  Allow plain http to a loopback address (local development and tests only)\n      --timeout <S>          Seconds to wait for the response (default 120 for send, 30 otherwise; at most 3600)\n      --token-file <PATH>    Read an HTTP Bearer token from this file. Sent only to the selected interface, and only if the Agent Card declares an HTTP Bearer scheme\n      --token-env <NAME>     Read an HTTP Bearer token from this environment variable (same rules)\n  -h, --help                 Print help\n",
+      "stderr": ""
+    },
+    {
       "name": "version",
       "args": [
         "--version"
