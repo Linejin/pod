@@ -118,6 +118,22 @@ impl NodeFrame {
         self.surface.origin.y + px(self.d / 2.)
     }
 
+    /// The frame through a zoom / pan (sizes, radius and caption scale too).
+    pub(crate) fn scaled(&self, v: super::view::View) -> Self {
+        let z = v.zoom;
+        let rel = |b: Bounds<Pixels>| Bounds::new(b.origin * z, super::view::scale(b.size, z));
+        Self {
+            t: self.t,
+            d: self.d * z,
+            circle: v.bounds(self.circle),
+            card: v.bounds(self.card),
+            surface: v.bounds(self.surface),
+            radius: self.radius * z,
+            caption: rel(self.caption),
+            side: self.side,
+        }
+    }
+
     /// The caption in map coordinates.
     pub(crate) fn caption_abs(&self) -> Bounds<Pixels> {
         Bounds::new(self.surface.origin + self.caption.origin, self.caption.size)

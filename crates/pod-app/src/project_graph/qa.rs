@@ -1049,3 +1049,401 @@ fn retargeting_the_open_graph_is_saved_and_restored() {
     assert_eq!(drawn(&mut h, &ALL), ["c1", "x1", "r1"]);
     assert_eq!(graph_leaves(&mut h), 1);
 }
+
+// ---- zoom, drag and fit (follow-up) -----------------------------------------
+
+/// `big`: a lead b0 with five children b1..b5 and 30 more root agents
+/// b6..b35: taller and (with an open card) wider than a narrow dock.
+fn seed_big(b: &mut TestBackend) {
+    b.repos.push(repo("big"));
+    for i in 0..36u64 {
+        let id = format!("b{i}");
+        let name = format!("big/{id}");
+        let mut k = task(&name, &format!("작업 {id}"), "big", "claude", &[&id]);
+        if (1..=5).contains(&i) {
+            k.parent_terminal = Some("b0".into());
+        }
+        b.tasks.push(k);
+        b.terminals.push(agent(
+            &id,
+            &format!("에이전트 {id}"),
+            Some(&name),
+            "claude",
+            "working",
+            i + 1,
+        ));
+    }
+}
+
+fn view(h: &mut Harness) -> super::view::View {
+    let ws = h.ws.clone();
+    h.cx.update(|_, cx| ws.read(cx).project_graph_panel().unwrap().read(cx).view)
+}
+
+fn dragging(h: &mut Harness) -> bool {
+    let ws = h.ws.clone();
+    h.cx.update(|_, cx| {
+        ws.read(cx)
+            .project_graph_panel()
+            .unwrap()
+            .read(cx)
+            .drag
+            .is_some()
+    })
+}
+
+/// A point of the map viewport that no node, caption or tool covers.
+fn empty_spot(h: &mut Harness) -> Point<Pixels> {
+    let map = h.bounds("project-graph").expect("map");
+    let tools = h.bounds("graph-zoom-tools").expect("tools");
+    let nodes: Vec<Bounds<Pixels>> = (0..36)
+        .flat_map(|i| {
+            [
+                h.bounds(&format!("graph-node:b{i}")),
+                h.bounds(&format!("graph-node-head:b{i}")),
+            ]
+        })
+        .flatten()
+        .collect();
+    let mut y = map.top() + px(40.);
+    while y < map.bottom() - px(10.) {
+        let mut x = map.left() + px(10.);
+        while x < map.right() - px(10.) {
+            let p = point(x, y);
+            let free = |b: &Bounds<Pixels>| {
+                !Bounds::new(
+                    b.origin - point(px(6.), px(6.)),
+                    size(b.size.width + px(12.), b.size.height + px(12.)),
+                )
+                .contains(&p)
+            };
+            if nodes.iter().all(free) && free(&tools) {
+                return p;
+            }
+            x += px(8.);
+        }
+        y += px(8.);
+    }
+    panic!("no empty map space in {map:?}");
+}
+
+fn drag(h: &mut Harness, from: Point<Pixels>, by: Point<Pixels>) {
+    h.cx.simulate_mouse_down(from, MouseButton::Left, Modifiers::none());
+    h.settle();
+    let steps = 4;
+    for k in 1..=steps {
+        let at = point(
+            from.x + by.x * (k as f32 / steps as f32),
+            from.y + by.y * (k as f32 / steps as f32),
+        );
+        h.cx.simulate_mouse_move(at, MouseButton::Left, Modifiers::none());
+        h.settle();
+    }
+    h.cx.simulate_mouse_up(from + by, MouseButton::Left, Modifiers::none());
+    h.settle();
+}
+
+fn wheel(h: &mut Harness, at: Point<Pixels>, dy: f32, ctrl: bool) {
+    h.cx.simulate_event(ScrollEvent {
+        position: at,
+        delta: ScrollDelta::Pixels(point(px(0.), px(dy))),
+        modifiers: if ctrl {
+            Modifiers::control()
+        } else {
+            Modifiers::none()
+        },
+        touch_phase: TouchPhase::Moved,
+        source: ScrollSource::Pointer,
+    });
+    h.settle();
+}
+
+fn open_big(h: &mut Harness) {
+    let ws = h.ws.clone();
+    h.cx.update(|window, cx| ws.update(cx, |w, cx| w.open_project_graph("big", window, cx)));
+    h.settle();
+}
+
+/// The right dock of an 822 px workbench: tools, fit, zoom buttons and keys.
+#[test]
+fn the_map_zooms_and_fits_in_a_narrow_dock() {
+    let _config = OwnConfig::new();
+    let mut h = Harness::sized(
+        "project-graph-zoom-fit",
+        1.0,
+        size(px(822.), px(760.)),
+        seed_big,
+    );
+    open_big(&mut h);
+    let map = h.bounds("project-graph").expect("map viewport");
+    for t in [
+        "graph-zoom-out",
+        "graph-zoom-reset",
+        "graph-zoom-in",
+        "graph-zoom-fit",
+    ] {
+        let b = h.bounds(t).unwrap_or_else(|| panic!("{t}"));
+        assert!(inside(b, map), "{t} {b:?} on the map {map:?}");
+    }
+    assert!(
+        h.bounds("graph-node:b35").is_none_or(|b| !inside(b, map)),
+        "the last root starts off screen"
+    );
+    let d0 = surface(&mut h, "b0").size.width;
+    click(&mut h, "graph-zoom-in");
+    assert_eq!(view(&mut h).zoom, 1.25);
+    assert_eq!(expanded(&mut h), None, "a tool click never reaches a node");
+    assert!(near(surface(&mut h, "b0").size.width, d0 * 1.25));
+    click(&mut h, "graph-zoom-out");
+    click(&mut h, "graph-zoom-out");
+    assert!((view(&mut h).zoom - 0.8).abs() < 0.001);
+    click(&mut h, "graph-zoom-reset");
+    assert_eq!(view(&mut h).zoom, 1.);
+
+    // Fit: every node and curve inside the visible map.
+    click(&mut h, "graph-zoom-fit");
+    assert_eq!(expanded(&mut h), None, "nor does fit");
+    let z = view(&mut h).zoom;
+    let (content, vs) = {
+        let ws = h.ws.clone();
+        h.cx.update(|_, cx| {
+            let p = ws.read(cx).project_graph_panel().unwrap();
+            let p = p.read(cx);
+            (p.content, p.view_size())
+        })
+    };
+    println!(
+        "[graph-qa] fit {:?} content {content:?} view {vs:?} map {map:?}",
+        view(&mut h)
+    );
+    assert!(z < 1.);
+    for i in 0..36 {
+        let b = surface(&mut h, &format!("b{i}"));
+        assert!(inside(b, map), "b{i} {b:?} fits in {map:?}");
+    }
+    for c in 1..=5 {
+        let e = format!("b0->b{c}");
+        assert_attached(&mut h, &e);
+        let end = h.bounds(&format!("graph-edge-end:{e}")).unwrap();
+        assert!(inside(end, map));
+    }
+    // A node is still a target at this zoom; its card fits too after fit.
+    click(&mut h, "graph-node-head:b0");
+    assert_eq!(expanded(&mut h).as_deref(), Some("b0"));
+    click(&mut h, "graph-zoom-fit");
+    assert!(inside(surface(&mut h, "b0"), map), "the open card fits");
+    assert_attached(&mut h, "b0->b3");
+
+    // Keys on the graph: + / - / 0.
+    let graph = {
+        let ws = h.ws.clone();
+        h.cx.update(|_, cx| {
+            ws.read(cx)
+                .project_graph_panel()
+                .unwrap()
+                .read(cx)
+                .graph_focus
+                .clone()
+        })
+    };
+    h.cx.update(|window, cx| window.focus(&graph, cx));
+    h.press("0");
+    assert_eq!(view(&mut h).zoom, 1.);
+    h.press("+");
+    assert_eq!(view(&mut h).zoom, 1.25);
+    h.press("-");
+    assert_eq!(view(&mut h).zoom, 1.);
+    // Keyboard selection still brings the node into view at this zoom.
+    h.press("end");
+    let sel = panel(&mut h).unwrap().2.expect("End selects");
+    let last = surface(&mut h, &sel);
+    assert!(inside(last, map), "End reveals {sel} {last:?}");
+}
+
+/// Dragging empty space moves nodes and curves together; it never starts on
+/// a node, ends off the window and on focus loss, and leaves clicks alone.
+#[test]
+fn dragging_the_map_moves_nodes_and_curves_together() {
+    let _config = OwnConfig::new();
+    let mut h = Harness::sized(
+        "project-graph-drag",
+        1.0,
+        size(px(822.), px(760.)),
+        seed_big,
+    );
+    open_big(&mut h);
+    let map = h.bounds("project-graph").unwrap();
+    let before: Vec<Bounds<Pixels>> = ["b0", "b1"].map(|id| surface(&mut h, id)).to_vec();
+    let edge = h.bounds("graph-edge-end:b0->b1").unwrap();
+    let spot = empty_spot(&mut h);
+    drag(&mut h, spot, point(px(0.), px(-200.)));
+    assert!(!dragging(&mut h), "mouse up ends it");
+    let after: Vec<Bounds<Pixels>> = ["b0", "b1"].map(|id| surface(&mut h, id)).to_vec();
+    for (a, b) in before.iter().zip(&after) {
+        assert_eq!(b.origin.y - a.origin.y, px(-200.), "{a:?} -> {b:?}");
+        assert_eq!(b.origin.x, a.origin.x);
+    }
+    let moved = h.bounds("graph-edge-end:b0->b1").unwrap();
+    assert_eq!(
+        moved.origin.y - edge.origin.y,
+        px(-200.),
+        "the curve moved with them"
+    );
+    assert_attached(&mut h, "b0->b1");
+
+    // Far off-screen agents are reached by dragging; the pan stops at the end.
+    for _ in 0..20 {
+        let spot = empty_spot(&mut h);
+        drag(&mut h, spot, point(px(0.), px(-400.)));
+    }
+    let last = surface(&mut h, "b35");
+    assert!(inside(last, map), "b35 dragged into view {last:?} {map:?}");
+    assert!(
+        last.bottom() >= map.bottom() - px(120.),
+        "the map's end meets the view's end, no further"
+    );
+
+    // A press on a node is the node's: no drag, and the click still expands.
+    let v = view(&mut h);
+    let head = h.bounds("graph-node-head:b35").unwrap();
+    let c = center(head);
+    h.cx.simulate_mouse_down(c, MouseButton::Left, Modifiers::none());
+    h.cx.simulate_mouse_move(
+        c + point(px(0.), px(-60.)),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    h.settle();
+    assert!(!dragging(&mut h));
+    assert_eq!(view(&mut h), v, "a press on a node does not move the map");
+    h.cx.simulate_mouse_up(c, MouseButton::Left, Modifiers::none());
+    h.settle();
+    assert_eq!(
+        expanded(&mut h).as_deref(),
+        Some("b35"),
+        "the press stayed a click on the node"
+    );
+    // The card's action keeps its click.
+    click(&mut h, "graph-open-terminal:b35");
+    assert_eq!(panels_of(&mut h, "b35"), 1);
+    open_big(&mut h);
+    assert_eq!(view(&mut h).zoom, v.zoom, "reopening keeps the zoom");
+    let map = h.bounds("project-graph").unwrap();
+    assert!(
+        inside(surface(&mut h, "b35"), map),
+        "and the open card in view"
+    );
+
+    // Off the window: the button is released where we do not see it; the
+    // next move without a button ends the drag.
+    let spot = empty_spot(&mut h);
+    h.cx.simulate_mouse_down(spot, MouseButton::Left, Modifiers::none());
+    h.settle();
+    h.cx.simulate_mouse_move(
+        point(spot.x, px(-40.)),
+        MouseButton::Left,
+        Modifiers::none(),
+    );
+    h.settle();
+    assert!(dragging(&mut h), "follows the pointer off the window");
+    h.cx.simulate_mouse_move(spot, None, Modifiers::none());
+    h.settle();
+    assert!(!dragging(&mut h), "released outside: ended");
+    // Focus loss ends it too.
+    let spot = empty_spot(&mut h);
+    h.cx.simulate_mouse_down(spot, MouseButton::Left, Modifiers::none());
+    h.settle();
+    assert!(dragging(&mut h));
+    let sidebar = h.sidebar_focus();
+    h.cx.update(|window, cx| window.focus(&sidebar, cx));
+    h.settle();
+    assert!(!dragging(&mut h), "focus left the graph: ended");
+    h.cx.simulate_mouse_up(spot, MouseButton::Left, Modifiers::none());
+    h.settle();
+}
+
+/// Plain wheel scrolls; Ctrl+wheel zooms around the pointer. Status updates
+/// and resizes keep the view; another repository starts from the default.
+#[test]
+fn wheel_zooms_at_the_pointer_and_the_view_survives_updates() {
+    let _config = OwnConfig::new();
+    let mut h = Harness::sized(
+        "project-graph-wheel",
+        1.0,
+        size(px(822.), px(760.)),
+        seed_big,
+    );
+    open_big(&mut h);
+    let b1 = surface(&mut h, "b1");
+    let at = center(b1);
+    wheel(&mut h, at, -200., true);
+    let z = view(&mut h).zoom;
+    assert!(z > 1.2, "Ctrl+wheel zoomed in: {z}");
+    let now = surface(&mut h, "b1");
+    println!("[graph-qa] ctrl+wheel: b1 {b1:?} -> {now:?} at zoom {z}");
+    assert!(
+        now.contains(&at),
+        "the node under the pointer stays under it"
+    );
+    assert!((center(now).x - at.x).abs() < px(2.) && (center(now).y - at.y).abs() < px(2.));
+    assert_attached(&mut h, "b0->b1");
+
+    let v = view(&mut h);
+    let spot = empty_spot(&mut h);
+    wheel(&mut h, spot, -120., false);
+    let w = view(&mut h);
+    assert_eq!(w.zoom, v.zoom, "a plain wheel does not zoom");
+    assert!(
+        near(w.pan.y - v.pan.y, px(-120.)),
+        "it scrolls: {v:?} -> {w:?}"
+    );
+
+    // Status updates and a resize keep zoom and position.
+    h.backend.set_status("b3", "blocked");
+    h.backend.set_status("b0", "done");
+    h.settle();
+    assert_eq!(view(&mut h), w);
+    h.cx.simulate_resize(size(px(900.), px(780.)));
+    h.settle();
+    h.settle();
+    assert_eq!(view(&mut h).zoom, w.zoom, "resize keeps the zoom");
+
+    // Another repository starts at 100 % from the top-left.
+    let ws = h.ws.clone();
+    h.cx.update(|window, cx| ws.update(cx, |w, cx| w.open_project_graph("gone", window, cx)));
+    h.settle();
+    assert_eq!(view(&mut h), super::view::View::default());
+}
+
+/// Expanding at another zoom: the surface, its curves and its pointer target
+/// share one transform at every animation frame.
+#[test]
+fn the_morph_and_curves_share_the_zoom_transform() {
+    let _config = OwnConfig::new();
+    let mut h = Harness::new("project-graph-zoom-morph", seed_graph);
+    set_reduced_motion(&mut h, false);
+    click(&mut h, "graph-action:sample");
+    click(&mut h, "graph-zoom-out");
+    let z = view(&mut h).zoom;
+    assert!((z - 0.8).abs() < 0.001);
+    let circle = surface(&mut h, "x1");
+    assert!(near(circle.size.width, px(super::map::D_PARENT * z)));
+    click(&mut h, "graph-node-head:x1");
+    for _ in 0..9 {
+        frame(&mut h, 50);
+        assert_attached(&mut h, "c1->x1");
+        assert_attached(&mut h, "x1->r1");
+        let node = surface(&mut h, "x1");
+        let head = h.bounds("graph-node-head:x1").unwrap();
+        let corner = node.origin + point(px(4.), px(4.));
+        assert!(
+            head.contains(&corner),
+            "target on the surface {head:?} {node:?}"
+        );
+    }
+    let card = surface(&mut h, "x1");
+    assert!(
+        near(card.size.width, px(super::map::CARD_W * z)),
+        "{card:?}"
+    );
+}

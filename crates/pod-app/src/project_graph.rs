@@ -15,6 +15,7 @@ pub mod model;
 mod qa;
 #[cfg(test)]
 mod tests;
+pub(crate) mod view;
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -32,6 +33,7 @@ use crate::qa_marks::QaId;
 use crate::workspace::Workspace;
 use map::{MapGeom, NodeFrame};
 use model::{EdgeKind, ProjectGraph};
+use view::View;
 
 pub const PROJECT_GRAPH_PANEL_NAME: &str = "PodProjectAgentGraph";
 
@@ -113,7 +115,22 @@ pub struct ProjectGraphPanel {
     drawn: Option<(ProjectGraph, Vec<f32>)>,
     /// Last thing the panel could not do (a node podd no longer lists).
     pub(crate) notice: Option<String>,
-    scroll: ScrollHandle,
+    /// Zoom and pan of the map (kept across status updates and resizes,
+    /// reset when the repository changes).
+    pub(crate) view: View,
+    /// A drag on empty map space: pointer and pan where it started.
+    drag: Option<(Point<Pixels>, Point<Pixels>)>,
+    /// The map viewport and the zoom tools, as last laid out (window px).
+    pub(crate) map_view: Rc<Cell<Bounds<Pixels>>>,
+    toolbar_box: Rc<Cell<Bounds<Pixels>>>,
+    /// Pointer targets of the drawn nodes (viewport px): a drag never starts there.
+    hits: Vec<Bounds<Pixels>>,
+    /// The map's size in map units (the last frame).
+    content: Size<Pixels>,
+    /// Zoom out, zoom reset, zoom in, fit (tab stops after the graph).
+    pub(crate) tool_focus: [FocusHandle; 4],
+    /// A drag ends when the graph loses focus or the window deactivates.
+    _gesture: Vec<Subscription>,
     /// Measured on every prepaint; the content is laid out in its visible part.
     pub(crate) viewport: Rc<Cell<Viewport>>,
     /// Bring the selected node back into view on the next render (the visible
@@ -138,7 +155,14 @@ impl ProjectGraphPanel {
             open_focus: cx.focus_handle().tab_stop(true),
             drawn: None,
             notice: None,
-            scroll: ScrollHandle::new(),
+            view: View::default(),
+            drag: None,
+            map_view: Rc::default(),
+            toolbar_box: Rc::default(),
+            hits: Vec::new(),
+            content: Size::default(),
+            tool_focus: std::array::from_fn(|_| cx.focus_handle().tab_stop(true)),
+            _gesture: Vec::new(),
             viewport: Rc::default(),
             reveal_pending: false,
             a2a: None,
@@ -174,6 +198,9 @@ impl ProjectGraphPanel {
             Some(id.to_string())
         };
         self.reveal_node(id);
+        // Again once the frame knows the map's new size (a card at the
+        // bottom or right edge grows the map past the current pan range).
+        self.reveal_pending = true;
         cx.notify();
     }
 
@@ -193,6 +220,70 @@ impl ProjectGraphPanel {
         self._forward_focus = Some(cx.on_focus(&self.focus, window, |p, window, cx| {
             p.graph_focus.focus(window, cx)
         }));
+        let blur = cx.on_blur(&self.graph_focus, window, |p, _, cx| p.end_drag(cx));
+        let active = cx.observe_window_activation(window, |p, window, cx| {
+            if !window.is_window_active() {
+                p.end_drag(cx)
+            }
+        });
+        self._gesture = vec![blur, active];
+    }
+
+    /// The map viewport's size (0 before the first layout).
+    pub(crate) fn view_size(&self) -> Size<Pixels> {
+        self.map_view.get().size
+    }
+
+    /// Zoom to `zoom` around the viewport's centre.
+    pub(crate) fn zoom_to(&mut self, zoom: f32, cx: &mut Context<Self>) {
+        let vs = self.view_size();
+        let centre = point(vs.width / 2., vs.height / 2.);
+        self.view = self.view.zoom_at(zoom, centre).clamped(self.content, vs);
+        cx.notify();
+    }
+
+    pub(crate) fn zoom_by(&mut self, factor: f32, cx: &mut Context<Self>) {
+        self.zoom_to(self.view.zoom * factor, cx);
+    }
+
+    /// Every node and curve in the visible viewport.
+    pub(crate) fn fit_all(&mut self, cx: &mut Context<Self>) {
+        self.view = View::fit(self.content, self.view_size());
+        cx.notify();
+    }
+
+    /// Mouse down on the map: starts moving it, unless it landed on a node,
+    /// a card control or the zoom tools (those keep their own clicks).
+    fn start_drag(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        let origin = self.map_view.get().origin;
+        let local = at - origin;
+        if self.hits.iter().any(|b| b.contains(&local)) || self.toolbar_box.get().contains(&at) {
+            return;
+        }
+        self.drag = Some((at, self.view.pan));
+        self.graph_focus.focus(window, cx);
+        cx.notify();
+    }
+
+    /// The pointer moved during a drag; no button held means it was released
+    /// where we did not see it (outside the window): the drag ends there.
+    fn drag_to(&mut self, at: Point<Pixels>, pressed: Option<MouseButton>, cx: &mut Context<Self>) {
+        let Some((start, pan)) = self.drag else {
+            return;
+        };
+        if pressed != Some(MouseButton::Left) {
+            self.end_drag(cx);
+            return;
+        }
+        self.view.pan = pan + (at - start);
+        self.view = self.view.clamped(self.content, self.view_size());
+        cx.notify();
+    }
+
+    pub(crate) fn end_drag(&mut self, cx: &mut Context<Self>) {
+        if self.drag.take().is_some() {
+            cx.notify();
+        }
     }
 
     /// Show another repository (keeps the panel and its place in the dock).
@@ -207,7 +298,8 @@ impl ProjectGraphPanel {
             self.selected = None;
             self.expanded = None;
             self.notice = None;
-            self.scroll.set_offset(point(px(0.), px(0.)));
+            self.view = View::default();
+            self.drag = None;
             cx.emit(PanelEvent::LayoutChanged);
             self.show_a2a_viewer(cx);
         }
@@ -255,7 +347,7 @@ impl ProjectGraphPanel {
 
     /// Scroll node `id` into view where it ends up: its card when expanded,
     /// else its circle and caption.
-    fn reveal_node(&self, id: &str) {
+    fn reveal_node(&mut self, id: &str) {
         if let Some(f) = self.target_frame(id) {
             let b = if f.t >= 1. {
                 f.card
@@ -266,26 +358,14 @@ impl ProjectGraphPanel {
         }
     }
 
-    /// Scroll `b` (map coordinates) into view. The scroll area is laid out
-    /// inside the visible part of the panel (see `render`); its width is also
-    /// capped by the latest measurement, which can be a frame newer than the
-    /// layout.
-    fn reveal(&self, b: Bounds<Pixels>) {
-        let view = self.scroll.bounds().size;
-        let mut vw = f32::from(view.width);
-        let vp = self.viewport.get();
-        if vp.measured() {
-            vw = vw.min(f32::from(vp.visible.size.width));
-        }
-        let vh = f32::from(view.height);
-        if vw <= 0. || vh <= 0. {
+    /// Move the view so `b` (map coordinates) is visible. Not while the
+    /// user is dragging the map: their gesture wins.
+    fn reveal(&mut self, b: Bounds<Pixels>) {
+        if self.drag.is_some() {
             return;
         }
-        let off = self.scroll.offset();
-        let f = |p: Pixels| f32::from(p);
-        let ox = reveal_axis(f(off.x), f(b.origin.x), f(b.size.width), vw);
-        let oy = reveal_axis(f(off.y), f(b.origin.y), f(b.size.height), vh);
-        self.scroll.set_offset(point(px(ox), px(oy)));
+        let vs = self.view_size();
+        self.view = self.view.reveal(b, vs).clamped(self.content, vs);
     }
 
     /// Record the panel's box and its on-screen part (prepaint); a changed
@@ -641,13 +721,18 @@ fn morph_policy() -> Transition {
 }
 
 impl ProjectGraphPanel {
-    /// One node of one frame: a single surface whose size and corners follow
-    /// `f` (circle at 0, card at 1), its icon and caption moving into the
-    /// header, the details fading in inside the growing surface.
+    /// One node of one frame, already in viewport coordinates (`f` is the
+    /// map frame through the view transform, `z` its zoom): a single surface
+    /// whose size and corners follow `f` (circle at 0, card at 1), its icon
+    /// and caption moving into the header, the details fading in inside the
+    /// growing surface.
+    #[allow(clippy::too_many_arguments)]
     fn node(
         &self,
         c: Card,
         f: NodeFrame,
+        z: f32,
+        text: bool,
         on: bool,
         open: bool,
         me: &WeakEntity<Self>,
@@ -658,6 +743,7 @@ impl ProjectGraphPanel {
         let n = &c.node;
         let id = n.id.clone();
         let parent = !n.children.is_empty();
+        let s = |v: f32| px(v * z);
         let rel = |b: Bounds<Pixels>| (b.origin - f.surface.origin, b.size);
         let ease = |a: f32, b: f32| a + (b - a) * f.t;
         // Details appear in the second half of the growth (and leave first).
@@ -676,20 +762,22 @@ impl ProjectGraphPanel {
             shadows.push(BoxShadow {
                 inset: false,
                 color: tc(t.overlay_scrim).opacity(0.35 * f.t),
-                offset: point(px(0.), px(6.)),
-                blur_radius: px(18.),
+                offset: point(px(0.), s(6.)),
+                blur_radius: s(18.),
                 spread_radius: px(0.),
             });
         }
+        let d = f.d; // viewport px
+        let icon_box = s(map::ICON_BOX);
 
         // Icon: centred in the circle, then at the header's left.
-        let icon_x = ease(f.d / 2. - map::ICON_BOX / 2., map::ICON_INSET);
+        let icon_x = ease(d / 2. - map::ICON_BOX * z / 2., map::ICON_INSET * z);
         let icon = div()
             .absolute()
             .left(px(icon_x))
-            .top(px(f.d / 2. - map::ICON_BOX / 2.))
-            .size(px(map::ICON_BOX))
-            .rounded(px(8.))
+            .top(px(d / 2.) - icon_box / 2.)
+            .size(icon_box)
+            .rounded(s(8.))
             .bg(tc(t.bg_selected).opacity(f.t))
             .flex()
             .items_center()
@@ -697,46 +785,55 @@ impl ProjectGraphPanel {
             .child(crate::agent_kind::mark_el(
                 &format!("graph-{}", n.id),
                 &n.kind,
-                if parent { 20. } else { 18. },
+                (if parent { 20. } else { 18. }) * z,
             ));
 
         // Caption: name and status, beside / below the circle, then in the header.
         let centred = f.side == map::CaptionSide::Below && f.t < 0.5;
-        let status: AnyElement = match &c.badge {
-            Some(b) => div()
-                .flex()
-                .when(centred, |d| d.justify_center())
-                .min_w_0()
-                .text_xs()
-                .child(b.render_compact(m))
-                .into_any_element(),
-            None => div()
-                .text_xs()
-                .truncate()
-                .text_color(tc(t.text_muted))
-                .child(copy::NOT_LISTED_SHORT)
-                .into_any_element(),
-        };
-        let (cap_at, cap_size) = (f.caption.origin, f.caption.size);
-        let caption = div()
-            .absolute()
-            .left(cap_at.x)
-            .top(cap_at.y)
-            .w(cap_size.width)
-            .h(cap_size.height)
-            .flex()
-            .flex_col()
-            .justify_center()
-            .when(centred, |d| d.items_center())
-            .min_w_0()
-            .child(
-                div()
-                    .max_w_full()
+        let caption = text.then(|| {
+            let status = match &c.badge {
+                Some(b) => {
+                    let (glyph, fg) = b.glyph(m);
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(s(4.))
+                        .when(centred, |d| d.justify_center())
+                        .min_w_0()
+                        .text_size(s(12.))
+                        .text_color(tc(fg))
+                        .child(pod_ui::icon_sized(glyph, 12. * z, fg))
+                        .child(div().min_w_0().truncate().child(b.label()))
+                }
+                None => div()
+                    .text_size(s(12.))
                     .truncate()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(n.name.clone()),
-            )
-            .child(status);
+                    .text_color(tc(t.text_muted))
+                    .child(copy::NOT_LISTED_SHORT),
+            };
+            let (cap_at, cap_size) = (f.caption.origin, f.caption.size);
+            div()
+                .absolute()
+                .left(cap_at.x)
+                .top(cap_at.y)
+                .w(cap_size.width)
+                .h(cap_size.height)
+                .flex()
+                .flex_col()
+                .justify_center()
+                .when(centred, |d| d.items_center())
+                .min_w_0()
+                .text_size(s(13.))
+                .line_height(s(17.))
+                .child(
+                    div()
+                        .max_w_full()
+                        .truncate()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(n.name.clone()),
+                )
+                .child(status)
+        });
 
         // The pointer target that toggles: the header (and the caption outside it).
         let (head_at, head_size) = rel(f.head());
@@ -771,7 +868,7 @@ impl ProjectGraphPanel {
                 })
         };
 
-        let details = (f.t > 0.).then(|| {
+        let details = (text && f.t > 0.).then(|| {
             let rows: Vec<AnyElement> = c
                 .rows
                 .iter()
@@ -782,15 +879,15 @@ impl ProjectGraphPanel {
                         Tone::Warn => t.warning_fg,
                     };
                     div()
-                        .h(px(map::ROW_H))
+                        .h(s(map::ROW_H))
                         .flex()
                         .items_center()
-                        .gap(px(6.))
+                        .gap(s(6.))
                         .min_w_0()
                         .child(
                             div()
                                 .flex_shrink_0()
-                                .w(px(30.))
+                                .w(s(30.))
                                 .text_color(tc(t.text_muted))
                                 .child(r.label),
                         )
@@ -823,13 +920,13 @@ impl ProjectGraphPanel {
                     .aria_label(label)
                     .track_focus(&self.open_focus)
                     .tab_index(0)
-                    .mt(px(8.))
-                    .h(px(map::BUTTON_H))
-                    .px(px(8.))
+                    .mt(s(8.))
+                    .h(s(map::BUTTON_H))
+                    .px(s(8.))
                     .flex()
                     .flex_shrink_0()
                     .items_center()
-                    .gap(px(6.))
+                    .gap(s(6.))
                     .rounded(px(pod_ui::themes::metrics().radius.control))
                     .border_1()
                     .border_color(tc(t.border_subtle))
@@ -838,7 +935,11 @@ impl ProjectGraphPanel {
                     .cursor_pointer()
                     .hover(|s| s.bg(tc(t.bg_hover)))
                     .focus_visible(|s| pod_ui::focus_style(s, m))
-                    .child(pod_ui::icon_sized(pod_ui::Icon::SquareTerminal, 12., fg))
+                    .child(pod_ui::icon_sized(
+                        pod_ui::Icon::SquareTerminal,
+                        12. * z,
+                        fg,
+                    ))
                     .child(copy::OPEN_TERMINAL)
                     // Pointer and keyboard: GPUI turns Enter/Space on the
                     // focused button into one click (on key-up).
@@ -849,9 +950,9 @@ impl ProjectGraphPanel {
             div()
                 .absolute()
                 .left_0()
-                .top(px(f.d))
+                .top(px(d))
                 .w(f.surface.size.width)
-                .h((f.surface.size.height - px(f.d)).max(px(0.)))
+                .h((f.surface.size.height - px(d)).max(px(0.)))
                 .overflow_hidden()
                 .border_t_1()
                 .border_color(tc(t.border_subtle).opacity(detail_alpha))
@@ -859,27 +960,32 @@ impl ProjectGraphPanel {
                 .child(
                     div()
                         .w(f.card.size.width - px(2.))
-                        .px(px(9.))
-                        .py(px(8.))
+                        .px(s(9.))
+                        .py(s(8.))
                         .flex()
                         .flex_col()
-                        .text_xs()
+                        .text_size(s(12.))
+                        .line_height(s(16.))
                         .children(rows)
                         .children(button),
                 )
         });
 
-        let collapse = (f.t > 0.).then(|| {
+        let collapse = (text && f.t > 0.).then(|| {
             div()
                 .absolute()
-                .right(px(9.))
-                .top(px(f.d / 2. - 9.))
-                .size(px(18.))
+                .right(s(9.))
+                .top(px(d / 2.) - s(9.))
+                .size(s(18.))
                 .flex()
                 .items_center()
                 .justify_center()
                 .opacity(detail_alpha)
-                .child(pod_ui::icon_sized(pod_ui::Icon::Minus, 14., t.text_muted))
+                .child(pod_ui::icon_sized(
+                    pod_ui::Icon::Minus,
+                    14. * z,
+                    t.text_muted,
+                ))
         });
 
         let spoken = format!("{} · {}", c.spoken, copy::expanded_text(open));
@@ -913,9 +1019,109 @@ impl ProjectGraphPanel {
             .when(!n.present, |d| d.opacity(0.75))
             .children(details)
             .child(icon)
-            .child(caption)
+            .children(caption)
             .children(collapse)
             .child(head)
+            .into_any_element()
+    }
+
+    /// The map's zoom controls: zoom out, the current zoom (click: back to
+    /// 100 %), zoom in, fit everything. Each is a tab stop after the graph.
+    fn toolbar(&self, cx: &mut Context<Self>) -> AnyElement {
+        let t = tokens();
+        let m = mode();
+        let z = self.view.zoom;
+        let button = |id: &'static str,
+                      focus: &FocusHandle,
+                      label: String,
+                      icon: Option<pod_ui::Icon>,
+                      text: Option<String>,
+                      act: fn(&mut Self, &mut Context<Self>)| {
+            div()
+                .id(id)
+                .qa_id(move || id.to_string())
+                .role(Role::Button)
+                .aria_label(label.clone())
+                .track_focus(focus)
+                .tab_index(0)
+                .h(px(24.))
+                .min_w(px(24.))
+                .px(px(4.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(pod_ui::themes::metrics().radius.control))
+                .text_xs()
+                .text_color(tc(t.text_secondary))
+                .cursor_pointer()
+                .hover(|s| s.bg(tc(t.bg_hover)))
+                .focus_visible(|s| pod_ui::focus_style(s, m))
+                .children(icon.map(|i| pod_ui::icon_sized(i, 14., t.text_secondary)))
+                .children(text)
+                .tooltip(move |w, cx| {
+                    gpui_kit::component::tooltip::Tooltip::new(label.clone()).build(w, cx)
+                })
+                .on_click(cx.listener(move |p, _, _, cx| act(p, cx)))
+        };
+        let [out, reset, inn, fit] = &self.tool_focus;
+        let measure = self.toolbar_box.clone();
+        div()
+            .id("graph-zoom-tools")
+            .qa_id(|| "graph-zoom-tools".into())
+            .role(Role::Toolbar)
+            .aria_label(copy::ZOOM_TOOLS)
+            // Over the map: a click on a tool must not reach a node beneath.
+            .occlude()
+            .absolute()
+            .top(px(8.))
+            .right(px(8.))
+            .p(px(2.))
+            .flex()
+            .items_center()
+            .gap(px(2.))
+            .rounded(px(pod_ui::themes::metrics().radius.control))
+            .border_1()
+            .border_color(tc(t.border_subtle))
+            .bg(tc(t.bg_raised))
+            .child(
+                canvas(move |b, _, _| measure.set(b), |_, _, _, _| {})
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+            )
+            .child(button(
+                "graph-zoom-out",
+                out,
+                copy::ZOOM_OUT.into(),
+                Some(pod_ui::Icon::Minus),
+                None,
+                |p, cx| p.zoom_by(1. / view::ZOOM_STEP, cx),
+            ))
+            .child(button(
+                "graph-zoom-reset",
+                reset,
+                copy::zoom_reset_label(z),
+                None,
+                Some(view::percent(z)),
+                |p, cx| p.zoom_to(1., cx),
+            ))
+            .child(button(
+                "graph-zoom-in",
+                inn,
+                copy::ZOOM_IN.into(),
+                Some(pod_ui::Icon::Plus),
+                None,
+                |p, cx| p.zoom_by(view::ZOOM_STEP, cx),
+            ))
+            .child(button(
+                "graph-zoom-fit",
+                fit,
+                copy::ZOOM_FIT.into(),
+                Some(pod_ui::Icon::Maximize2),
+                Some(copy::ZOOM_FIT_SHORT.into()),
+                |p, cx| p.fit_all(cx),
+            ))
             .into_any_element()
     }
 }
@@ -1094,6 +1300,7 @@ impl Render for ProjectGraphPanel {
         }
 
         let body: AnyElement = if g.nodes.is_empty() {
+            self.hits.clear();
             let (title, text) = if g.known {
                 (copy::EMPTY_TITLE, copy::EMPTY_BODY)
             } else {
@@ -1139,8 +1346,27 @@ impl Render for ProjectGraphPanel {
                 let (a, b) = (map::extent(&frames), map::extent(&settled));
                 size(a.width.max(b.width), a.height.max(b.height))
             };
+            self.content = extent;
+            self.drawn = Some((g.clone(), heights));
+            // A resize or a growing map must not leave the view off the map
+            // (but never fight a drag in progress).
+            let vs = self.view_size();
+            if self.drag.is_none() {
+                self.view = self.view.clamped(extent, vs);
+            }
+            if std::mem::take(&mut self.reveal_pending)
+                && let Some(i) = selected
+            {
+                let id = g.nodes[i].id.clone();
+                self.reveal_node(&id);
+            }
+            // Everything below is drawn through the same view transform.
+            let v = self.view;
+            let text = v.shows_text();
+            let shown: Vec<NodeFrame> = frames.iter().map(|f| f.scaled(v)).collect();
+            self.hits = shown.iter().map(|f| f.surface.union(&f.head())).collect();
             let open_at = expanded.and_then(|id| g.index_of(id));
-            let curves = links(&g, &frames, open_at.or(selected), &t);
+            let curves = links(&g, &shown, open_at.or(selected), &t);
             // The open card is drawn last (on top while neighbours move).
             let mut order: Vec<usize> = (0..cards.len()).collect();
             order.sort_by_key(|&i| (Some(i) == open_at, frames[i].t > 0.));
@@ -1151,7 +1377,9 @@ impl Render for ProjectGraphPanel {
                     let c = cards[i].take()?;
                     Some(self.node(
                         c,
-                        frames[i],
+                        shown[i],
+                        v.zoom,
+                        text,
                         selected == Some(i),
                         open_at == Some(i),
                         &me,
@@ -1159,67 +1387,131 @@ impl Render for ProjectGraphPanel {
                     ))
                 })
                 .collect();
-            self.drawn = Some((g.clone(), heights));
-            if std::mem::take(&mut self.reveal_pending)
-                && let Some(i) = selected
-            {
-                let id = g.nodes[i].id.clone();
-                self.reveal_node(&id);
-            }
             let keys = g.clone();
+            let measure = self.map_view.clone();
+            let dragging = self.drag.is_some();
+            let drag_me = me.clone();
             div()
-                .id("project-graph-scroll")
+                .id("project-graph")
+                .qa_id(|| "project-graph".into())
+                .track_focus(&self.graph_focus)
+                .tab_index(0)
+                .role(Role::Tree)
+                .aria_label(copy::graph_label(&self.repo, g.nodes.len(), g.edges.len()))
+                .focus_visible(|s| pod_ui::focus_style(s, m))
+                .relative()
                 .flex_1()
                 .min_h_0()
-                .overflow_scroll()
-                .track_scroll(&self.scroll)
-                .child(
-                    div()
-                        .id("project-graph")
-                        .qa_id(|| "project-graph".into())
-                        .track_focus(&self.graph_focus)
-                        .tab_index(0)
-                        .role(Role::Tree)
-                        .aria_label(copy::graph_label(&self.repo, g.nodes.len(), g.edges.len()))
-                        .focus_visible(|s| pod_ui::focus_style(s, m))
-                        .on_key_down(cx.listener(move |p, e: &KeyDownEvent, window, cx| {
-                            let key = e.keystroke.key.as_str();
-                            // Escape folds the open card from the graph or from
-                            // the card's own button; otherwise it is not ours.
-                            if key == "escape" {
-                                if p.expanded.is_some() {
-                                    p.collapse(window, cx);
-                                    cx.stop_propagation();
-                                }
-                                return;
-                            }
-                            // Keys on the card's button are the button's.
-                            if !p.graph_focus.is_focused(window) {
-                                return;
-                            }
-                            let at = p.selected.as_deref().and_then(|id| keys.index_of(id));
-                            if matches!(key, "enter" | "space") {
-                                if let Some(i) = at {
-                                    p.toggle(&keys.nodes[i].id.clone(), cx);
-                                    cx.stop_propagation();
-                                }
-                                return;
-                            }
-                            if let Some(next) = model::graph_key(&keys, at, key) {
-                                let id = keys.nodes[next].id.clone();
-                                p.selected = Some(id.clone());
-                                p.reveal_node(&id);
-                                cx.notify();
-                                cx.stop_propagation();
-                            }
-                        }))
-                        .relative()
-                        .flex_shrink_0()
-                        .w(extent.width)
-                        .h(extent.height)
-                        .child(links_canvas(curves))
-                        .children(nodes),
+                .overflow_hidden()
+                .when(dragging, |d| d.cursor_grabbing())
+                .on_key_down(cx.listener(move |p, e: &KeyDownEvent, window, cx| {
+                    let key = e.keystroke.key.as_str();
+                    // Escape folds the open card from the graph or from
+                    // the card's own button; otherwise it is not ours.
+                    if key == "escape" {
+                        if p.expanded.is_some() {
+                            p.collapse(window, cx);
+                            cx.stop_propagation();
+                        }
+                        return;
+                    }
+                    // Keys on the card's button and the zoom tools are theirs.
+                    if !p.graph_focus.is_focused(window) {
+                        return;
+                    }
+                    let plain = !e.keystroke.modifiers.control
+                        && !e.keystroke.modifiers.alt
+                        && !e.keystroke.modifiers.platform;
+                    match key {
+                        "+" | "=" if plain => {
+                            p.zoom_by(view::ZOOM_STEP, cx);
+                            cx.stop_propagation();
+                            return;
+                        }
+                        "-" if plain => {
+                            p.zoom_by(1. / view::ZOOM_STEP, cx);
+                            cx.stop_propagation();
+                            return;
+                        }
+                        "0" if plain => {
+                            p.zoom_to(1., cx);
+                            cx.stop_propagation();
+                            return;
+                        }
+                        _ => {}
+                    }
+                    let at = p.selected.as_deref().and_then(|id| keys.index_of(id));
+                    if matches!(key, "enter" | "space") {
+                        if let Some(i) = at {
+                            p.toggle(&keys.nodes[i].id.clone(), cx);
+                            cx.stop_propagation();
+                        }
+                        return;
+                    }
+                    if let Some(next) = model::graph_key(&keys, at, key) {
+                        let id = keys.nodes[next].id.clone();
+                        p.selected = Some(id.clone());
+                        p.reveal_node(&id);
+                        cx.notify();
+                        cx.stop_propagation();
+                    }
+                }))
+                // Wheel: scroll the map; Ctrl+wheel: zoom at the pointer.
+                .on_scroll(cx.listener(|p, e: &ScrollEvent, _, cx| {
+                    let origin = p.map_view.get().origin;
+                    let mut d = e.delta.pixel_delta(px(20.));
+                    if e.modifiers.control {
+                        p.view = p.view.wheel_zoom(f32::from(d.y), e.position - origin);
+                    } else {
+                        if e.modifiers.shift && d.x == px(0.) {
+                            d = point(d.y, d.x);
+                        }
+                        p.view.pan += d;
+                    }
+                    p.view = p.view.clamped(p.content, p.view_size());
+                    cx.notify();
+                    cx.stop_propagation();
+                }))
+                // Drag on empty map space moves the map (nodes and curves together).
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(|p, e: &MouseDownEvent, window, cx| {
+                        p.start_drag(e.position, window, cx);
+                    }),
                 )
+                .child(
+                    canvas(
+                        move |b, _, _| measure.set(b),
+                        move |_, _, window, _| {
+                            if !dragging {
+                                return;
+                            }
+                            // Window-wide while dragging: the gesture follows
+                            // the pointer off the map and always ends.
+                            let me = drag_me.clone();
+                            window.on_mouse_event(move |e: &MouseMoveEvent, phase, _, cx| {
+                                if phase == DispatchPhase::Bubble {
+                                    let _ = me.update(cx, |p, cx| {
+                                        p.drag_to(e.position, e.pressed_button, cx)
+                                    });
+                                }
+                            });
+                            let me = drag_me.clone();
+                            window.on_mouse_event(move |_: &MouseUpEvent, phase, _, cx| {
+                                if phase == DispatchPhase::Bubble {
+                                    let _ = me.update(cx, |p, cx| p.end_drag(cx));
+                                }
+                            });
+                        },
+                    )
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+                )
+                .child(links_canvas(curves))
+                .children(nodes)
+                .child(self.toolbar(cx))
                 .into_any_element()
         };
 

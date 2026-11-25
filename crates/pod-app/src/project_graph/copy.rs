@@ -5,7 +5,7 @@ use super::model::{EdgeKind, ParentNote};
 /// The sidebar action and the panel's tab name.
 pub const ACTION: &str = "에이전트 그래프";
 pub const GRAPH_NAME: &str = "프로젝트 에이전트 그래프";
-pub const HINT: &str = "이 저장소 작업의 에이전트 터미널과, podd가 기록한 시작 관계(작업 시작 · pod run)만 연결합니다. 노드를 누르거나 Enter/Space로 펼쳐 상세를 보고, 카드 상단이나 Escape로 접습니다.";
+pub const HINT: &str = "이 저장소 작업의 에이전트 터미널과, podd가 기록한 시작 관계(작업 시작 · pod run)만 연결합니다. 노드를 누르거나 Enter/Space로 펼쳐 상세를 보고, 카드 상단이나 Escape로 접습니다. 빈 곳을 끌어 이동하고 Ctrl+휠·+/-로 확대·축소합니다.";
 pub const LEGEND_TASK: &str = "작업 시작";
 pub const LEGEND_RUN: &str = "pod run";
 pub const EMPTY_TITLE: &str = "이 프로젝트에 에이전트가 없습니다";
@@ -40,6 +40,11 @@ pub const DIAG_NO_STATUS: &str = "podd가 이 에이전트의 상태를 보내�
 pub const DIAG_DUPLICATE: &str = "중복된 터미널 ID — 첫 기록만 표시";
 pub const DIAG_STALE: &str = "podd 연결 끊김 — 마지막으로 받은 상태";
 pub const OPEN_TERMINAL: &str = "터미널 열기";
+pub const ZOOM_TOOLS: &str = "그래프 확대·축소";
+pub const ZOOM_IN: &str = "확대 (+)";
+pub const ZOOM_OUT: &str = "축소 (-)";
+pub const ZOOM_FIT: &str = "전체 맞춤: 모든 에이전트와 연결을 보이는 영역에 맞춤";
+pub const ZOOM_FIT_SHORT: &str = "맞춤";
 
 pub fn tab_name(repo: &str) -> String {
     format!("{ACTION} · {repo}")
@@ -121,6 +126,10 @@ pub fn open_terminal_label(name: &str, present: bool) -> String {
     } else {
         format!("{name} {OPEN_TERMINAL} — podd 목록에 없어 열 수 없음")
     }
+}
+
+pub fn zoom_reset_label(zoom: f32) -> String {
+    format!("현재 배율 {:.0}% — 눌러서 100%로 (0)", zoom * 100.)
 }
 
 pub fn expanded_text(open: bool) -> &'static str {
