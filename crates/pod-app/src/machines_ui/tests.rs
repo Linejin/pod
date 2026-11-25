@@ -33,10 +33,145 @@ fn temp_dir(tag: &str) -> PathBuf {
 
 fn form(name: &str, host: &str) -> ProfileForm {
     ProfileForm {
+        transport: pod_remote::ConnectionMethod::Ssh,
         name: name.into(),
         host: host.into(),
         ..Default::default()
     }
+}
+
+const TAILSCALE_FIXTURE: &str =
+    include_str!("../../../pod-remote/tests/fixtures/tailscale-running.json");
+
+#[test]
+fn tailscale_form_uses_shared_binding_and_rescopes_known_hosts_and_pins() {
+    use pod_remote::{ConnectionMethod, tailscale::Status};
+    assert_eq!(
+        ProfileForm::default().transport,
+        ConnectionMethod::Tailscale
+    );
+    let s = Status::from_json(TAILSCALE_FIXTURE.as_bytes()).unwrap();
+    let mut selected = form("mesh", "build-box");
+    selected.transport = ConnectionMethod::Tailscale;
+    selected.tailscale = Some(s.select(&selected.host).unwrap());
+    let m = selected.to_machine().unwrap();
+    let mut cli = m.clone();
+    cli.tailscale = None;
+    s.bind(&mut cli).unwrap();
+    assert_eq!(m, cli, "GUI and CLI persist the same binding");
+    assert_eq!(ProfileForm::from_machine(&m).to_machine().unwrap(), m);
+    assert_eq!(host_keys::search_name(&m), "100.64.0.2");
+    let mut port = m.clone();
+    port.port = Some(2222);
+    assert_eq!(host_keys::search_name(&port), "[100.64.0.2]:2222");
+    let identity = Identity {
+        target: m.trust_target(),
+        known_hosts: None,
+        fingerprints: Ok(vec!["ED25519 SHA256:A".into()]),
+        machine_id: "m-one".into(),
+    };
+    let pin = identity.pin("mesh", 1);
+    let mut vm = MachineVm::new(m.clone());
+    vm.identity = Some(identity.clone());
+    let (_, _, rows) = super::view::trust_rows(&vm);
+    assert!(rows.iter().any(|(_, value)| value == "100.64.0.2"));
+    assert!(rows.iter().any(|(_, value)| value == "peer-one"));
+    for mut changed in [m.clone(), m.clone(), m.clone()].into_iter().enumerate() {
+        match changed.0 {
+            0 => {
+                changed.1.transport = ConnectionMethod::Ssh;
+                changed.1.tailscale = None;
+            }
+            1 => changed.1.tailscale.as_mut().unwrap().peer_id = "new-peer".into(),
+            _ => changed.1.tailscale.as_mut().unwrap().address = "100.64.0.3".into(),
+        }
+        let mut current = identity.clone();
+        current.target = changed.1.trust_target();
+        assert!(matches!(
+            evaluate(Some(&pin), &current),
+            Trust::Needs(Confirm::Profile { .. })
+        ));
+    }
+}
+
+#[test]
+fn tailscale_changed_peer_blocks_reconnect_attach_and_queued_input() {
+    struct VerifiedDial {
+        status: Arc<std::sync::Mutex<String>>,
+        proxy: ProxyDial,
+    }
+    impl Dial for VerifiedDial {
+        fn dial(&self, m: &Machine) -> Result<pod_remote::Link, Box<model::Failure>> {
+            pod_remote::tailscale::Status::from_json(self.status.lock().unwrap().as_bytes())
+                .and_then(|s| s.verify(m))
+                .map_err(|e| Box::new(model::Failure::other(e.to_string(), e.kind.retryable())))?;
+            self.proxy.dial(m)
+        }
+    }
+    let remote = FakeRemote::new("m-one", &[("t1", "shell")]);
+    let proxy = remote.proxy();
+    let keys = Arc::new(FixedKeys::new(&["ED25519 SHA256:A"]));
+    let status = Arc::new(std::sync::Mutex::new(TAILSCALE_FIXTURE.to_string()));
+    let mut m = machine("mesh");
+    m.host = "build-box".into();
+    pod_remote::tailscale::Status::from_json(TAILSCALE_FIXTURE.as_bytes())
+        .unwrap()
+        .bind(&mut m)
+        .unwrap();
+    let dial = Arc::new(VerifiedDial {
+        status: status.clone(),
+        proxy: ProxyDial { addr: proxy.addr() },
+    });
+    let (tx, events) = mpsc::unbounded();
+    let handle = MachineHandle::spawn(
+        m,
+        dial,
+        keys.clone(),
+        fast_policy(),
+        Duration::from_millis(100),
+        tx,
+    );
+    let mut r = Rig {
+        remote,
+        proxy,
+        keys,
+        handle,
+        events,
+    };
+    r.connect_confirmed();
+    r.handle.port("t1").send(b"a".to_vec());
+    eventually("first input", || r.remote.typed_text("t1") == "a");
+    *status.lock().unwrap() = TAILSCALE_FIXTURE.replace("\"Online\": true", "\"Online\": false");
+    r.proxy.cut();
+    r.wait("offline", |e| matches!(e, MachineEvent::Lost { .. }));
+    r.handle.port("t1").send(b"offline input".to_vec());
+    r.proxy.restore();
+    r.wait("offline retry", |e| {
+        matches!(e, MachineEvent::Attempt { .. })
+    });
+    *status.lock().unwrap() = TAILSCALE_FIXTURE.to_string();
+    r.wait("same peer recovered", |e| {
+        matches!(e, MachineEvent::Reconnected { .. })
+    });
+    assert_eq!(
+        r.remote.typed_text("t1"),
+        "a",
+        "offline input is never replayed"
+    );
+    *status.lock().unwrap() = TAILSCALE_FIXTURE.replace("peer-one", "replacement-peer");
+    r.proxy.cut();
+    r.wait("lost", |e| matches!(e, MachineEvent::Lost { .. }));
+    r.handle.port("t1").send(b"must not replay".to_vec());
+    r.proxy.restore();
+    let MachineEvent::Failed(f) =
+        r.wait("target refused", |e| matches!(e, MachineEvent::Failed(_)))
+    else {
+        unreachable!()
+    };
+    assert!(f.summary.contains("tailscale_target_changed"));
+    assert!(r.handle.attach_connector().connect().is_err());
+    std::thread::sleep(Duration::from_millis(200));
+    assert_eq!(r.remote.typed_text("t1"), "a");
 }
 
 // ───────────────────────────── profiles ─────────────────────────────
@@ -44,6 +179,8 @@ fn form(name: &str, host: &str) -> ProfileForm {
 #[test]
 fn the_form_refuses_what_pod_remote_refuses() {
     let ok = ProfileForm {
+        transport: pod_remote::ConnectionMethod::Ssh,
+        tailscale: None,
         name: " box-1 ".into(),
         host: "build.example.com".into(),
         user: "alice".into(),

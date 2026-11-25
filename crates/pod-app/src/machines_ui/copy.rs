@@ -4,8 +4,8 @@
 
 pub const CATEGORY: &str = "원격 머신";
 /// Palette detail of the `machines` command.
-pub const COMMAND_DETAIL: &str = "SSH 머신 프로필 추가·편집, 연결 확인";
-pub const SECTION_TITLE: &str = "원격 머신 (SSH)";
+pub const COMMAND_DETAIL: &str = "Tailscale/SSH 머신 프로필 추가·편집, 연결 확인";
+pub const SECTION_TITLE: &str = "원격 머신 (Tailscale / SSH)";
 /// TM-13: the one statement every profile screen carries.
 pub const FULL_RIGHTS_TITLE: &str = "머신 프로필은 원격 계정의 전체 사용자 권한을 줍니다";
 pub const FULL_RIGHTS_DETAIL: &str = "Pod는 이 계정으로 원격 Pod를 실행합니다. 그 계정이 할 수 있는 모든 명령 실행·파일 읽기와 쓰기를 이 앱에서 할 수 있게 됩니다. 믿는 머신과 계정만 추가하세요. 호스트 키는 Pod가 받아들이거나 바꾸지 않습니다(known_hosts는 직접 관리).";
@@ -21,13 +21,13 @@ pub const ADD_TITLE: &str = "머신 추가";
 pub const EDIT_TITLE: &str = "머신 편집";
 pub const REMOVE_TITLE: &str = "머신 삭제";
 pub const FIELD_NAME: &str = "이름";
-pub const FIELD_HOST: &str = "호스트";
+pub const FIELD_HOST: &str = "MagicDNS 이름 / Tailscale IP (SSH: 호스트)";
 pub const FIELD_USER: &str = "사용자 (선택)";
 pub const FIELD_PORT: &str = "포트 (선택, 기본 22)";
 pub const FIELD_KEY: &str = "키 파일 (선택, 절대 경로)";
 pub const FIELD_KNOWN_HOSTS: &str = "known_hosts 파일 (선택, 절대 경로)";
 pub const PH_NAME: &str = "예: build-box";
-pub const PH_HOST: &str = "예: build.example.com";
+pub const PH_HOST: &str = "예: build-box 또는 100.64.0.5";
 pub const PH_USER: &str = "예: alice";
 pub const PH_PORT: &str = "22";
 pub const PH_KEY: &str = "예: C:\\Users\\me\\.ssh\\id_ed25519";
@@ -64,7 +64,7 @@ pub const TRUST_PROFILE_TITLE: &str = "프로필의 접속 대상이 바뀌었�
 pub const TRUST_FIRST_BODY: &str = "아래 호스트 키 지문이 서버 관리자에게 별도 경로(직접 확인, 사내 문서 등)로 받은 값과 같은지 확인하세요. 확인하기 전에는 이 머신에 입력·크기 변경 등 어떤 변경도 보내지 않습니다.";
 pub const TRUST_HOST_KEY_BODY: &str = "known_hosts의 호스트 키가 지난번 확인한 키와 다릅니다. 서버가 다시 설치됐거나 중간자 공격일 수 있습니다. 새 지문을 관리자에게 확인한 경우에만 계속하세요.";
 pub const TRUST_MACHINE_BODY: &str = "같은 프로필로 접속했지만 원격 Pod의 머신 ID가 지난번과 다릅니다. 이전 머신의 작업·터미널에는 자동으로 연결하지 않습니다.";
-pub const TRUST_PROFILE_BODY: &str = "프로필의 호스트·사용자·포트·known_hosts가 지난번 확인한 것과 다릅니다. 같은 이름이라도 다른 머신일 수 있습니다.";
+pub const TRUST_PROFILE_BODY: &str = "프로필의 전송 방식·Tailscale 기기/주소·호스트·사용자·포트·known_hosts가 지난번 확인한 것과 다릅니다. 같은 이름이라도 다른 머신일 수 있습니다.";
 pub const TRUST_TARGET: &str = "접속 대상";
 pub const TRUST_FINGERPRINTS: &str = "호스트 키 지문 (known_hosts)";
 pub const TRUST_OLD_FINGERPRINTS: &str = "지난번 확인한 지문";

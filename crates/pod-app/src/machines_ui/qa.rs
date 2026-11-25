@@ -149,6 +149,8 @@ fn settings_profiles_validate_edit_and_remove() {
     );
     click(&mut h, "machine-add");
     assert!(h.dialog_open(), "the add dialog opened");
+    click(&mut h, "machine-transport-ssh");
+    click(&mut h, "machine-input-Name");
     // Name (focused), then host with an option in it.
     h.type_text("box1");
     h.keys("tab");
@@ -220,6 +222,45 @@ fn add_profile(store: &std::path::Path, name: &str) {
     MachineStore::at(store.to_path_buf())
         .add(super::fake_remote::machine(name))
         .unwrap();
+}
+
+#[test]
+fn settings_new_tailscale_profile_selects_fixture_peer_and_preserves_transport_on_edit() {
+    let store = store_dir("tailscale-settings");
+    let mut b = backend(store.clone(), None, Arc::new(FixedKeys::new(&[])));
+    b.discovery = Arc::new(|| {
+        pod_remote::tailscale::Status::from_json(include_bytes!(
+            "../../../pod-remote/tests/fixtures/tailscale-running.json"
+        ))
+        .map_err(|e| e.to_string())
+    });
+    let mut h = harness("machines-tailscale", b);
+    command(&mut h, "machines");
+    click(&mut h, "machine-add");
+    assert!(
+        h.bounds("machine-tailscale-refresh").is_some(),
+        "new default is Tailscale"
+    );
+    click(&mut h, "machine-input-Name");
+    h.type_text("mesh");
+    click(&mut h, "machine-input-Host");
+    h.type_text("build-box");
+    h.keys("enter");
+    assert!(h.dialog_open());
+    assert!(!store.exists(), "no unverified target saved");
+    click(&mut h, "machine-tailscale-refresh");
+    until(&mut h, "peer choice", |h| {
+        h.bounds("machine-peer-0").is_some()
+    });
+    click(&mut h, "machine-peer-0");
+    click(&mut h, "machine-form-save");
+    assert!(!h.dialog_open());
+    let saved = MachineStore::at(store.clone()).get("mesh").unwrap();
+    assert_eq!(saved.transport, pod_remote::ConnectionMethod::Tailscale);
+    assert_eq!(saved.connection_host(), "100.64.0.2");
+    assert_eq!(saved.tailscale.as_ref().unwrap().peer_id, "peer-one");
+    click(&mut h, "machine-edit-0");
+    assert!(h.bounds("machine-tailscale-refresh").is_some());
 }
 
 fn pin(store: &std::path::Path, name: &str, key: &str, machine_id: &str) {

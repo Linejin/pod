@@ -76,18 +76,18 @@ pub trait Connector: Send + Sync {
     fn connect(&self) -> Result<Link, ConnectError>;
 }
 
-/// The system-ssh connector for a machine profile.
+/// The system-ssh connector for a machine profile. Tailscale bindings are
+/// revalidated by `ssh::connect` on every reconnect/attach, before SSH starts.
 pub struct SshConnector {
     pub machine: Machine,
 }
 
 impl Connector for SshConnector {
     fn connect(&self) -> Result<Link, ConnectError> {
-        use crate::ssh::ErrorKind as K;
         match crate::ssh::connect(&self.machine) {
             Ok(c) => Ok(c.into_link()),
             Err(e) => Err(ConnectError {
-                permanent: !matches!(e.kind, K::Timeout | K::Unreachable | K::Failed),
+                permanent: !e.kind.retryable(),
                 message: e.to_string(),
             }),
         }

@@ -12,6 +12,8 @@ use super::copy;
 /// The six text fields, as typed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ProfileForm {
+    pub transport: pod_remote::ConnectionMethod,
+    pub tailscale: Option<pod_remote::tailscale::Binding>,
     pub name: String,
     pub host: String,
     pub user: String,
@@ -52,6 +54,8 @@ impl ProfileForm {
                 .unwrap_or_default()
         };
         Self {
+            transport: m.transport,
+            tailscale: m.tailscale.clone(),
             name: m.name.clone(),
             host: m.host.clone(),
             user: m.user.clone().unwrap_or_default(),
@@ -89,6 +93,8 @@ impl ProfileForm {
             Ok(Some(p))
         };
         let m = Machine {
+            transport: self.transport,
+            tailscale: self.tailscale.clone(),
             name: name.to_string(),
             host: host.to_string(),
             user: user.map(str::to_string),
@@ -117,13 +123,5 @@ pub fn save(store: &MachineStore, original: Option<&str>, m: Machine) -> Result<
     let Some(old_name) = original else {
         return store.add(m).map_err(|e| err(Field::Name, e));
     };
-    let old = all.into_iter().find(|x| x.name == old_name);
-    store.remove(old_name).map_err(|e| err(Field::Name, e))?;
-    store.add(m).map_err(|e| {
-        // Put the previous profile back rather than lose it.
-        if let Some(o) = old {
-            let _ = store.add(o);
-        }
-        err(Field::Name, e)
-    })
+    store.replace(old_name, m).map_err(|e| err(Field::Name, e))
 }

@@ -24,6 +24,7 @@
 mod board;
 mod controller;
 mod copy;
+mod discovery;
 pub(crate) mod fixture;
 mod form;
 mod host_keys;

@@ -327,6 +327,8 @@ impl Dial for ProxyDial {
 /// A profile that exists only in the test.
 pub fn machine(name: &str) -> Machine {
     Machine {
+        transport: pod_remote::ConnectionMethod::Ssh,
+        tailscale: None,
         name: name.into(),
         host: "fake.example.com".into(),
         user: Some("tester".into()),

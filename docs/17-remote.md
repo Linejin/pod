@@ -4,6 +4,46 @@
 
 **구현 상태 (2026-11-10):** R1·R2 완료(프로토콜 v12, 상세는 [03 §7.4](03-podd-p0.md)). R3는 SSH 전송·머신 프로필·CLI까지 완료(앱 UI는 후속, [03 §7.6](03-podd-p0.md)); **실제 SSH 서버 연결은 미검증**(이 PC에 OpenSSH Server 없음). R4는 전송(2026-11-12, 프로토콜 v20, 아래 §6 R4 행)과 앱 UI(rm-r4ui: 머신 프로필 설정·머신 보드·신뢰 확인·원격 터미널, [09 §15](09-pod-app.md))까지 완료. R5는 데몬·클라이언트·편집기/diff seam 완료(2026-11-12, 프로토콜 v22, 아래 §6 R5 행; 앱 연결은 후속). R6 이후는 아직 설계뿐이다. 모바일은 M1 완료(프로토콜 v13, listener 없음, 상세는 [03 §7.5](03-podd-p0.md)). OpenSSH Server·WSL·서비스·방화벽은 건드리지 않았다.
 
+## Tailscale 기본 연결 (2026-11-25)
+
+이 절은 데스크톱/CLI 원격 머신의 현재 기본값이다. 아래 날짜가 붙은 SSH·WSL·모바일 설계/시험 기록은 과거 기록으로 보존한다. 로컬 pipe, WSL, 모바일 승인은 이번 변경 대상이 아니다.
+
+### 준비와 사용
+
+두 장치에 사용자가 직접 설치·로그인한 Tailscale, 원격 Windows의 시스템 OpenSSH 서버, 키/ssh-agent 인증, 원격 사용자의 PATH에 있는 호환 Pod가 필요하다. **Tailscale 자체 SSH 서버는 필요하지 않다.** Tailscale은 사설 네트워크 경로이고, 앱 연결은 엄격한 호스트 키 검사와 사용자 인증을 하는 시스템 OpenSSH의 고정 `pod remote-stdio`다. Windows 호스트를 이 구성으로 연결할 수 있도록 구현했지만 실제 두 장치 로그인은 아직 검증하지 않았다.
+
+1. Windows 앱 **설정 → 원격 머신 → 머신 추가**에서 기본 **Tailscale**을 유지한다.
+2. **Tailscale 기기 확인 / 새로고침**을 누른 뒤 온라인 기기를 선택하거나, 호스트 칸에 고유한 짧은 MagicDNS 이름·전체 MagicDNS 이름·Tailscale IP를 입력한다. 목록은 계정/이메일을 표시하지 않는다. 선택 버튼은 기기의 메시 IP를 입력한다.
+3. 사용자·포트·키 경로·known_hosts를 입력하고 대상을 확인해 저장한다. 새로고침은 읽기 전용이며 연결을 만들지 않는다. 저장 후 연결할 때 상태를 다시 검증한다.
+4. 서버 관리자에게 별도 경로로 받은 fingerprint와 **선택한 메시 IP**의 known_hosts 항목을 확인한다. 비표준 포트는 `[IP]:port` 항목이다. Pod는 키를 받아들이거나 known_hosts를 수정하지 않는다. 첫 연결의 앱 machine_id/핀 승인을 완료해야 원격 입력·편집 등 기존 변경 작업이 허용된다.
+
+```powershell
+pod machine peers
+pod machine add build --host build-box.example.ts.net --user alice
+pod machine test build --json
+pod --machine build ls --json
+# 기존 SSH 프로필을 사용자가 명시적으로 전환 / 바뀐 대상 다시 선택
+pod machine set-target build --host 100.64.0.2 --transport tailscale
+# 호환 SSH를 명시적으로 선택할 때만 일반 SSH 호스트 사용
+pod machine add legacy --transport ssh --host build.example.com --user alice
+pod machine set-target legacy --transport ssh --host other.example.com
+```
+
+`set-target`은 기존 사용자·포트·키·known_hosts를 보존한다. 다른 필드 수정은 앱 설정에서 한다. 기존 `pod --machine` 명령 지원/거부 범위, CLI의 기존 SSH 인증 경계, 앱의 추가 machine_id 승인 경계는 유지된다. CLI에 앱의 승인 대화상자가 생기는 것은 아니다.
+
+### 주소와 신뢰
+
+- `machines.json` version 1에서 `transport`가 없는 기존 항목은 **ssh**로 읽는다. 새 앱/CLI 항목만 **tailscale**이 기본이다. 명시적 전환은 앱의 전송 방식 선택 또는 `machine set-target`으로 한다. 새 필드를 모르는 이전 Pod는 파일을 거부하므로 다운그레이드 전에 프로필을 백업한다.
+- Tailscale 항목은 `transport: "tailscale"`과 `tailscale: {local_id, peer_id, address}`를 저장한다. 원래 `host`는 선택 표현이며 실제 OpenSSH `HostName`과 known_hosts 조회는 바인딩의 동일 IP를 쓴다. 전체 상태/계정 정보는 저장하지 않는다.
+- 현재 `Self`의 기기 ID·메시 주소와 `BackendState=Running`을 확인하고, 현재 `Peer`에서 이름/IP가 **정확히 한 기기**에 대응해야 한다. 짧은 이름 충돌은 전체 MagicDNS 이름 또는 고유한 메시 IP로 해소한다. 일반 HostName, 공개 endpoint/Addrs, DNS 조회, subnet 경로로 대체하지 않는다. 주소는 `100.64.0.0/10` 또는 `fd7a:115c:a1e0::/48`의 피어 TailscaleIPs만 허용한다.
+- 모든 최초 연결·재접속·attach에서 피어와 바인딩을 다시 비교한다. 피어 ID, 선택 IP, 로컬 기기 ID가 달라지면 `tailscale_target_changed`로 중단한다. 이름 재사용·주소 변경은 설정에서 다시 선택·저장해야 하며 앱의 신뢰 대상 문자열에도 전송 방식·기기 ID·IP가 포함되어 재확인을 요구한다. 네트워크 참여가 SSH 호스트 인증이나 Pod machine_id 승인을 대체하지 않는다.
+- `POD_TAILSCALE`은 선택적인 `.exe` 절대 경로 override다. 없으면 `%ProgramFiles%\Tailscale\tailscale.exe`, 절대 PATH 디렉터리의 `tailscale.exe` 순으로 찾는다. shell 없이 고정 argv `status --json`, 숨김 프로세스, 5초 deadline, stdout 최대 4 MiB, stderr 폐기다. 실패 시 출력 원문/로그인 URL을 진단에 포함하지 않는다. 이 override는 `POD_SSH`와 마찬가지로 사용자 제어 실행 파일 신뢰 경계다.
+- `tailscale_missing`, `tailscale_stopped`, `tailscale_login`, `tailscale_status`, `tailscale_timeout`, `tailscale_peer_missing`, `tailscale_ambiguous`, `tailscale_peer_offline`, `tailscale_target_changed`를 구분한다. 미설치/중지/미로그인/오프라인/형식 변경은 사용자가 로컬 Tailscale 상태와 버전을 확인한다. SSH에 도달한 뒤에는 기존 `host_key_unknown`, `host_key_changed`, `auth_failed`, timeout 진단을 유지한다. 실패 시 SSH 호환 방식으로 자동 우회하지 않는다.
+
+공개 Pod TCP listener, Funnel, Tailscale 설치·로그인·ACL·방화벽·SSH 설정 자동 변경은 없다. 원격 작업·터미널·편집 프로토콜, command trust, worker 권한, 재접속 백오프·입력 미재전송 경계도 유지한다. 기존 세션 복구 중 Tailscale 상태 조회 timeout/피어 오프라인은 취소 가능한 백오프로 재시도하지만, 대상 신원·주소/호스트 키/인증 실패는 자동 재시도하지 않는다.
+
+공식 근거: [SSH over Tailscale](https://tailscale.com/docs/reference/ssh-over-tailscale), [CLI status JSON](https://tailscale.com/docs/reference/tailscale-cli#status), [Tailscale SSH 서버의 플랫폼 범위](https://tailscale.com/docs/features/tailscale-ssh), [MagicDNS 이름](https://tailscale.com/docs/features/magicdns). status JSON은 변경 가능한 형식이므로 필수 신원/주소를 읽지 못하면 연결을 거부한다. 기능별 시험과 미실행 범위는 [Tailscale 검증 기록](remote-tailscale-validation.md)에 둔다.
+
 ## 0. 사용자 결정이 필요한 질문
 
 **사용자 결정 (2026-11-09):** 모바일은 인증서/키 핀을 검사하는 얇은 앱 래퍼, 첫 OS는 Android, 승인 범위는 **외부 인터넷에서도 승인**(§4). 나머지는 권고안 채택: 원격 설치는 사용자 수동, 출력은 작업별 허용·기본 비공개, Windows SSH 먼저. 추가 결정: 중계는 **사용자 직접 운영**(VPN은 대체안), 알림은 **앱을 열어 확인(foreground long-poll) 먼저**. 모바일 범위 확장(2026-11-10): 승인·상태·허용된 출력 보기에 더해 **에이전트에게 짧은 텍스트 메시지 보내기**(리뷰 의견 전달 포함) — 작업별 명시적 허용, 길이 제한, 키 입력·제어 문자·임의 명령 불가, 감사 기록.

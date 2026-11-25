@@ -16,6 +16,139 @@ use podd::protocol::*;
 
 const POD: &str = env!("CARGO_BIN_EXE_pod");
 const FAKE_SSH: &str = env!("CARGO_BIN_EXE_pod-fake-ssh");
+const TAILSCALE_STATUS: &str =
+    include_str!("../../pod-remote/tests/fixtures/tailscale-running.json");
+
+#[test]
+fn tailscale_default_cli_selection_routes_only_the_verified_ip() {
+    let env = Env::new("tailscale");
+    let fixture = env.root.join("status.json");
+    std::fs::write(&fixture, TAILSCALE_STATUS).unwrap();
+    let extra = [
+        ("POD_FAKE_TAILSCALE_STATUS", fixture.to_str().unwrap()),
+        ("POD_FAKE_SSH_SCENARIO", "ok"),
+    ];
+    let peers = env.pod_env(&["machine", "peers", "--json"], &extra);
+    assert!(peers.status.success(), "{}", text(&peers.stderr));
+    assert!(!text(&peers.stdout).contains("private-account"));
+    let add = env.pod_env(
+        &["machine", "add", "mesh", "--host", "build-box", "--json"],
+        &extra,
+    );
+    assert!(add.status.success(), "{}", text(&add.stderr));
+    let m: serde_json::Value = serde_json::from_slice(&add.stdout).unwrap();
+    assert_eq!(m["transport"], "tailscale");
+    assert_eq!(m["tailscale"]["address"], "100.64.0.2");
+    let (code, v, err) = env.test_machine("mesh", &extra);
+    assert_eq!(code, 0, "{v} {err}");
+    let list = env.pod_env(&["--machine", "mesh", "ls", "--json"], &extra);
+    assert!(list.status.success(), "{}", text(&list.stderr));
+    for run in env.log() {
+        let cfg = run["config"].as_str().unwrap();
+        assert!(cfg.contains("HostName 100.64.0.2\n"), "{cfg}");
+        assert!(!cfg.contains("build-box"));
+    }
+    for (scenario, kind) in [
+        ("unknownkey", "host_key_unknown"),
+        ("changedkey", "host_key_changed"),
+        ("auth", "auth_failed"),
+    ] {
+        let (code, v, _) = env.test_machine(
+            "mesh",
+            &[
+                (extra[0].0, extra[0].1),
+                ("POD_FAKE_SSH_SCENARIO", scenario),
+            ],
+        );
+        assert_eq!(code, 2);
+        assert_eq!(v["kind"], kind);
+    }
+    let runs = env.log().len();
+    let mut changed: serde_json::Value = serde_json::from_str(TAILSCALE_STATUS).unwrap();
+    changed["Peer"]["nodekey:fixture"]["TailscaleIPs"] = serde_json::json!(["100.64.0.3"]);
+    std::fs::write(&fixture, serde_json::to_vec(&changed).unwrap()).unwrap();
+    let (code, v, _) = env.test_machine("mesh", &extra);
+    assert_eq!(code, 2);
+    assert_eq!(v["kind"], "tailscale_target_changed");
+    let list = env.pod_env(&["--machine", "mesh", "ls", "--json"], &extra);
+    assert!(!list.status.success());
+    assert_eq!(
+        env.log().len(),
+        runs,
+        "never spawn SSH when binding changed"
+    );
+    let set = env.pod_env(
+        &["machine", "set-target", "mesh", "--host", "build-box"],
+        &extra,
+    );
+    assert!(set.status.success(), "{}", text(&set.stderr));
+    let (code, v, err) = env.test_machine("mesh", &extra);
+    assert_eq!(code, 0, "{v} {err}");
+    assert!(
+        env.log().last().unwrap()["config"]
+            .as_str()
+            .unwrap()
+            .contains("HostName 100.64.0.3\n")
+    );
+}
+
+#[test]
+fn tailscale_status_failures_never_fall_back_and_preserve_profiles() {
+    let env = Env::new("tailscale-fail");
+    let fixture = env.root.join("status.json");
+    std::fs::write(&fixture, TAILSCALE_STATUS).unwrap();
+    let extra = [("POD_FAKE_TAILSCALE_STATUS", fixture.to_str().unwrap())];
+    let add = env.pod_env(&["machine", "add", "mesh", "--host", "build-box"], &extra);
+    assert!(add.status.success());
+    let profile = env.root.join("config/machines.json");
+    let before = std::fs::read(&profile).unwrap();
+    for (state, kind) in [
+        ("Stopped", "tailscale_stopped"),
+        ("NeedsLogin", "tailscale_login"),
+    ] {
+        std::fs::write(&fixture, format!(r#"{{"BackendState":"{state}"}}"#)).unwrap();
+        let (_, v, _) = env.test_machine("mesh", &extra);
+        assert_eq!(v["kind"], kind);
+        let set = env.pod_env(
+            &["machine", "set-target", "mesh", "--host", "build-box"],
+            &extra,
+        );
+        assert!(!set.status.success());
+        assert_eq!(std::fs::read(&profile).unwrap(), before);
+    }
+    for (mode, kind) in [
+        ("malformed", "tailscale_status"),
+        ("oversize", "tailscale_status"),
+        ("hang", "tailscale_timeout"),
+    ] {
+        let start = Instant::now();
+        let (_, v, err) = env.test_machine("mesh", &[("POD_FAKE_TAILSCALE_MODE", mode)]);
+        assert_eq!(v["kind"], kind, "{v}");
+        assert!(!err.contains("private-account"));
+        assert!(start.elapsed() < Duration::from_secs(15));
+    }
+    for path in [
+        "tailscale.exe",
+        r"C:\no-such-pod-test\tailscale.exe",
+        r"C:\Windows\System32\cmd.bat",
+    ] {
+        let (_, v, _) = env.test_machine("mesh", &[("POD_TAILSCALE", path)]);
+        assert_eq!(v["kind"], "tailscale_missing");
+    }
+    assert!(env.log().is_empty(), "no SSH on discovery failure");
+    // Explicit compatibility selection is the only way to use ordinary SSH.
+    let set = env.pod(&[
+        "machine",
+        "set-target",
+        "mesh",
+        "--host",
+        "ok.fake",
+        "--transport",
+        "ssh",
+    ]);
+    assert!(set.status.success());
+    assert_eq!(env.test_machine("mesh", &[]).0, 0);
+}
 
 struct Env {
     root: PathBuf,
@@ -64,6 +197,10 @@ impl Env {
             .env("POD_MODS_DIR", r.join("mods"))
             .env("POD_PR_POLL", "off")
             .env("POD_SSH", FAKE_SSH)
+            .env("POD_TAILSCALE", FAKE_SSH)
+            .env_remove("POD_FAKE_TAILSCALE_STATUS")
+            .env_remove("POD_FAKE_TAILSCALE_MODE")
+            .env_remove("POD_FAKE_SSH_SCENARIO")
             .env("POD_FAKE_SSH_REMOTE_POD", POD)
             .env("POD_FAKE_SSH_PIPE", &self.pipe)
             .env("POD_FAKE_SSH_LOG", self.log_path())
@@ -79,7 +216,17 @@ impl Env {
     }
 
     fn add(&self, name: &str, host: &str) {
-        let o = self.pod(&["machine", "add", name, "--host", host, "--user", "alice"]);
+        let o = self.pod(&[
+            "machine",
+            "add",
+            "--transport",
+            "ssh",
+            name,
+            "--host",
+            host,
+            "--user",
+            "alice",
+        ]);
         assert!(o.status.success(), "{}", text(&o.stderr));
     }
 
@@ -130,6 +277,8 @@ fn machine_profiles_add_list_remove_and_validation() {
     let o = env.pod(&[
         "machine",
         "add",
+        "--transport",
+        "ssh",
         "dev",
         "--host",
         "example.com",
@@ -147,7 +296,7 @@ fn machine_profiles_add_list_remove_and_validation() {
     let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
     assert_eq!(
         v["machines"][0],
-        serde_json::json!({"name": "dev", "host": "example.com", "user": "alice", "port": 2222,
+        serde_json::json!({"name": "dev", "transport": "ssh", "host": "example.com", "user": "alice", "port": 2222,
             "identity_file": r"C:\keys\id_ed25519", "known_hosts": r"C:\keys\known_hosts"})
     );
     // Stored in the Pod config dir, not ~/.ssh.
@@ -160,12 +309,20 @@ fn machine_profiles_add_list_remove_and_validation() {
         vec!["--host", "h", "--user", "a\u{1b}b"],
         vec!["--host", "h", "--identity-file", "relative\\key"],
     ] {
-        let mut args = vec!["machine", "add", "bad"];
+        let mut args = vec!["machine", "add", "--transport", "ssh", "bad"];
         args.extend(bad.iter().copied());
         let o = env.pod(&args);
         assert_eq!(o.status.code(), Some(2), "{bad:?} accepted");
     }
-    let o = env.pod(&["machine", "add", "dev", "--host", "other"]);
+    let o = env.pod(&[
+        "machine",
+        "add",
+        "--transport",
+        "ssh",
+        "dev",
+        "--host",
+        "other",
+    ]);
     assert_eq!(o.status.code(), Some(2), "duplicate accepted");
     assert!(text(&o.stderr).contains("이미 있습니다"));
 

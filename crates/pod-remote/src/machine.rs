@@ -1,7 +1,8 @@
 //! Machine profiles: `%APPDATA%\Pod\machines.json` (or `$POD_CONFIG_DIR\machines.json`).
 //!
-//! A profile holds **only** host, user, port, a key path and a known_hosts
-//! path (docs/17 §2.1). No free-form SSH options, no ProxyCommand, no remote
+//! A profile holds a transport, optional Tailscale device/address binding,
+//! host, user, port, a key path and a known_hosts path (docs/17 §2.1).
+//! No free-form SSH options, no ProxyCommand, no remote
 //! command: unknown fields in the file are rejected, and every value is
 //! validated again whenever it is used (the file can be edited by hand).
 
@@ -14,9 +15,26 @@ pub const ENV_CONFIG_DIR: &str = "POD_CONFIG_DIR";
 const FILE_NAME: &str = "machines.json";
 const FILE_VERSION: u32 = 1;
 
+/// New profiles use Tailscale; profiles written before this field existed use SSH.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ConnectionMethod {
+    #[default]
+    Tailscale,
+    Ssh,
+}
+
+fn legacy_ssh() -> ConnectionMethod {
+    ConnectionMethod::Ssh
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Machine {
+    #[serde(default = "legacy_ssh")]
+    pub transport: ConnectionMethod,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tailscale: Option<crate::tailscale::Binding>,
     /// Profile name (`pod --machine <name>`).
     pub name: String,
     /// Host name or IP address of the SSH server.
@@ -118,6 +136,13 @@ impl Machine {
     pub fn validate(&self) -> Result<(), String> {
         validate_name(&self.name)?;
         validate_host(&self.host)?;
+        match (&self.transport, &self.tailscale) {
+            (ConnectionMethod::Ssh, Some(_)) => {
+                return Err("SSH 프로필에 Tailscale 대상이 있습니다".into());
+            }
+            (_, Some(binding)) => binding.validate()?,
+            _ => {}
+        }
         if let Some(u) = &self.user {
             validate_user(u)?;
         }
@@ -131,6 +156,31 @@ impl Machine {
             validate_path("known_hosts", p)?;
         }
         Ok(())
+    }
+
+    /// Exact address used both by OpenSSH and known_hosts lookup. A missing
+    /// Tailscale binding is refused by connect, never resolved through DNS.
+    pub fn connection_host(&self) -> &str {
+        self.tailscale
+            .as_ref()
+            .map_or(&self.host, |b| b.address.as_str())
+    }
+
+    /// Preserve legacy pins; transport, peer identity and address scope new pins.
+    pub fn trust_target(&self) -> String {
+        match &self.tailscale {
+            Some(b) => format!(
+                "tailscale:{}:{}:{}:{}",
+                b.local_id,
+                b.peer_id,
+                b.address,
+                self.target()
+            ),
+            None if self.transport == ConnectionMethod::Tailscale => {
+                format!("tailscale:unselected:{}", self.target())
+            }
+            None => self.target(),
+        }
     }
 
     /// `user@host:port` for messages.
@@ -240,6 +290,22 @@ impl MachineStore {
         self.save(all)
     }
 
+    /// Replace/rename in a single file replacement, without a remove/add gap.
+    pub fn replace(&self, original: &str, m: Machine) -> Result<(), String> {
+        m.validate()?;
+        let mut all = self.load()?;
+        if all.iter().any(|x| x.name == m.name && x.name != original) {
+            return Err("머신 이름이 이미 있습니다".into());
+        }
+        let index = all
+            .iter()
+            .position(|x| x.name == original)
+            .ok_or_else(|| "수정할 머신이 없습니다".to_string())?;
+        all.remove(index);
+        all.push(m);
+        self.save(all)
+    }
+
     /// `false` when there was no such profile.
     pub fn remove(&self, name: &str) -> Result<bool, String> {
         let mut all = self.load()?;
@@ -280,6 +346,8 @@ mod tests {
 
     fn m(name: &str, host: &str) -> Machine {
         Machine {
+            transport: crate::ConnectionMethod::Ssh,
+            tailscale: None,
             name: name.into(),
             host: host.into(),
             user: None,
