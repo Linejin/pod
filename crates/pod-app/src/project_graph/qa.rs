@@ -1,7 +1,9 @@
 //! The project agent graph in the real workspace on GPUI's headless platform:
 //! the sidebar repository action (pointer and keyboard), one panel that
-//! follows the chosen repository, drawn nodes and connectors, terminal
-//! navigation, source events, and the empty / unknown / disconnected states.
+//! follows the chosen repository, drawn nodes and connectors, the circle ->
+//! card morph frame by frame (pointer and keyboard), curves attached to the
+//! moving surfaces, opening a terminal from the card, source events, the
+//! narrow dock, reduced motion, and the empty / unknown / disconnected states.
 
 use core::prelude::v1::test;
 use gpui_kit::*;
@@ -106,6 +108,78 @@ fn panel(h: &mut Harness) -> Option<(String, EntityId, Option<String>)> {
     })
 }
 
+/// The node shown as a card.
+fn expanded(h: &mut Harness) -> Option<String> {
+    let ws = h.ws.clone();
+    h.cx.update(|_, cx| {
+        ws.read(cx)
+            .project_graph_panel()
+            .and_then(|p| p.read(cx).expanded.clone())
+    })
+}
+
+fn near(a: Pixels, b: Pixels) -> bool {
+    (a - b).abs() <= px(1.)
+}
+
+/// A node's drawn surface: its qa mark is the padding box, inside the 1 px border.
+fn surface(h: &mut Harness, id: &str) -> Bounds<Pixels> {
+    let b = h
+        .bounds(&format!("graph-node:{id}"))
+        .unwrap_or_else(|| panic!("{id} drawn"));
+    let border = px(1.);
+    Bounds::new(
+        point(b.left() - border, b.top() - border),
+        size(b.size.width + border * 2., b.size.height + border * 2.),
+    )
+}
+
+/// The curve `e` (`from->to`) leaves the parent's surface at its right edge,
+/// at the height of its header row, and enters the child's surface at its
+/// left edge, at the child's header row: whatever size either has right now.
+fn assert_attached(h: &mut Harness, e: &str) {
+    let (from, to) = e.split_once("->").unwrap();
+    let parent = surface(h, from);
+    let child = surface(h, to);
+    let start = h.bounds(&format!("graph-edge-start:{e}")).expect("start");
+    let end = h.bounds(&format!("graph-edge-end:{e}")).expect("end");
+    let header = |b: Bounds<Pixels>| b.top()..=b.top() + px(super::map::D_PARENT);
+    assert!(
+        near(start.left(), parent.right()),
+        "{e}: starts on the parent's right edge {start:?} {parent:?}"
+    );
+    assert!(
+        header(parent).contains(&start.top()),
+        "{e}: parent header row"
+    );
+    assert!(
+        near(end.left(), child.left()),
+        "{e}: ends on the child's left edge {end:?} {child:?}"
+    );
+    assert!(header(child).contains(&end.top()), "{e}: child header row");
+}
+
+/// Settings > reduced motion, as the user commits it.
+fn set_reduced_motion(h: &mut Harness, on: bool) {
+    let ws = h.ws.downgrade();
+    h.cx.update(|window, cx| {
+        let next = crate::theme::Settings {
+            reduced_motion: on,
+            ..cx.global::<crate::theme::Settings>().clone()
+        };
+        crate::chrome::commit_settings(next, &ws, window, cx);
+    });
+    h.settle();
+    assert_eq!(h.cx.update(|_, cx| cx.reduce_motion()), on);
+}
+
+/// One animation frame `ms` later: the clock moves, the window draws.
+fn frame(h: &mut Harness, ms: u64) {
+    h.cx.executor()
+        .advance_clock(std::time::Duration::from_millis(ms));
+    h.settle();
+}
+
 fn graph_leaves(h: &mut Harness) -> usize {
     let ws = h.ws.clone();
     h.cx.update(|_, cx| {
@@ -171,23 +245,17 @@ fn repo_action_opens_one_graph_that_switches_repository() {
         "agents of sample only"
     );
     for e in ["c1->x1", "x1->r1"] {
-        let line = h
-            .bounds(&format!("graph-edge:{e}"))
-            .unwrap_or_else(|| panic!("{e}: connector drawn"));
+        assert!(
+            h.bounds(&format!("graph-edge:{e}")).is_some(),
+            "{e}: curve drawn"
+        );
+        assert_attached(&mut h, e);
         let (from, to) = e.split_once("->").unwrap();
         let parent = h.bounds(&format!("graph-node:{from}")).unwrap();
         let child = h.bounds(&format!("graph-node:{to}")).unwrap();
         assert!(
-            line.top() >= parent.bottom() - px(1.),
-            "{e}: below the parent"
-        );
-        assert!(
-            (line.bottom() - child.top()).abs() <= px(2.),
-            "{e}: ends at the child {line:?} {child:?}"
-        );
-        assert!(
-            line.left() >= child.left() && line.right() <= child.right(),
-            "{e}: drops into the child"
+            child.left() > parent.right(),
+            "{e}: child right of its parent"
         );
         assert!(
             h.bounds(&format!("graph-link:{e}")).is_some(),
@@ -264,31 +332,209 @@ fn the_action_is_reached_with_tab_and_opened_with_enter() {
 }
 
 #[test]
-fn selecting_a_node_opens_or_focuses_its_terminal() {
+fn a_node_expands_in_place_and_opens_its_terminal_from_the_card() {
     let mut h = Harness::new("project-graph-navigate", seed_graph);
     click(&mut h, "graph-action:sample");
-    click(&mut h, "graph-node:x1");
+    let circle = h.bounds("graph-node:x1").expect("x1");
+    assert!(
+        near(circle.size.width, circle.size.height),
+        "a circle: {circle:?}"
+    );
+    click(&mut h, "graph-node-head:x1");
+    assert_eq!(expanded(&mut h).as_deref(), Some("x1"));
+    assert_eq!(panels_of(&mut h, "x1"), 0, "expanding opens no terminal");
+    let card = h.bounds("graph-node:x1").expect("x1 card");
+    assert_eq!(
+        card.origin, circle.origin,
+        "the same surface, from the same place"
+    );
+    assert!(card.size.width > circle.size.width * 3. && card.size.height > circle.size.height * 3.);
+    for e in ["c1->x1", "x1->r1"] {
+        assert_attached(&mut h, e);
+        assert!(
+            h.bounds(&format!("graph-edge-active:{e}")).is_some(),
+            "{e} highlighted"
+        );
+    }
+    // The explicit action opens the terminal; again focuses it.
+    click(&mut h, "graph-open-terminal:x1");
     assert_eq!(h.focused_terminal().as_deref(), Some("x1"));
     assert_eq!(panels_of(&mut h, "x1"), 1);
-    click(&mut h, "graph-node:x1");
+    click(&mut h, "graph-open-terminal:x1");
     assert_eq!(panels_of(&mut h, "x1"), 1, "focused, not opened twice");
+    assert_eq!(
+        expanded(&mut h).as_deref(),
+        Some("x1"),
+        "the card stays open"
+    );
 
-    // Keyboard: back in the graph, Home / ↓ / ↑ / Enter.
-    let ws = h.ws.clone();
-    h.cx.update(|window, cx| ws.update(cx, |w, cx| w.open_project_graph("sample", window, cx)));
+    // Only one card: opening c1 folds x1.
+    click(&mut h, "graph-node-head:c1");
+    assert_eq!(expanded(&mut h).as_deref(), Some("c1"));
+    let x1 = surface(&mut h, "x1");
+    assert!(
+        near(x1.size.width, px(super::map::D_PARENT)),
+        "x1 (a parent) is a circle again: {x1:?}"
+    );
+    assert!(h.bounds("graph-open-terminal:x1").is_none());
+    assert!(h.bounds("graph-edge-active:x1->r1").is_none(), "not c1's");
+    // Its curves follow the pushed child column.
+    assert_attached(&mut h, "c1->x1");
+    let c1 = surface(&mut h, "c1");
+    assert!(
+        x1.left() > c1.right(),
+        "the child column moved clear of the card"
+    );
+    // A click inside the details keeps it open; the header folds it.
+    h.cx.simulate_click(
+        point(c1.left() + px(40.), c1.bottom() - px(50.)),
+        Modifiers::none(),
+    );
     h.settle();
+    assert_eq!(expanded(&mut h).as_deref(), Some("c1"));
+    click(&mut h, "graph-node-head:c1");
+    assert_eq!(expanded(&mut h), None);
+    assert!(near(
+        surface(&mut h, "c1").size.width,
+        px(super::map::D_PARENT)
+    ));
+}
+
+#[test]
+fn the_keyboard_expands_collapses_and_opens_the_terminal() {
+    let mut h = Harness::new("project-graph-keyboard-card", seed_graph);
+    click(&mut h, "graph-action:sample");
+    // Home / right / right / left walk parent -> child.
     h.press("home");
     assert_eq!(panel(&mut h).unwrap().2.as_deref(), Some("c1"));
-    h.press("down");
-    h.press("down");
+    h.press("right");
+    h.press("right");
     assert_eq!(panel(&mut h).unwrap().2.as_deref(), Some("r1"));
-    h.press("up");
+    h.press("left");
     assert_eq!(panel(&mut h).unwrap().2.as_deref(), Some("x1"));
+    // Enter expands, Escape folds, Space expands again.
+    h.press("enter");
+    assert_eq!(expanded(&mut h).as_deref(), Some("x1"));
+    assert_eq!(panels_of(&mut h, "x1"), 0);
+    h.press("escape");
+    assert_eq!(expanded(&mut h), None);
+    assert_eq!(
+        panel(&mut h).unwrap().2.as_deref(),
+        Some("x1"),
+        "selection kept"
+    );
+    h.press("space");
+    assert_eq!(expanded(&mut h).as_deref(), Some("x1"));
+    // Moving and pressing Enter on another node swaps the card.
     h.press("home");
+    h.press("enter");
+    assert_eq!(expanded(&mut h).as_deref(), Some("c1"));
+    // Tab reaches the card's action; Escape there folds and returns focus.
+    let (graph, open) = {
+        let ws = h.ws.clone();
+        h.cx.update(|_, cx| {
+            let p = ws.read(cx).project_graph_panel().unwrap();
+            let p = p.read(cx);
+            (p.graph_focus.clone(), p.open_focus.clone())
+        })
+    };
+    h.press("tab");
+    assert!(h.is_focused(&open), "Tab: the card's open-terminal action");
+    h.press("escape");
+    assert_eq!(expanded(&mut h), None);
+    assert!(h.is_focused(&graph), "focus back on the graph");
+    // Enter on the action opens the terminal (not a second toggle).
+    h.press("enter");
+    h.press("tab");
+    assert!(h.is_focused(&open));
     h.press("enter");
     assert_eq!(h.focused_terminal().as_deref(), Some("c1"));
     assert_eq!(panels_of(&mut h, "c1"), 1);
     assert_eq!(panels_of(&mut h, "s1"), 0, "the shell is not a node");
+    assert_eq!(expanded(&mut h).as_deref(), Some("c1"));
+}
+
+/// The approved motion in the real window: one surface whose size and corners
+/// change frame by frame (no swap, no second card), the child column pushed
+/// aside, and every curve end on the moving edges at every frame; then back.
+#[test]
+fn the_circle_morphs_into_the_card_frame_by_frame() {
+    let _config = OwnConfig::new();
+    let mut h = Harness::new("project-graph-morph-frames", seed_graph);
+    set_reduced_motion(&mut h, false);
+    click(&mut h, "graph-action:sample");
+    let circle = h.bounds("graph-node:x1").unwrap();
+    let r1_before = h.bounds("graph-node:r1").unwrap();
+    // The click is frame 0.
+    click(&mut h, "graph-node-head:x1");
+    let mut widths = vec![h.bounds("graph-node:x1").unwrap().size.width];
+    let mut r1_lefts = vec![h.bounds("graph-node:r1").unwrap().left()];
+    for _ in 0..9 {
+        frame(&mut h, 50);
+        let b = h.bounds("graph-node:x1").unwrap();
+        println!("[graph-qa] expand frame: x1 {b:?}");
+        assert_eq!(b.origin, circle.origin, "grows from the circle's place");
+        assert_attached(&mut h, "c1->x1");
+        assert_attached(&mut h, "x1->r1");
+        widths.push(b.size.width);
+        r1_lefts.push(h.bounds("graph-node:r1").unwrap().left());
+    }
+    let card_w = *widths.last().unwrap();
+    assert!(
+        widths.windows(2).all(|w| w[1] >= w[0]),
+        "monotonic: {widths:?}"
+    );
+    let between = widths
+        .iter()
+        .filter(|w| **w > circle.size.width + px(1.) && **w < card_w - px(1.))
+        .count();
+    assert!(between >= 3, "at least three in-between sizes: {widths:?}");
+    assert!(
+        r1_lefts.windows(2).all(|w| w[1] >= w[0]),
+        "r1 slides: {r1_lefts:?}"
+    );
+    assert!(*r1_lefts.last().unwrap() > r1_before.left() + px(20.));
+
+    // Escape folds it the same way back.
+    h.press("escape");
+    let mut back = vec![h.bounds("graph-node:x1").unwrap().size.width];
+    for _ in 0..9 {
+        frame(&mut h, 50);
+        assert_attached(&mut h, "x1->r1");
+        back.push(h.bounds("graph-node:x1").unwrap().size.width);
+    }
+    println!("[graph-qa] collapse widths {back:?}");
+    assert!(back.windows(2).all(|w| w[1] <= w[0]), "monotonic: {back:?}");
+    assert!(
+        back.iter()
+            .any(|w| *w > circle.size.width + px(1.) && *w < card_w - px(1.))
+    );
+    assert_eq!(h.bounds("graph-node:x1").unwrap(), circle, "a circle again");
+    assert!(near(
+        h.bounds("graph-node:r1").unwrap().left(),
+        r1_before.left()
+    ));
+}
+
+/// With reduced motion on, the card is there at the first frame, and the
+/// curves are already attached to it.
+#[test]
+fn reduced_motion_expands_without_in_between_frames() {
+    let _config = OwnConfig::new();
+    let mut h = Harness::new("project-graph-reduced-motion", seed_graph);
+    set_reduced_motion(&mut h, false);
+    set_reduced_motion(&mut h, true);
+    click(&mut h, "graph-action:sample");
+    click(&mut h, "graph-node-head:x1");
+    let first = h.bounds("graph-node:x1").unwrap();
+    frame(&mut h, 500);
+    assert_eq!(
+        h.bounds("graph-node:x1").unwrap(),
+        first,
+        "no frame in between"
+    );
+    assert!(first.size.width > px(150.));
+    assert_attached(&mut h, "x1->r1");
 }
 
 #[test]
@@ -304,11 +550,33 @@ fn a_node_podd_no_longer_lists_is_shown_but_not_opened() {
         ));
     });
     click(&mut h, "graph-action:sample");
-    click(&mut h, "graph-node:m1");
+    click(&mut h, "graph-node-head:m1");
+    assert_eq!(
+        expanded(&mut h).as_deref(),
+        Some("m1"),
+        "its card still opens"
+    );
+    click(&mut h, "graph-open-terminal:m1");
     assert_eq!(panels_of(&mut h, "m1"), 0);
     assert!(
         h.bounds("graph-notice").is_some(),
         "says why nothing opened"
+    );
+    let ws = h.ws.clone();
+    let rows = h.cx.update(|_, cx| {
+        let w = ws.read(cx);
+        let g = super::snapshot(w, "sample");
+        super::rows(&g, g.index_of("m1").unwrap(), w)
+    });
+    let diag = rows
+        .iter()
+        .find(|r| r.label == super::copy::ROW_DIAGNOSIS)
+        .unwrap();
+    assert!(diag.value.contains(super::copy::NOT_LISTED), "{rows:?}");
+    assert_eq!(diag.tone, super::Tone::Warn);
+    assert!(
+        !rows.iter().any(|r| r.label == super::copy::ROW_EVIDENCE),
+        "no status, no invented provenance"
     );
 }
 
@@ -570,7 +838,7 @@ fn the_repo_action_fits_dense_rows() {
 fn select_t4(h: &mut Harness) {
     h.press("home");
     for _ in 0..3 {
-        h.press("right");
+        h.press("down");
     }
     assert_eq!(panel(h).unwrap().2.as_deref(), Some("t4"));
 }
@@ -626,6 +894,16 @@ fn the_selected_node_stays_in_the_visible_dense_column_at_822() {
             inside(node, vp.visible),
             "{case}: within the measured viewport"
         );
+        // Expanded, the card is revealed whole in the visible column.
+        h.press("enter");
+        let card = h.bounds("graph-node:t4").expect("t4 card");
+        let button = h.bounds("graph-open-terminal:t4").expect("its action");
+        println!("[graph-qa] {case}: card {card:?} button {button:?}");
+        assert!(card.size.width > node.size.width * 3., "{case}: expanded");
+        assert!(inside(card, column), "{case}: card {card:?} in {column:?}");
+        assert!(inside(button, column), "{case}: action reachable");
+        h.press("escape");
+        assert!(inside(h.bounds("graph-node:t4").unwrap(), column));
         vp
     };
     let opened = check(&mut h, "opened in dense");

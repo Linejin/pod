@@ -360,6 +360,7 @@ fn main() {
                         else if fixture_scenes::is_editor_scene(&scene) { fixture_scenes::run(&scene, w, window, cx); }
                         else if scene == layouts::queue::FIXTURE_SCENE { fixture_scenes::queue(w, window, cx); }
                         else if scene == layouts::dense::FIXTURE_SCENE { fixture_scenes::dense(w, window, cx); }
+                        else if fixture_scenes::GRAPH_SCENES.contains(&scene.as_str()) { fixture_scenes::graph(&scene, w, window, cx); }
                         else if machines_ui::fixture::SCENES.contains(&scene.as_str()) { machines_ui::fixture::run(&scene, w, window, cx); }
                         else { w.command(&scene, window, cx); }
                     });

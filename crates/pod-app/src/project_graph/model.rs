@@ -64,9 +64,10 @@ pub struct GraphNode {
     pub via: Option<EdgeKind>,
     pub note: Option<ParentNote>,
     pub children: Vec<usize>,
-    /// Layer (0 = root).
+    /// Layer (0 = root): the map's column, parents left of their children.
     pub depth: usize,
-    /// Horizontal slot in node widths (a parent is centred over its children).
+    /// Lane across the layers, in node slots (a parent is centred on its
+    /// children): the map's row.
     pub col: f32,
 }
 
@@ -91,7 +92,7 @@ pub struct ProjectGraph {
     pub edges: Vec<GraphEdge>,
     /// Terminal ids listed more than once (podd list or two tasks); the first wins.
     pub duplicates: Vec<String>,
-    /// Width in node slots and depth in layers.
+    /// Lanes (node slots across a layer) and layers.
     pub cols: usize,
     pub rows: usize,
 }
@@ -331,8 +332,8 @@ pub fn build(
         }
     }
 
-    // Layout: a forest, roots in stable order; leaves take the next column,
-    // parents sit centred over their children.
+    // Layout: a forest, roots in stable order; leaves take the next lane,
+    // parents sit centred on their children.
     let mut children: Vec<Vec<usize>> = vec![Vec::new(); cands.len()];
     for (i, p) in parent.iter().enumerate() {
         if let Some((j, _)) = p {
@@ -423,9 +424,10 @@ pub fn build(
     }
 }
 
-/// Keyboard movement over the graph (one tab stop, like the agent tree):
-/// ↑ parent, ↓ first child, ←/→ neighbour in the same layer, Home/End.
-/// With nothing selected any movement key picks the first node.
+/// Keyboard movement over the map (one tab stop, like the agent tree). Layers
+/// run left to right, so ← goes to the parent, → to the first child and ↑/↓
+/// to the neighbour in the same layer; Home/End. With nothing selected any
+/// movement key picks the first node.
 pub fn graph_key(g: &ProjectGraph, selected: Option<usize>, key: &str) -> Option<usize> {
     let last = g.nodes.len().checked_sub(1)?;
     let Some(i) = selected.filter(|i| *i <= last) else {
@@ -445,10 +447,10 @@ pub fn graph_key(g: &ProjectGraph, selected: Option<usize>, key: &str) -> Option
         Some(i)
     };
     match key {
-        "up" => Some(n.parent.unwrap_or(i)),
-        "down" => Some(n.children.first().copied().unwrap_or(i)),
-        "left" => same_layer(-1),
-        "right" => same_layer(1),
+        "left" => Some(n.parent.unwrap_or(i)),
+        "right" => Some(n.children.first().copied().unwrap_or(i)),
+        "up" => same_layer(-1),
+        "down" => same_layer(1),
         "home" => Some(0),
         "end" => Some(last),
         _ => None,

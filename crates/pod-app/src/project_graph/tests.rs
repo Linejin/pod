@@ -321,17 +321,19 @@ fn keys_walk_parents_children_and_layers() {
         "first key picks the first"
     );
     assert_eq!(graph_key(&g, None, "end"), Some(3));
-    assert_eq!(graph_key(&g, at("c1"), "down"), at("x1"));
-    assert_eq!(graph_key(&g, at("x1"), "right"), at("y1"));
+    assert_eq!(graph_key(&g, None, "right"), Some(0));
+    // Layers run left to right: → child, ← parent, ↑/↓ within the layer.
+    assert_eq!(graph_key(&g, at("c1"), "right"), at("x1"));
+    assert_eq!(graph_key(&g, at("x1"), "down"), at("y1"));
     assert_eq!(
-        graph_key(&g, at("y1"), "right"),
+        graph_key(&g, at("y1"), "down"),
         at("y1"),
         "edge of the layer"
     );
-    assert_eq!(graph_key(&g, at("y1"), "left"), at("x1"));
-    assert_eq!(graph_key(&g, at("x1"), "down"), at("r1"));
-    assert_eq!(graph_key(&g, at("r1"), "up"), at("x1"));
-    assert_eq!(graph_key(&g, at("c1"), "up"), at("c1"));
+    assert_eq!(graph_key(&g, at("y1"), "up"), at("x1"));
+    assert_eq!(graph_key(&g, at("x1"), "right"), at("r1"));
+    assert_eq!(graph_key(&g, at("r1"), "left"), at("x1"));
+    assert_eq!(graph_key(&g, at("c1"), "left"), at("c1"));
     assert_eq!(graph_key(&g, at("r1"), "home"), Some(0));
     assert_eq!(graph_key(&g, at("r1"), "x"), None);
     assert_eq!(graph_key(&ProjectGraph::default(), None, "down"), None);
@@ -372,23 +374,39 @@ fn copy_names_edges_and_notes() {
         copy::task_text(Some("로그인"), Some("s/g")),
         "작업 로그인 · 그룹 s/g"
     );
+    assert_eq!(copy::evidence(Some("hook"), 0.95), "출처 hook · 신뢰도 95%");
+    assert_eq!(copy::evidence(None, 0.), "출처 미확인 · 신뢰도 0%");
+    assert_eq!(copy::blocked_activity("permission"), "권한 승인 대기");
+    assert_eq!(
+        copy::blocked_activity("custom"),
+        "사용자 확인 대기 (custom)"
+    );
+    assert_eq!(
+        copy::open_terminal_label("m1", false),
+        "m1 터미널 열기 — podd 목록에 없어 열 수 없음"
+    );
 }
 
 #[test]
 fn cards_fit_the_visible_graph_width() {
-    use super::Geom;
+    use super::map::{CARD_MIN_W, CARD_W, MapGeom, PAD, STEP, STEP_TIGHT};
     assert_eq!(
-        Geom::for_width(None).node_w,
-        236.,
+        MapGeom::for_width(None).card_w,
+        CARD_W,
         "not measured yet: full card"
     );
-    assert_eq!(Geom::for_width(Some(1000.)).node_w, 236.);
+    assert_eq!(MapGeom::for_width(Some(1000.)).card_w, CARD_W);
     // 822 px dense-details: about 246 px of graph column are on screen.
-    let dense = Geom::for_width(Some(246.));
-    assert_eq!(dense.node_w, 214., "one whole card with its padding");
-    assert!(dense.x(0.) + dense.node_w + 16. <= 246.);
-    assert_eq!(Geom::for_width(Some(120.)).node_w, 148., "compact floor");
-    assert_eq!(dense.x(3.), 16. + 3. * (214. + 28.));
+    let dense = MapGeom::for_width(Some(246.));
+    assert_eq!(dense.card_w, 214., "one whole card with its padding");
+    assert!(PAD + dense.card_w + PAD <= 246.);
+    assert_eq!(dense.step, STEP_TIGHT, "narrow: columns closer together");
+    assert_eq!(MapGeom::for_width(Some(800.)).step, STEP);
+    assert_eq!(
+        MapGeom::for_width(Some(120.)).card_w,
+        CARD_MIN_W,
+        "compact floor"
+    );
 }
 
 #[test]

@@ -4,6 +4,20 @@
 
 [기능 목록과 검증 계획](26-feature-validation.md)의 91개 기능을 기준으로 자동 검사, 실제 UI, 도구 및 패키징 경로를 검증했다. 재현된 결함은 전용 worker branch에서 수정하고 통합 branch에서 확인했다. 당시 기능별 판정과 범위 제한은 [11월 18일 기록](validation/2026-11-18/results.json)에 보존한다.
 
+## 2026-11-25 에이전트 노드 펼침 검증
+
+worker 브랜치 `improvements/agent-node-expansion`(기준 `improvements/stability-foundation` @ `8f9509a`)에서 GRAPH01의 원형 관계 지도와 노드 펼침을 Windows 11 x64(Smart App Control 차단 없음)로 확인했다.
+
+| 명령·확인 | 결과 |
+|---|---|
+| `cargo test -p pod-app project_graph` | 30개 통과, 1개 기본 제외(`the_repo_action_fits_dense_rows`, 전역 테마 지표 변경). 헤드리스 GPUI 창에서 클릭·Enter/Space 펼침과 Escape·카드 상단 접기, 한 번에 하나, Tab→카드 **터미널 열기**→Enter, 목록에 없는 노드의 안내, 822 px 고밀도 열의 카드·버튼 노출, 동작 줄이기 즉시 전환을 검사했다. 가상 시계로 50 ms마다 그린 프레임에서 x1 표면 폭이 137→188→214→…→234 px로 커지고 234→151→100→…→54 px로 줄었으며, 원점은 고정이고 매 프레임 연결선 두 개의 끝이 움직이는 가장자리에 붙고 자식 열이 밀려났다가 돌아왔다. |
+| `cargo test -p pod-app dense_rows -- --ignored --test-threads=1` | 1개 통과 |
+| `cargo test -p pod-app project_a2a` | 21개 통과(인접 A2A 섹션) |
+| `cargo clippy -p pod-app --all-targets -- -D warnings` | 경고 없음 |
+| 실제 Windows 앱 `--ui-fixture --fixture-scene project-graph[-open]` | `tools/run-and-capture.ps1`로 창을 캡처했다. 리더 원형과 세 자식이 곡선으로 이어지고, 펼친 노드가 같은 자리의 카드가 되며 관계선 강조와 아래 노드 밀림을 확인했다. 화면은 로컬 `target/captures/agent-node-expansion/`에만 있다. |
+
+남은 범위: 실제 창에서의 마우스·키보드 조작과 애니메이션 중간 프레임 캡처, 화면 읽기 프로그램(UIA) 낭독, 라이트·고대비 테마와 150% 배율, 실제 podd·에이전트 데이터로의 확인은 실행하지 않았다(헤드리스 GPUI 검사와 fixture 창 캡처로만 확인).
+
 ## 2026-11-24 추가 검증
 
 [추가 검증 기록](validation/2026-11-24/results.json)에 이번 실행의 소스와 증거 경로를 기록했다. 아래 91개 기능 집계는 11월 18일 감사 결과다.
