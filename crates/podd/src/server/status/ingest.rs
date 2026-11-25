@@ -335,6 +335,13 @@ pub(in crate::server) fn try_ingest_hook(daemon: &Daemon, line: &str) -> bool {
                 msg.terminal_id
             ));
             sessions::note_hook_session(daemon, &msg.terminal_id, msg.agent.as_str(), &msg.payload);
+            super::super::chat::hook(
+                daemon,
+                &msg.terminal_id,
+                msg.agent.as_str(),
+                &msg.event,
+                &msg.payload,
+            );
         }
         None => drop_log(|| {
             format!(
@@ -361,7 +368,16 @@ pub(in crate::server) fn try_ingest_hook(daemon: &Daemon, line: &str) -> bool {
             )),
             Err(Rejected { report: None, .. }) => {}
             // docs/19 §3.5: the task remembers the agent's session id.
-            Ok(()) => sessions::note_hook_session(daemon, &t.id, msg.agent.as_str(), &msg.payload),
+            Ok(()) => {
+                sessions::note_hook_session(daemon, &t.id, msg.agent.as_str(), &msg.payload);
+                super::super::chat::hook(
+                    daemon,
+                    &t.id,
+                    msg.agent.as_str(),
+                    &msg.event,
+                    &msg.payload,
+                );
+            }
         },
     }
     true

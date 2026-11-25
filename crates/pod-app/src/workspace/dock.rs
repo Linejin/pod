@@ -398,7 +398,7 @@ impl Workspace {
             }
             None => self.add_panel(id.to_string(), window, cx),
         };
-        let focus = panel.read(cx).view.read(cx).focus_handle(cx);
+        let focus = panel.read(cx).focus_handle(cx);
         window.focus(&focus, cx);
     }
 

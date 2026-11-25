@@ -429,13 +429,17 @@ fn check_samples(d: &mut Diffs, golden: &Value, owner: &str, key: &str, rt: Roun
 
 // ───────────────────────────── tests ─────────────────────────────
 
-/// Compare every pre-existing v22 schema after removing only the additive
-/// local-folder extension. Historical fixtures still cover old Git records.
-fn without_local_extension(mut schema: Value) -> Value {
-    schema["methods"]
-        .as_object_mut()
-        .unwrap()
-        .remove(TaskCreateLocal::NAME);
+/// Compare the pre-existing v22 schema against the historical fixtures after
+/// removing the method-probed local-folder and chat extensions.
+fn baseline_schema(mut schema: Value) -> Value {
+    let methods = schema["methods"].as_object_mut().unwrap();
+    for name in [
+        TaskCreateLocal::NAME,
+        AgentChatRead::NAME,
+        AgentChatSend::NAME,
+    ] {
+        assert!(methods.remove(name).is_some());
+    }
     fn visit(v: &mut Value) {
         match v {
             Value::Object(m) => {
@@ -482,7 +486,7 @@ fn local_extension_schema_and_wire_contract() {
     );
     assert_eq!(serde_json::to_value(TaskKind::Local).unwrap(), "local");
     assert!(TaskKind::default().is_git());
-    assert_eq!(s["methods"].as_object().unwrap().len(), 112);
+    assert_eq!(s["methods"].as_object().unwrap().len(), 114);
 }
 
 /// `podd::protocol::schema()` is the master schema, key order aside.
@@ -490,7 +494,7 @@ fn local_extension_schema_and_wire_contract() {
 fn schema_matches_master_golden() {
     let golden = load(SCHEMA);
     let mut d = Diffs::default();
-    let now = without_local_extension(schema());
+    let now = baseline_schema(schema());
     for part in ["protocol", "min_protocol", "transport", "error"] {
         d.check(format!("schema.{part}"), &now[part], &golden[part]);
     }
@@ -524,7 +528,7 @@ fn podd_schema_command_prints_the_golden() {
     assert!(out.status.success(), "{out:?}");
     let printed: Value = serde_json::from_slice(&out.stdout).expect("schema JSON");
     assert!(
-        without_local_extension(printed) == load(SCHEMA),
+        baseline_schema(printed) == load(SCHEMA),
         "podd schema differs from {SCHEMA}"
     );
 }
@@ -544,7 +548,7 @@ fn every_method_and_notification_roundtrips_its_golden_samples() {
         .keys()
         .map(String::as_str)
         .collect();
-    let s = without_local_extension(schema());
+    let s = baseline_schema(schema());
     let in_schema: BTreeSet<&str> = s["methods"]
         .as_object()
         .unwrap()

@@ -505,7 +505,7 @@ impl Feed {
         self.raw = true;
         self.raw_terminal = id;
         if let Some(panel) = self.raw_panel(window, cx) {
-            let f = panel.read(cx).view.read(cx).focus_handle(cx);
+            let f = panel.read(cx).focus_handle(cx);
             f.focus(window, cx);
         }
         self.notify_all(cx);
@@ -613,7 +613,7 @@ impl Feed {
             Region::Feed => {
                 if self.raw {
                     if let Some(p) = self.raw_panel(window, cx) {
-                        p.read(cx).view.read(cx).focus_handle(cx).focus(window, cx);
+                        p.read(cx).focus_handle(cx).focus(window, cx);
                     }
                     return;
                 }
@@ -680,11 +680,7 @@ impl Feed {
             && self.raw_terminal.as_ref().is_some_and(|id| {
                 self.actions.terminal_panels(cx).iter().any(|p| {
                     let p = p.read(cx);
-                    p.terminal_id == *id
-                        && p.view
-                            .read(cx)
-                            .focus_handle(cx)
-                            .contains_focused(window, cx)
+                    p.terminal_id == *id && p.focus_handle(cx).contains_focused(window, cx)
                 })
             });
         let feed_focused = self.focus.contains_focused(window, cx)
@@ -904,13 +900,7 @@ impl Feed {
             .actions
             .terminal_panels(cx)
             .into_iter()
-            .find(|p| {
-                p.read(cx)
-                    .view
-                    .read(cx)
-                    .focus_handle(cx)
-                    .contains_focused(window, cx)
-            })
+            .find(|p| p.read(cx).focus_handle(cx).contains_focused(window, cx))
             .map(|p| p.read(cx).terminal_id.clone());
         if let Some(id) = focused {
             if let Some(task) = self

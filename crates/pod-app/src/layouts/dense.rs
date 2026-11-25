@@ -377,14 +377,10 @@ impl DenseView {
             .as_ref()
             .and_then(|id| panels.iter().find(|p| &p.read(cx).terminal_id == id))
             .or(panels.first())
-            .map(|p| p.read(cx).view.read(cx).focus_handle(cx));
-        let term_in = panels.iter().any(|p| {
-            p.read(cx)
-                .view
-                .read(cx)
-                .focus_handle(cx)
-                .contains_focused(window, cx)
-        });
+            .map(|p| p.read(cx).focus_handle(cx));
+        let term_in = panels
+            .iter()
+            .any(|p| p.read(cx).focus_handle(cx).contains_focused(window, cx));
         r.push((Region::Dock, term.unwrap_or(dock), dock_in || term_in));
         if self.show_output {
             r.push((

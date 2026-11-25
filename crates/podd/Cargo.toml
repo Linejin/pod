@@ -26,9 +26,13 @@ required-features = ["server"]
 # client side re-exported from pod-client; the app, CLI and remote crates
 # depend on pod-client itself (docs/20-refactor/daemon.md §2, card D-T1).
 default = ["server"]
-server = ["dep:tokio", "dep:alacritty_terminal", "dep:pod-status", "dep:sha2", "dep:toml", "dep:pod-process", "dep:pod-storage", "pod-mods/runtime"]
+server = ["dep:tokio", "dep:alacritty_terminal", "dep:pod-status", "dep:sha2", "dep:toml", "dep:pod-process", "dep:pod-storage", "dep:uds_windows", "dep:tungstenite", "pod-mods/runtime"]
 
 [dependencies]
+# MIT/Apache-2.0: Codex's local control socket uses RFC6455 (not JSONL).
+# No TCP/TLS connector is enabled; only a verified local UnixStream is used.
+uds_windows = { version = "1.2.1", optional = true }
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"], optional = true }
 anyhow = "1"
 base64 = "0.22"
 serde = { version = "1", features = ["derive"] }

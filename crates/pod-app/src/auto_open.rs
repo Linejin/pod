@@ -61,13 +61,10 @@ pub fn on_task_created(
     }
     // Where the user is now: keyboard focus and the terminal panel holding it.
     let focused = window.focused(cx);
-    let current = ws.live_panels().into_iter().find(|p| {
-        p.read(cx)
-            .view
-            .read(cx)
-            .focus_handle(cx)
-            .contains_focused(window, cx)
-    });
+    let current = ws
+        .live_panels()
+        .into_iter()
+        .find(|p| p.read(cx).focus_handle(cx).contains_focused(window, cx));
     ws.add_panel(term, window, cx);
     if let Some(p) = current {
         let pid = PanelId::from(p.entity_id());

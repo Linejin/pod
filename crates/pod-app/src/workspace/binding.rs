@@ -291,9 +291,7 @@ impl Workspace {
     fn terminal_in_view(&self, window: &Window, cx: &App) -> Option<String> {
         self.live_panels().into_iter().find_map(|p| {
             let p = p.read(cx);
-            p.view
-                .read(cx)
-                .focus_handle(cx)
+            p.focus_handle(cx)
                 .contains_focused(window, cx)
                 .then(|| p.terminal_id.clone())
         })

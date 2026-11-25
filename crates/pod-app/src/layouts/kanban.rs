@@ -350,7 +350,7 @@ impl Board {
         if let Some(panel) = self.drawer_panel(window, cx)
             && focus
         {
-            let f = panel.read(cx).view.read(cx).focus_handle(cx);
+            let f = panel.read(cx).focus_handle(cx);
             f.focus(window, cx);
         }
         self.notify_all(cx);
@@ -358,13 +358,10 @@ impl Board {
 
     /// The window's live terminal panel whose view holds the focus.
     fn focused_panel(&self, window: &Window, cx: &App) -> Option<Entity<TerminalPanel>> {
-        self.actions.terminal_panels(cx).into_iter().find(|p| {
-            p.read(cx)
-                .view
-                .read(cx)
-                .focus_handle(cx)
-                .contains_focused(window, cx)
-        })
+        self.actions
+            .terminal_panels(cx)
+            .into_iter()
+            .find(|p| p.read(cx).focus_handle(cx).contains_focused(window, cx))
     }
 
     /// F6: board ↔ drawer.

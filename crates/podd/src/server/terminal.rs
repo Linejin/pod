@@ -357,6 +357,7 @@ pub struct Terminal {
     expect: Mutex<Expectations>,
     /// What a person typed (attach input): unsent drafts (docs/19 짠4.3).
     human: Mutex<pod_orch::wake::DraftTracker>,
+    pub(super) chat_input: Mutex<super::chat::InputGuard>,
     /// `terminal.input_once` streams (v20).
     input_ledger: Mutex<InputLedger>,
 }
@@ -470,6 +471,7 @@ impl Terminal {
             last_output_ms: AtomicU64::new(0),
             expect: Mutex::new(Expectations::default()),
             human: Mutex::new(Default::default()),
+            chat_input: Mutex::new(Default::default()),
             input_ledger: Mutex::new(InputLedger::default()),
         });
         let t = term.clone();
@@ -558,6 +560,7 @@ impl Terminal {
             last_output_ms: AtomicU64::new(0),
             expect: Mutex::new(Expectations::default()),
             human: Mutex::new(Default::default()),
+            chat_input: Mutex::new(Default::default()),
             input_ledger: Mutex::new(InputLedger::default()),
             id,
         }))
@@ -714,6 +717,8 @@ impl Terminal {
     /// [`Terminal::input`] that says why input was refused: the program has
     /// not read [`INPUT_BUDGET`] bytes yet, or the holder is gone.
     pub fn try_input(&self, bytes: Vec<u8>) -> Result<(), InputRefused> {
+        let mut chat = self.chat_input.lock().unwrap();
+        chat.cli(&bytes);
         self.status.on_input(&bytes);
         self.to_holder.try_input(bytes)
     }

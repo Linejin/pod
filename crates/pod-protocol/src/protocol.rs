@@ -12,6 +12,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub use crate::chat_protocol::*;
 pub use crate::discovery_protocol::*;
 pub use crate::files_protocol::*;
 pub use crate::mobile_protocol::*;
@@ -1409,6 +1410,8 @@ pub fn schema() -> Value {
         entry::<OrchLimitsSet>(),
         entry::<OrchWait>(),
         entry::<OrchCommit>(),
+        entry::<AgentChatRead>(),
+        entry::<AgentChatSend>(),
         entry::<SessionsListMethod>(),
         entry::<SessionsScan>(),
         entry::<SessionsSettings>(),

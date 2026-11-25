@@ -1,5 +1,10 @@
 # 세션 찾기: 이 PC의 에이전트 세션을 Pod에 등록
 
+2026-11-25 추가: [CLI / 채팅 보기](usage/agent-cli-chat.md)는 선택한 로컬 Pod
+터미널의 인증된 훅·현재 프로세스 소유권·공급자 thread를 별도로 검증한다.
+발견의 옵트인 기본값은 그대로이며 `guessed`나 cwd 일치만으로 채팅 내용을
+읽거나 메시지를 보낼 수 없다. 전환은 `sessions.resume`을 호출하지 않는다.
+
 작성일: 2026-11-10 · 코드: `crates/pod-discover`, `crates/podd/src/server/discovery.rs`·`discovery_protocol.rs`, `crates/pod-cli/src/sessions.rs`, `crates/pod-app/src/sessions_ui.rs` · 관련: [03 (podd 프로토콜)](03-podd-p0.md), [08 (저장소·작업)](08-tasks.md), [04](04-status-detection-research.md)·[07 (상태)](07-pod-status.md)
 
 Pod 밖에서 시작한 Claude Code·Codex 세션(지난 세션과 지금 도는 세션)을 찾아 "발견된 세션" 목록에 보여 주고, Pod 저장소·작업에 연결하고, Pod 터미널에서 이어서 실행(재개)할 수 있게 한다.

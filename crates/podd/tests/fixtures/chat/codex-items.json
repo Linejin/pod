@@ -1,0 +1,6 @@
+{"data":[
+  {"turnId":"turn-a","item":{"id":"a1","type":"agentMessage","text":"Fixture response"}},
+  {"turnId":"turn-a","item":{"id":"r1","type":"reasoning","summary":["PRIVATE reasoning fixture"],"content":["PRIVATE content"]}},
+  {"turnId":"turn-a","item":{"id":"t1","type":"commandExecution","aggregatedOutput":"PRIVATE tool output"}},
+  {"turnId":"turn-a","item":{"id":"u1","type":"userMessage","content":[{"type":"text","text":"Fixture prompt"}]}}
+],"nextCursor":null}
