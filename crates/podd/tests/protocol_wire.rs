@@ -430,11 +430,25 @@ fn check_samples(d: &mut Diffs, golden: &Value, owner: &str, key: &str, rt: Roun
 // ───────────────────────────── tests ─────────────────────────────
 
 /// `podd::protocol::schema()` is the master schema, key order aside.
+// Only these additive, method-probed chat APIs are outside the v22 baseline.
+fn baseline_schema(mut value: Value) -> Value {
+    for name in [AgentChatRead::NAME, AgentChatSend::NAME] {
+        assert!(
+            value["methods"]
+                .as_object_mut()
+                .unwrap()
+                .remove(name)
+                .is_some()
+        );
+    }
+    value
+}
+
 #[test]
 fn schema_matches_master_golden() {
     let golden = load(SCHEMA);
     let mut d = Diffs::default();
-    let now = schema();
+    let now = baseline_schema(schema());
     for part in ["protocol", "min_protocol", "transport", "error"] {
         d.check(format!("schema.{part}"), &now[part], &golden[part]);
     }
@@ -467,7 +481,10 @@ fn podd_schema_command_prints_the_golden() {
         .expect("run podd schema");
     assert!(out.status.success(), "{out:?}");
     let printed: Value = serde_json::from_slice(&out.stdout).expect("schema JSON");
-    assert!(printed == load(SCHEMA), "podd schema differs from {SCHEMA}");
+    assert!(
+        baseline_schema(printed) == load(SCHEMA),
+        "podd schema differs from {SCHEMA}"
+    );
 }
 
 /// Methods and notifications: the same names, and every golden sample of
@@ -485,7 +502,7 @@ fn every_method_and_notification_roundtrips_its_golden_samples() {
         .keys()
         .map(String::as_str)
         .collect();
-    let s = schema();
+    let s = baseline_schema(schema());
     let in_schema: BTreeSet<&str> = s["methods"]
         .as_object()
         .unwrap()

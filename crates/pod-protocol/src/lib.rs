@@ -25,6 +25,7 @@ macro_rules! method {
     };
 }
 
+pub mod chat_protocol;
 pub mod discovery_protocol;
 pub mod files_protocol;
 pub mod mobile_protocol;
@@ -425,11 +426,25 @@ mod wire_golden {
     }
 
     /// `schema()` is the master schema, key order aside.
+    // Only these additive, method-probed chat APIs are outside the v22 baseline.
+    fn baseline_schema(mut value: Value) -> Value {
+        for name in [AgentChatRead::NAME, AgentChatSend::NAME] {
+            assert!(
+                value["methods"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove(name)
+                    .is_some()
+            );
+        }
+        value
+    }
+
     #[test]
     fn schema_matches_master_golden() {
         let golden = load(SCHEMA);
         let mut d = Diffs::default();
-        let now = schema();
+        let now = baseline_schema(schema());
         for part in ["protocol", "min_protocol", "transport", "error"] {
             d.check(format!("schema.{part}"), &now[part], &golden[part]);
         }
@@ -458,7 +473,7 @@ mod wire_golden {
     #[test]
     fn every_method_and_notification_roundtrips_its_golden_samples() {
         let golden = load(WIRE);
-        let s = schema();
+        let s = baseline_schema(schema());
         let mut d = Diffs::default();
 
         let methods = method_types();

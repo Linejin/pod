@@ -440,6 +440,8 @@ mod tests {
             ModCommand::NAME,
             MobileRevoke::NAME,
             SessionsResume::NAME,
+            AgentChatRead::NAME,
+            AgentChatSend::NAME,
             "mobile.test.call",
             "orch.nope",
             "",

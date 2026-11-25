@@ -244,7 +244,7 @@ impl ReviewView {
                 .actions
                 .terminal_panels(cx)
                 .into_iter()
-                .find(|p| p.read(cx).view.read(cx).focus_handle(cx).is_focused(window))
+                .find(|p| p.read(cx).focus_handle(cx).is_focused(window))
                 .map(|p| p.read(cx).terminal_id.clone());
             // Panels other than terminals and reviews (a rise shows the dock).
             let signature = self.actions.read(cx, |f| f.other_panels())?;
@@ -421,7 +421,7 @@ impl ReviewView {
     fn terminal_focus(&self, id: &str, cx: &App) -> Option<FocusHandle> {
         let own = self.own_panels.get(id).cloned();
         let p = own.or_else(|| self.actions.terminal_panel(id, cx))?;
-        Some(p.read(cx).view.read(cx).focus_handle(cx))
+        Some(p.read(cx).focus_handle(cx))
     }
 
     /// Select task `id` in the list (switching the canvas) and focus its row.
@@ -459,7 +459,7 @@ impl ReviewView {
             }
             Region::Terminal(id) => {
                 if let Some(p) = self.panel_for(id, window, cx) {
-                    p.read(cx).view.read(cx).focus_handle(cx).focus(window, cx);
+                    p.read(cx).focus_handle(cx).focus(window, cx);
                 }
             }
         }
@@ -610,13 +610,7 @@ impl ReviewView {
             .actions
             .terminal_panels(cx)
             .into_iter()
-            .find(|p| {
-                p.read(cx)
-                    .view
-                    .read(cx)
-                    .focus_handle(cx)
-                    .contains_focused(window, cx)
-            })
+            .find(|p| p.read(cx).focus_handle(cx).contains_focused(window, cx))
             .map(|p| p.read(cx).terminal_id.clone());
         let review_task = self
             .actions

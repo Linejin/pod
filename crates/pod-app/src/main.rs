@@ -28,6 +28,7 @@ mod attach;
 mod auto_open;
 #[cfg(windows)]
 mod browser_panel;
+mod chat_ui;
 mod chrome;
 mod editor_panel;
 mod fixture_scenes;
@@ -205,6 +206,11 @@ fn install(cx: &mut App) {
         KeyBinding::new("ctrl-shift-t", NewTerminal, None),
         KeyBinding::new("ctrl-shift-g", ArrangeGrid, None),
         KeyBinding::new("ctrl-shift-r", OpenReview, None),
+        KeyBinding::new(
+            "ctrl-shift-h",
+            panel::ToggleAgentChat,
+            Some("PodAgentPanel"),
+        ),
     ]);
     review::bind_keys(cx);
     // Editor keys live in the `PodEditor` context; Ctrl+P outside it opens
@@ -353,6 +359,14 @@ fn main() {
                     cx.background_executor().timer(Duration::from_millis(600)).await;
                     let _ = workspace.update_in(cx, |w, window, cx| {
                         if scene == "palette" { w.open_jump(window, cx); }
+                        else if scene == "agent-chat" {
+                            w.open_terminal("fixture-1", false, window, cx);
+                            for panel in w.live_panels() {
+                                if panel.read(cx).terminal_id == "fixture-1" {
+                                    panel.update(cx, |p, cx| p.set_chat_visible(true, window, cx));
+                                }
+                            }
+                        }
                         else if scene == "inspect" { w.focused_terminal = Some("fixture-1".into()); w.open_inspector(window, cx); }
                         else if scene == "review" { w.open_review("sample/task-000", window, cx); }
                         else if scene == "hooks-preview" { w.request_hook_install(window, cx); }

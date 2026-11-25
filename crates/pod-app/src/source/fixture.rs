@@ -39,6 +39,17 @@ impl PoddSource {
                         let _ = reply.send(Ok(json!({"comments": []})));
                     } else if method == "review.deliveries" {
                         let _ = reply.send(Ok(json!({"deliveries": []})));
+                    } else if method == "agent.chat.read" {
+                        let _ = reply.send(Ok(json!({
+                            "session":"fixture-codex-session", "cwd":"C:/fixtures/sample",
+                            "provider":"Codex (UI fixture)", "version":"0.172.0",
+                            "state":"working", "truncated":false, "ticket":null,
+                            "notice":"응답 중 — 완료 후 후속 메시지를 보낼 수 있습니다. (합성 화면)",
+                            "messages":[
+                                {"id":"u1","role":"user","text":"같은 작업의 CLI와 채팅 보기를 전환해 주세요."},
+                                {"id":"a1","role":"assistant","text":"기존 터미널과 세션을 유지하며 응답을 확인하고 있습니다.\n이 화면은 실제 공급자 대화가 아닌 UI fixture입니다."}
+                            ]
+                        })));
                     }
                 }
             })

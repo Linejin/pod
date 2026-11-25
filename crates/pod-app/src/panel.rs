@@ -10,6 +10,8 @@ use std::rc::Rc;
 use futures::StreamExt;
 use futures::channel::mpsc;
 use gpui_kit::base::dock::{Panel, PanelEvent, PanelInfo, PanelState};
+use gpui_kit::component::Sizable as _;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
@@ -24,6 +26,7 @@ use crate::source::PoddSource;
 use crate::workspace::{Workspace, WorkspaceAction};
 
 pub const PANEL_NAME: &str = "PodTerminal";
+actions!(pod_agent_panel, [ToggleAgentChat]);
 
 /// Sends what the user does to podd: input via `terminal.input`, the grid
 /// size via `terminal.resize` (and remembers it for the next attach).
@@ -159,6 +162,8 @@ pub struct TerminalPanel {
     program_title: Option<String>,
     /// Which service runs here (docs/10 §D5.11), set by the workspace with the label.
     agent: Option<crate::agent_kind::AgentKind>,
+    pub(crate) chat: Entity<crate::chat_ui::ChatView>,
+    chat_visible: bool,
     pub link: PanelLink,
     size: Rc<Cell<Option<(u16, u16)>>>,
     reset: Rc<Cell<bool>>,
@@ -266,6 +271,9 @@ impl TerminalPanel {
             }
         });
 
+        let chat = cx.new(|cx| {
+            crate::chat_ui::ChatView::new(source.clone(), terminal_id.clone(), window, cx)
+        });
         Self {
             terminal_id,
             view,
@@ -274,6 +282,8 @@ impl TerminalPanel {
             label,
             program_title: None,
             agent: None,
+            chat,
+            chat_visible: false,
             link: PanelLink::Attaching,
             size,
             reset,
@@ -355,9 +365,30 @@ impl TerminalPanel {
 
     pub fn set_agent(&mut self, agent: crate::agent_kind::AgentKind, cx: &mut Context<Self>) {
         if self.agent.as_ref() != Some(&agent) {
+            if !agent.is_agent() {
+                self.chat_visible = false;
+                self.chat.update(cx, |v, cx| v.show(false, cx));
+            }
             self.agent = Some(agent);
             cx.notify();
         }
+    }
+
+    pub(crate) fn set_chat_visible(
+        &mut self,
+        visible: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.chat_visible = visible && self.agent.as_ref().is_some_and(|a| a.is_agent());
+        self.chat.update(cx, |v, cx| v.show(self.chat_visible, cx));
+        let focus = if self.chat_visible {
+            self.chat.read(cx).preferred_focus(cx)
+        } else {
+            self.focus_handle(cx)
+        };
+        window.focus(&focus, cx);
+        cx.notify();
     }
 
     fn title_text(&self) -> SharedString {
@@ -399,7 +430,11 @@ impl EventEmitter<PanelEvent> for TerminalPanel {}
 
 impl Focusable for TerminalPanel {
     fn focus_handle(&self, cx: &App) -> FocusHandle {
-        self.view.read(cx).focus_handle(cx)
+        if self.chat_visible {
+            self.chat.read(cx).focus_handle(cx)
+        } else {
+            self.view.read(cx).focus_handle(cx)
+        }
     }
 }
 
@@ -508,7 +543,7 @@ impl gpui_kit::component::dock::Panel for TerminalPanel {
 }
 
 impl Render for TerminalPanel {
-    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut style = StyleRefinement::default();
         style.size.width = Some(relative(1.).into());
         style.size.height = Some(relative(1.).into());
@@ -549,10 +584,55 @@ impl Render for TerminalPanel {
         };
         div()
             .size_full()
+            .flex()
+            .flex_col()
             .relative()
             .p_2()
             .bg(hsla_of(crate::theme::tokens().terminal_bg))
-            .child(self.view.clone().cached(style))
+            .when(self.agent.as_ref().is_some_and(|a| a.is_agent()), |d| {
+                d.key_context("PodAgentPanel")
+                    .on_action(cx.listener(|p, _: &ToggleAgentChat, window, cx| {
+                        p.set_chat_visible(!p.chat_visible, window, cx);
+                    }))
+                    .child(
+                        div()
+                            .flex()
+                            .gap_1()
+                            .pb_1()
+                            .child(
+                                Button::new("agent-surface-cli")
+                                    .small()
+                                    .ghost()
+                                    .label("CLI")
+                                    .when(!self.chat_visible, |b| b.primary())
+                                    .on_click(cx.listener(|p, _, window, cx| {
+                                        p.set_chat_visible(false, window, cx);
+                                    })),
+                            )
+                            .child(
+                                Button::new("agent-surface-chat")
+                                    .small()
+                                    .ghost()
+                                    .label("채팅")
+                                    .tooltip("CLI / 채팅 전환 · Ctrl+Shift+H")
+                                    .when(self.chat_visible, |b| b.primary())
+                                    .on_click(cx.listener(|p, _, window, cx| {
+                                        p.set_chat_visible(true, window, cx);
+                                    })),
+                            ),
+                    )
+            })
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .w_full()
+                    .child(if self.chat_visible {
+                        self.chat.clone().into_any_element()
+                    } else {
+                        self.view.clone().cached(style).into_any_element()
+                    }),
+            )
             .when_some(banner, |d, (text, color)| {
                 d.child(
                     div()

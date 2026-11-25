@@ -8,6 +8,8 @@ Pod는 Claude Code·Codex 같은 터미널 에이전트를 작업(git worktree)�
 
 ## 기능
 
+- **에이전트 CLI / 채팅 보기(실험적)** — 확인된 로컬 Codex 세션의 대화와 상태를 같은 터미널 패널에서 본다. [지원 조건·전송 제한·검증 범위](docs/usage/agent-cli-chat.md)
+
 - **죽지 않는 터미널** — 데몬 `podd` + holder 프로세스가 터미널을 유지한다. 앱을 다시 시작하거나 업그레이드해도 세션이 남고, 다시 붙으면 화면이 복원된다. 번들 ConPTY, 한글 IME, 넓은 글자, 스크롤백, 선택·복사 지원.
 - **에이전트 상태 감지** — 3계층: 에이전트 훅(Claude Code·Codex) > OSC 7501 상태 시퀀스 > 휴리스틱(타이틀·화면 패턴·프로세스). 상태마다 출처와 신뢰도를 함께 보여 준다. 다른 도구도 [OSC 7501 규격](docs/04-status-detection-research.md#44-pod-osc-상태-규격-v1-제안)으로 Pod에 상태를 보낼 수 있다.
 - **작업 = worktree + 터미널 트리** — 작업을 만들면 브랜치 `pod/<이름>`의 worktree와 에이전트 터미널이 생긴다. 에이전트는 `pod run/send/wait`으로 하위 에이전트를 띄우고 기다릴 수 있다.

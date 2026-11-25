@@ -15,6 +15,7 @@
 //! - `rediscover`: re-connecting to holders that survived a previous daemon.
 
 pub mod agent_launch;
+mod chat;
 pub mod codex_allowance;
 pub mod discovery;
 pub mod files;
