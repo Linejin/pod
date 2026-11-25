@@ -671,3 +671,24 @@ pub fn dense(w: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>
     }
     w.touch(cx);
 }
+
+/// `--fixture-scene project-graph[-open]`: the fixture repository's agent
+/// graph with tasks 001..003 started from task-000's Claude terminal
+/// (`fixture-0`), the approved sample's lead and three children. `-open` also
+/// expands task-002's agent (`fixture-6`) into its detail card.
+pub const GRAPH_SCENES: [&str; 2] = ["project-graph", "project-graph-open"];
+
+pub fn graph(scene: &str, w: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
+    for n in 1..=3 {
+        let id = format!("sample/task-{n:03}");
+        if let Some(k) = w.tasks.iter_mut().find(|k| k.id == id) {
+            k.parent_terminal = Some("fixture-0".into());
+        }
+    }
+    w.open_project_graph("sample", window, cx);
+    if scene == "project-graph-open"
+        && let Some(p) = w.orch.graph_panel.as_ref().and_then(|p| p.upgrade())
+    {
+        p.update(cx, |p, cx| p.toggle("fixture-6", cx));
+    }
+}

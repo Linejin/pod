@@ -5,7 +5,7 @@ use super::model::{EdgeKind, ParentNote};
 /// The sidebar action and the panel's tab name.
 pub const ACTION: &str = "에이전트 그래프";
 pub const GRAPH_NAME: &str = "프로젝트 에이전트 그래프";
-pub const HINT: &str = "이 저장소 작업의 에이전트 터미널과, podd가 기록한 시작 관계(작업 시작 · pod run)만 연결합니다. 노드를 선택하면 그 터미널을 엽니다.";
+pub const HINT: &str = "이 저장소 작업의 에이전트 터미널과, podd가 기록한 시작 관계(작업 시작 · pod run)만 연결합니다. 노드를 누르거나 Enter/Space로 펼쳐 상세를 보고, 카드 상단이나 Escape로 접습니다. 빈 곳을 끌어 이동하고 Ctrl+휠·+/-로 확대·축소합니다.";
 pub const LEGEND_TASK: &str = "작업 시작";
 pub const LEGEND_RUN: &str = "pod run";
 pub const EMPTY_TITLE: &str = "이 프로젝트에 에이전트가 없습니다";
@@ -23,6 +23,28 @@ pub const NOT_LISTED: &str = "podd 목록에 없음 — 열 수 없음";
 pub const CONNECTIONS: &str = "연결";
 pub const NO_CONNECTIONS: &str = "기록된 시작 관계가 없습니다. 각 에이전트는 따로 표시됩니다.";
 pub const NO_TASK: &str = "작업 없음";
+pub const NOT_LISTED_SHORT: &str = "목록에 없음";
+
+// Detail card rows (only values the app actually has).
+pub const ROW_KIND: &str = "종류";
+pub const ROW_TASK: &str = "작업";
+pub const ROW_GROUP: &str = "그룹";
+pub const ROW_PARENT: &str = "상위";
+pub const ROW_CHILDREN: &str = "하위";
+pub const ROW_EVIDENCE: &str = "근거";
+pub const ROW_DIAGNOSIS: &str = "진단";
+pub const ROW_ACTIVITY: &str = "활동";
+pub const ROOT: &str = "없음 (최상위)";
+pub const DIAG_OK: &str = "기록 문제 없음";
+pub const DIAG_NO_STATUS: &str = "podd가 이 에이전트의 상태를 보내지 않음";
+pub const DIAG_DUPLICATE: &str = "중복된 터미널 ID — 첫 기록만 표시";
+pub const DIAG_STALE: &str = "podd 연결 끊김 — 마지막으로 받은 상태";
+pub const OPEN_TERMINAL: &str = "터미널 열기";
+pub const ZOOM_TOOLS: &str = "그래프 확대·축소";
+pub const ZOOM_IN: &str = "확대 (+)";
+pub const ZOOM_OUT: &str = "축소 (-)";
+pub const ZOOM_FIT: &str = "전체 맞춤: 모든 에이전트와 연결을 보이는 영역에 맞춤";
+pub const ZOOM_FIT_SHORT: &str = "맞춤";
 
 pub fn tab_name(repo: &str) -> String {
     format!("{ACTION} · {repo}")
@@ -72,6 +94,46 @@ pub fn note_text(note: &ParentNote) -> String {
         ParentNote::SelfParent => "자기 자신을 상위로 기록 — 무시".into(),
         ParentNote::Cycle(p) => format!("{p}와 순환 관계 — 연결 생략"),
     }
+}
+
+/// The card's parent row: `리더 (c1) · 작업 시작`.
+pub fn parent_value(parent: &str, kind: EdgeKind) -> String {
+    format!("{parent} · {}", edge_kind(kind))
+}
+
+/// Status provenance podd reported: `출처 hook · 신뢰도 95%`.
+pub fn evidence(source: Option<&str>, confidence: f32) -> String {
+    format!(
+        "출처 {} · 신뢰도 {:.0}%",
+        source.unwrap_or("미확인"),
+        confidence * 100.
+    )
+}
+
+/// podd's blocked kind as the card's activity line (shown only when podd sent one).
+pub fn blocked_activity(kind: &str) -> String {
+    match kind {
+        "permission" => "권한 승인 대기".into(),
+        "question" => "질문에 답 대기".into(),
+        "auth" => "인증 필요".into(),
+        other => format!("사용자 확인 대기 ({other})"),
+    }
+}
+
+pub fn open_terminal_label(name: &str, present: bool) -> String {
+    if present {
+        format!("{name} {OPEN_TERMINAL}")
+    } else {
+        format!("{name} {OPEN_TERMINAL} — podd 목록에 없어 열 수 없음")
+    }
+}
+
+pub fn zoom_reset_label(zoom: f32) -> String {
+    format!("현재 배율 {:.0}% — 눌러서 100%로 (0)", zoom * 100.)
+}
+
+pub fn expanded_text(open: bool) -> &'static str {
+    if open { "상세 펼침" } else { "접힘" }
 }
 
 pub fn duplicates(ids: &[String]) -> String {
