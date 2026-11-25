@@ -429,12 +429,68 @@ fn check_samples(d: &mut Diffs, golden: &Value, owner: &str, key: &str, rt: Roun
 
 // ───────────────────────────── tests ─────────────────────────────
 
+/// Compare every pre-existing v22 schema after removing only the additive
+/// local-folder extension. Historical fixtures still cover old Git records.
+fn without_local_extension(mut schema: Value) -> Value {
+    schema["methods"]
+        .as_object_mut()
+        .unwrap()
+        .remove(TaskCreateLocal::NAME);
+    fn visit(v: &mut Value) {
+        match v {
+            Value::Object(m) => {
+                if m.get("properties").is_some_and(|p| {
+                    p.get("worktree_exists").is_some() && p.get("base_commit").is_some()
+                }) {
+                    m.get_mut("properties")
+                        .unwrap()
+                        .as_object_mut()
+                        .unwrap()
+                        .remove("kind");
+                }
+                if let Some(defs) = m.get_mut("$defs").and_then(Value::as_object_mut) {
+                    defs.remove("TaskKind");
+                }
+                for v in m.values_mut() {
+                    visit(v);
+                }
+            }
+            Value::Array(a) => {
+                for v in a {
+                    visit(v);
+                }
+            }
+            _ => {}
+        }
+    }
+    visit(&mut schema);
+    schema
+}
+
+#[test]
+fn local_extension_schema_and_wire_contract() {
+    let s = schema();
+    assert!(s["methods"][TaskCreateLocal::NAME].is_object());
+    let input = json!({"path":"C:/notes", "name":"notes", "agent":"shell"});
+    let p: LocalTaskCreateParams = serde_json::from_value(input.clone()).unwrap();
+    assert_eq!(serde_json::to_value(p).unwrap(), input);
+    assert!(
+        serde_json::from_value::<LocalTaskCreateParams>(
+            json!({"path":"C:/notes", "name":"notes", "branch":"main"})
+        )
+        .is_err()
+    );
+    assert_eq!(serde_json::to_value(TaskKind::Local).unwrap(), "local");
+    assert!(TaskKind::default().is_git());
+    assert_eq!(s["methods"].as_object().unwrap().len(), 112);
+}
+
 /// `podd::protocol::schema()` is the master schema, key order aside.
 #[test]
 fn schema_matches_master_golden() {
     let golden = load(SCHEMA);
     let mut d = Diffs::default();
-    let now = schema();
+    let now = without_local_extension(schema());
     for part in ["protocol", "min_protocol", "transport", "error"] {
         d.check(format!("schema.{part}"), &now[part], &golden[part]);
     }
@@ -467,7 +523,10 @@ fn podd_schema_command_prints_the_golden() {
         .expect("run podd schema");
     assert!(out.status.success(), "{out:?}");
     let printed: Value = serde_json::from_slice(&out.stdout).expect("schema JSON");
-    assert!(printed == load(SCHEMA), "podd schema differs from {SCHEMA}");
+    assert!(
+        without_local_extension(printed) == load(SCHEMA),
+        "podd schema differs from {SCHEMA}"
+    );
 }
 
 /// Methods and notifications: the same names, and every golden sample of
@@ -485,7 +544,7 @@ fn every_method_and_notification_roundtrips_its_golden_samples() {
         .keys()
         .map(String::as_str)
         .collect();
-    let s = schema();
+    let s = without_local_extension(schema());
     let in_schema: BTreeSet<&str> = s["methods"]
         .as_object()
         .unwrap()
@@ -531,7 +590,12 @@ fn every_method_and_notification_roundtrips_its_golden_samples() {
 fn constants_match_master_golden() {
     let golden = load(WIRE);
     let mut d = Diffs::default();
-    let now = constants();
+    let mut now = constants();
+    assert!(METHODS.contains(&TaskCreateLocal::NAME));
+    now["method_lists"]["METHODS"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|m| m != TaskCreateLocal::NAME);
     for (k, v) in golden["constants"].as_object().unwrap() {
         d.check(format!("constants.{k}"), &now[k], v);
     }

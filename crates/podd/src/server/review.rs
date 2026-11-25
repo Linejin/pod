@@ -443,7 +443,10 @@ impl Daemon {
     /// matches but comments/deliveries still name it (removed task).
     fn review_task_id(&self, s: &str) -> Result<String, RpcError> {
         match self.task_record(s) {
-            Ok(r) => Ok(r.id),
+            Ok(r) => {
+                r.require_git()?;
+                Ok(r.id)
+            }
             Err(e) => {
                 let st = self.orch.lock().unwrap();
                 if st.comments.iter().any(|c| c.task == s)
@@ -462,6 +465,7 @@ impl Daemon {
         p: ReviewAddParams,
     ) -> Result<ReviewCommentsResult, RpcError> {
         let rec = self.task_record(&p.task)?;
+        rec.require_git()?;
         if p.comments.is_empty() {
             return Err(invalid("comments must not be empty"));
         }
@@ -662,6 +666,7 @@ impl Daemon {
         p: ReviewSendParams,
     ) -> Result<DeliveryInfo, RpcError> {
         let rec = self.task_record(&p.task)?;
+        rec.require_git()?;
         // Select comments: explicit ids (any state but resolved) + all open ones.
         let comments: Vec<ReviewComment> = {
             let st = self.orch.lock().unwrap();

@@ -1171,7 +1171,8 @@ fn toolkit_catalog_keeps_its_bytes() {
     check("toolkit", &rows, 77, TOOLKIT_PIN);
 }
 
-const CONSTANTS_PIN: u64 = 14671821289662446785;
+// Local folder tasks share a task-name placeholder without a Git branch hint.
+const CONSTANTS_PIN: u64 = 14915272903821492385;
 const TEMPLATES_PIN: u64 = 2279962709339007975;
 const LABELS_PIN: u64 = 5616529307963690001;
 const TOOLKIT_PIN: u64 = 17072704162408452631;

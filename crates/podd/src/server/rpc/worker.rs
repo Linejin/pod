@@ -435,6 +435,7 @@ mod tests {
             ServerStop::NAME,
             RepoSet::NAME,
             TaskCreate::NAME,
+            TaskCreateLocal::NAME,
             TaskRemove::NAME,
             ReviewSend::NAME,
             ModCommand::NAME,

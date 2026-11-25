@@ -146,6 +146,7 @@ impl Daemon {
     }
 
     fn pr_worktree(rec: &TaskRecord) -> Result<PathBuf, RpcError> {
+        rec.require_git()?;
         let wt = PathBuf::from(&rec.worktree);
         if wt.is_dir() {
             Ok(wt)

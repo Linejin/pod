@@ -455,6 +455,15 @@ impl Workspace {
 
     /// Show the Review panel of `task_id` (focus the open one, else open it in the center).
     pub fn open_review(&mut self, task_id: &str, window: &mut Window, cx: &mut Context<Self>) {
+        if self.task(task_id).is_some_and(|t| t.local) {
+            self.raise_toast(
+                ToastKind::Info,
+                "로컬 폴더 작업",
+                "로컬 작업에서는 diff·PR·브랜치 기능을 사용하지 않습니다.",
+                cx,
+            );
+            return;
+        }
         if !self.caps.review {
             self.raise_toast(
                 ToastKind::Warning,

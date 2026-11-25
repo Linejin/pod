@@ -694,11 +694,26 @@ impl Render for Sidebar {
                                         let id = id.clone();
                                         let ws = sidebar.ws.clone();
                                         move |menu, _, _| {
+                                            let reopen_ws = ws.clone();
+                                            let reopen_id = id.clone();
                                             let (a, b, c, f) =
                                                 (ws.clone(), ws.clone(), ws.clone(), ws.clone());
                                             let (ia, ib, ic, ifl) =
                                                 (id.clone(), id.clone(), id.clone(), id.clone());
                                             menu.item(
+                                                PopupMenuItem::new("작업 다시 열기").on_click(
+                                                    move |_, window, cx| {
+                                                        let _ = reopen_ws.update(cx, |w, cx| {
+                                                            w.reopen_task(
+                                                                reopen_id.clone(),
+                                                                window,
+                                                                cx,
+                                                            )
+                                                        });
+                                                    },
+                                                ),
+                                            )
+                                            .item(
                                                 PopupMenuItem::new(crate::strings::TASK_DETAILS)
                                                     .on_click(move |_, window, cx| {
                                                         let _ = a.update(cx, |w, cx| {

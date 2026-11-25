@@ -17,6 +17,7 @@ pub(crate) fn run(cmd: TaskCmd, ctx: &CliContext) -> anyhow::Result<ExitCode> {
         TaskCmd::Session(cmd) => session::task_cmd(cmd, c, json)?,
         TaskCmd::New {
             repo,
+            local,
             name,
             branch,
             brief,
@@ -52,31 +53,57 @@ pub(crate) fn run(cmd: TaskCmd, ctx: &CliContext) -> anyhow::Result<ExitCode> {
                     })
                 })
             };
-            let t = c.call::<TaskCreate>(&TaskCreateParams {
-                repo,
-                name: name.unwrap_or_default(),
-                base,
-                agent,
-                prompt,
-                parent_terminal: parent,
-                cols,
-                rows,
-                branch,
-                brief,
-                setup: setup.map(|s| match s {
-                    SetupArg::Run => SetupPolicy::Run,
-                    SetupArg::Skip => SetupPolicy::Skip,
-                    SetupArg::Inherit => SetupPolicy::Inherit,
-                }),
-                setup_mode: wait_setup.then_some(SetupMode::Wait),
-                open_hint,
-                ..Default::default()
-            })?;
+            let t = if local {
+                let name =
+                    name.ok_or_else(|| anyhow::anyhow!("local folder tasks require a name"))?;
+                let path = std::fs::canonicalize(&repo)?;
+                c.call::<TaskCreateLocal>(&LocalTaskCreateParams {
+                    path: path.display().to_string(),
+                    name,
+                    agent,
+                    prompt,
+                    parent_terminal: parent,
+                    cols,
+                    rows,
+                    open_hint,
+                })?
+            } else {
+                c.call::<TaskCreate>(&TaskCreateParams {
+                    repo,
+                    name: name.unwrap_or_default(),
+                    base,
+                    agent,
+                    prompt,
+                    parent_terminal: parent,
+                    cols,
+                    rows,
+                    branch,
+                    brief,
+                    setup: setup.map(|s| match s {
+                        SetupArg::Run => SetupPolicy::Run,
+                        SetupArg::Skip => SetupPolicy::Skip,
+                        SetupArg::Inherit => SetupPolicy::Inherit,
+                    }),
+                    setup_mode: wait_setup.then_some(SetupMode::Wait),
+                    open_hint,
+                    ..Default::default()
+                })?
+            };
             if json {
                 print_json(&t);
             } else {
                 let term = t.terminals.first().map(|x| x.id.as_str()).unwrap_or("-");
-                println!("{}  {}  {}  {}", t.id, term, t.branch, t.worktree);
+                println!(
+                    "{}  {}  {}  {}",
+                    t.id,
+                    term,
+                    if t.kind == TaskKind::Local {
+                        "local folder"
+                    } else {
+                        &t.branch
+                    },
+                    t.worktree
+                );
             }
         }
         TaskCmd::Ls { repo } => {
@@ -187,7 +214,7 @@ pub(crate) fn run(cmd: TaskCmd, ctx: &CliContext) -> anyhow::Result<ExitCode> {
                     if r.worktree_removed {
                         "removed"
                     } else {
-                        "not found"
+                        "preserved or absent"
                     },
                     if r.branch_deleted { "deleted" } else { "kept" }
                 );
@@ -227,6 +254,12 @@ fn task_row(t: &TaskInfo) -> Vec<String> {
                 .map(|c| format!("{} {}", short_sha(&c.sha), c.summary))
                 .unwrap_or_default(),
         ),
+        None if t.kind == TaskKind::Local => (
+            "-".into(),
+            "-".into(),
+            "-".into(),
+            t.git_error.clone().unwrap_or_default(),
+        ),
         None => (
             "?".into(),
             "?".into(),
@@ -238,7 +271,11 @@ fn task_row(t: &TaskInfo) -> Vec<String> {
         t.id.clone(),
         status::task_status_cell(t),
         task_terminals(t),
-        t.branch.clone(),
+        if t.kind == TaskKind::Local {
+            "local folder".into()
+        } else {
+            t.branch.clone()
+        },
         ahead,
         behind,
         dirty,
@@ -249,6 +286,14 @@ fn task_row(t: &TaskInfo) -> Vec<String> {
 fn print_task(t: &TaskInfo) {
     let kv = |k: &str, v: &str| println!("{k:<10} {v}");
     kv("task", &t.id);
+    kv(
+        "kind",
+        if t.kind == TaskKind::Local {
+            "local folder"
+        } else {
+            "git worktree"
+        },
+    );
     kv("agent", &t.agent.to_string());
     if let Some(p) = &t.prompt {
         kv("prompt", p);
@@ -295,6 +340,15 @@ fn print_task(t: &TaskInfo) {
                 );
             }
         }
-        None => kv("git", t.git_error.as_deref().unwrap_or("unavailable")),
+        None => kv(
+            "git",
+            t.git_error
+                .as_deref()
+                .unwrap_or(if t.kind == TaskKind::Local {
+                    "not applicable"
+                } else {
+                    "unavailable"
+                }),
+        ),
     }
 }

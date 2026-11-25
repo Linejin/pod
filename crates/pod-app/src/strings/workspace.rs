@@ -65,8 +65,7 @@ pub const PODD_PROTOCOL_V5_REVIEW_IS_REQUIRED: &str = "podd 프로토콜 v5 (rev
 pub const NO_SUCH_TASK: &str = "작업을 찾을 수 없습니다";
 pub const NO_TASK_TO_REVIEW: &str = "리뷰할 작업이 없습니다";
 pub const CREATE_A_TASK_FIRST_TASK: &str = "먼저 새 작업을 만드세요.";
-pub const TASK_NAME_E_G_FIX_LOGIN_BRANCH_POD_NAME: &str =
-    "작업 이름 (예: fix-login, 브랜치 pod/<name>)";
+pub const TASK_NAME_E_G_FIX_LOGIN_BRANCH_POD_NAME: &str = "작업명 (예: fix-login)";
 
 pub const OPTIONAL_FIRST_PROMPT_CLAUDE_CODEX: &str = "첫 요청 (선택, claude / codex)";
 

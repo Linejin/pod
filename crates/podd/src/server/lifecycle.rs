@@ -243,6 +243,15 @@ impl Daemon {
         &self,
         rec: &TaskRecord,
     ) -> (Option<TaskGit>, Option<String>, bool) {
+        if rec.kind == TaskKind::Local {
+            return (
+                None,
+                super::tasks::local_directory(&rec.worktree)
+                    .err()
+                    .map(|e| e.message),
+                false,
+            );
+        }
         let wt = PathBuf::from(&rec.worktree);
         if !wt.is_dir() {
             return (None, Some("worktree directory is missing".into()), false);

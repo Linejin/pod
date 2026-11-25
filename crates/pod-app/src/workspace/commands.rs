@@ -183,6 +183,67 @@ impl Workspace {
         }
     }
 
+    /// Reopen the existing agent terminal, or start its recorded agent again.
+    pub(crate) fn reopen_task(
+        &mut self,
+        task: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(id) = self
+            .task(&task)
+            .and_then(|t| {
+                t.terminals
+                    .iter()
+                    .find(|id| self.terminal(id).is_some_and(|t| t.is_running()))
+            })
+            .cloned()
+        {
+            self.open_terminal(&id, false, window, cx);
+            return;
+        }
+        use podd::protocol::{Method, TaskResume, TaskResumeResult};
+        let rx = self
+            .source
+            .request(TaskResume::NAME, serde_json::json!({"task": task}));
+        cx.spawn_in(window, async move |this, cx| {
+            let result = rx
+                .await
+                .unwrap_or_else(|_| {
+                    Err(crate::source::SourceError {
+                        code: None,
+                        message: "podd connection closed".into(),
+                    })
+                })
+                .and_then(|v| {
+                    serde_json::from_value::<TaskResumeResult>(v).map_err(|e| {
+                        crate::source::SourceError {
+                            code: None,
+                            message: e.to_string(),
+                        }
+                    })
+                });
+            let _ = this.update_in(cx, |w, window, cx| match result {
+                Ok(r) => {
+                    w.source.refresh_tasks();
+                    if let Some(t) = r
+                        .terminal
+                        .and_then(|t| serde_json::to_value(t).ok())
+                        .and_then(|v| crate::vm::TerminalVm::from_json(&v))
+                    {
+                        let id = t.id.clone();
+                        w.terminals.retain(|x| x.id != id);
+                        w.terminals.push(t);
+                        w.refresh_labels(cx);
+                        w.open_terminal(&id, false, window, cx);
+                    }
+                }
+                Err(e) => w.raise_toast(ToastKind::Error, "작업 재열기 실패", e.message, cx),
+            });
+        })
+        .detach();
+    }
+
     /// Add a shell terminal to a task (cwd = its worktree).
     pub(crate) fn task_terminal(
         &mut self,

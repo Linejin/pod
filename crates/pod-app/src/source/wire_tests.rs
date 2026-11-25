@@ -373,6 +373,7 @@ fn command(v: &Value) -> Option<(Cmd, Pending)> {
         "task_create" => {
             let (tx, rx) = oneshot::channel();
             let spec = TaskSpec {
+                local_path: text(&a["local_path"]),
                 repo: s("repo"),
                 name: s("name"),
                 base: text(&a["base"]),
@@ -650,5 +651,32 @@ fn wire_golden_matches_the_pre_split_source() {
         "{} of {seen} wire cases differ from the golden:\n{}",
         failures.len(),
         failures.join("\n")
+    );
+}
+
+#[test]
+fn local_create_does_not_fall_back_to_git_on_an_old_daemon() {
+    let daemon = FakeDaemon::new(
+        &json!({}),
+        &json!({
+            "task.createLocal": {"error": {"code": codes::METHOD_NOT_FOUND, "message": "unknown method"}}
+        }),
+    );
+    let (_cmds, rx) = std_mpsc::channel();
+    let (etx, _erx) = mpsc::unbounded();
+    let mut c = Control::new(absent_pipe(), rx, etx);
+    c.client = Some(daemon.client());
+    let (cmd, pending) = command(&json!({"task_create": {
+        "local_path": "C:/notes", "name": "notes", "repo": "ignored", "agent": "shell"
+    }}))
+    .unwrap();
+    assert!(c.handle(cmd).is_ok());
+    assert_eq!(pending.settle()["err"]["code"], codes::METHOD_NOT_FOUND);
+    let sent = daemon.sent();
+    assert_eq!(sent.as_array().unwrap().len(), 1);
+    assert_eq!(sent[0]["method"], "task.createLocal");
+    assert_eq!(
+        sent[0]["params"],
+        json!({"path":"C:/notes", "name":"notes", "agent":"shell"})
     );
 }

@@ -136,6 +136,7 @@ impl SourceError {
 /// `task.create` input from the New Task dialog.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TaskSpec {
+    pub local_path: Option<String>,
     pub repo: String,
     pub name: String,
     pub base: Option<String>,

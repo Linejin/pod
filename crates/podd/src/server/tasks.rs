@@ -1,5 +1,5 @@
-//! Repositories and tasks: one task = one git worktree on branch `pod/<name>`
-//! + the terminal(s) working in it.
+//! Repositories and tasks: a Git worktree or an existing user-owned local
+//! folder, plus the terminal(s) working in it. Local folders are never removed.
 //!
 //! The registry is a small JSON file (`<state_dir>\tasks\registry.json`,
 //! written atomically via a temp file + rename). Terminals keep living in
@@ -39,6 +39,8 @@ pub struct RepoRecord {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TaskRecord {
+    #[serde(default, skip_serializing_if = "TaskKind::is_git")]
+    pub kind: TaskKind,
     pub id: String,
     pub repo: String,
     pub name: String,
@@ -85,6 +87,16 @@ pub struct TaskRecord {
 }
 
 impl TaskRecord {
+    pub(super) fn require_git(&self) -> Result<(), RpcError> {
+        if self.kind == TaskKind::Local {
+            return Err(RpcError::new(
+                codes::INVALID_PARAMS,
+                "Git operations are unavailable for local folder tasks",
+            ));
+        }
+        Ok(())
+    }
+
     /// The agent terminal: recorded, else (older records) the first one.
     pub fn agent_terminal_id(&self) -> Option<&str> {
         match &self.agent_terminal {
@@ -190,6 +202,25 @@ impl Registry {
             .max()
             .unwrap_or(0)
     }
+}
+
+/// Validate an existing user-owned directory without invoking Git or creating it.
+pub(super) fn local_directory(path: &str) -> Result<PathBuf, RpcError> {
+    let invalid = |e| {
+        RpcError::new(
+            codes::INVALID_PARAMS,
+            format!("local folder {path:?} is unavailable: {e}"),
+        )
+    };
+    if !Path::new(path).is_absolute() {
+        return Err(invalid("use an absolute directory path".to_string()));
+    }
+    if path.trim().is_empty() {
+        return Err(invalid("enter an existing directory".to_string()));
+    }
+    let dir = std::fs::canonicalize(path).map_err(|e| invalid(e.to_string()))?;
+    std::fs::read_dir(&dir).map_err(|e| invalid(e.to_string()))?;
+    Ok(git::normalize(&dir))
 }
 
 /// Repository, task and branch names: `[A-Za-z0-9._-]`, 1..=64 chars, no
@@ -411,15 +442,58 @@ impl Daemon {
 
     // -- tasks --------------------------------------------------------------
 
+    pub(super) async fn task_create_local(
+        &self,
+        p: LocalTaskCreateParams,
+    ) -> Result<TaskInfo, RpcError> {
+        validate_name("task", &p.name)?;
+        self.create_task(
+            TaskCreateParams {
+                name: p.name,
+                agent: p.agent,
+                prompt: p.prompt,
+                parent_terminal: p.parent_terminal,
+                cols: p.cols,
+                rows: p.rows,
+                open_hint: p.open_hint,
+                ..Default::default()
+            },
+            Some(p.path),
+        )
+        .await
+    }
+
     pub(super) async fn task_create(&self, p: TaskCreateParams) -> Result<TaskInfo, RpcError> {
+        self.create_task(p, None).await
+    }
+
+    async fn create_task(
+        &self,
+        p: TaskCreateParams,
+        local_path: Option<String>,
+    ) -> Result<TaskInfo, RpcError> {
         let _op = self.task_ops.lock().await;
-        let repo = self
-            .registry
-            .lock()
-            .unwrap()
-            .repo(&p.repo)
-            .cloned()
-            .ok_or_else(|| repo_not_found(&p.repo))?;
+        let local = local_path.is_some();
+        let local_dir = local_path.as_deref().map(local_directory).transpose()?;
+        let repo = if let Some(path) = &local_dir {
+            // Synthetic context only, never registered as a repository. '@' cannot
+            // occur in a repository name, so task and terminal ids cannot collide.
+            RepoRecord {
+                name: "@local".into(),
+                path: path.display().to_string(),
+                added_ms: 0,
+                worktrees_root: None,
+                personal: None,
+                approved_hash: None,
+            }
+        } else {
+            self.registry
+                .lock()
+                .unwrap()
+                .repo(&p.repo)
+                .cloned()
+                .ok_or_else(|| repo_not_found(&p.repo))?
+        };
         for k in p.env.keys() {
             if k.is_empty() || k.contains(['=', '\0']) {
                 return Err(RpcError::new(
@@ -437,23 +511,22 @@ impl Daemon {
         };
         let id = format!("{}/{}", repo.name, name);
         let explicit_branch = p.branch.clone().filter(|b| !b.is_empty());
-        let branch = explicit_branch
-            .clone()
-            .unwrap_or_else(|| format!("pod/{name}"));
+        let branch = if local {
+            String::new()
+        } else {
+            explicit_branch
+                .clone()
+                .unwrap_or_else(|| format!("pod/{name}"))
+        };
         if branch.starts_with('-') {
             return Err(RpcError::new(
                 codes::INVALID_PARAMS,
                 format!("{branch:?} is not a valid branch name"),
             ));
         }
-        if self
-            .registry
-            .lock()
-            .unwrap()
-            .tasks
-            .iter()
-            .any(|t| t.id == id)
-        {
+        if self.registry.lock().unwrap().tasks.iter().any(|t| {
+            t.id == id || (local && t.kind == TaskKind::Local && t.name.eq_ignore_ascii_case(&name))
+        }) {
             return Err(RpcError::new(
                 codes::TASK_EXISTS,
                 format!("task {id} exists"),
@@ -514,17 +587,21 @@ impl Daemon {
             .open_hint
             .unwrap_or_else(|| sessions::default_open_hint(parent_terminal.is_some()));
 
-        let worktree = sessions::worktrees_root(self, &repo)
-            .join(&repo.name)
-            .join(&name);
-        if worktree.exists() {
+        let worktree = local_dir.unwrap_or_else(|| {
+            sessions::worktrees_root(self, &repo)
+                .join(&repo.name)
+                .join(&name)
+        });
+        if !local && worktree.exists() {
             return Err(RpcError::new(
                 codes::TASK_EXISTS,
                 format!("worktree directory {} already exists", worktree.display()),
             ));
         }
         let repo_path = PathBuf::from(&repo.path);
-        let (base, base_commit, branch_existed) = {
+        let (base, base_commit, branch_existed) = if local {
+            (String::new(), String::new(), false)
+        } else {
             let (repo_path, worktree, branch) =
                 (repo_path.clone(), worktree.clone(), branch.clone());
             let base = p.base.clone();
@@ -613,10 +690,12 @@ impl Daemon {
             let brief_file = brief_file.clone();
             async move {
                 let _ = blocking(move || {
-                    let _ = git::worktree_remove(&r, &w, true);
-                    let _ = git::worktree_prune(&r);
-                    if !branch_existed {
-                        let _ = git::branch_delete(&r, &b);
+                    if !local {
+                        let _ = git::worktree_remove(&r, &w, true);
+                        let _ = git::worktree_prune(&r);
+                        if !branch_existed {
+                            let _ = git::branch_delete(&r, &b);
+                        }
                     }
                     if let Some(f) = brief_file {
                         let _ = std::fs::remove_file(f);
@@ -630,7 +709,11 @@ impl Daemon {
         // 2. Repository config, read from the new worktree (= the base's content).
         let eff = {
             let w = worktree.clone();
-            let loaded = blocking(move || super::repo_config::load(&w)).await?;
+            let loaded = if local {
+                super::repo_config::Loaded::default()
+            } else {
+                blocking(move || super::repo_config::load(&w)).await?
+            };
             if let Some(e) = &loaded.error {
                 log(&format!("task {id}: {e} (ignored)"));
             }
@@ -671,6 +754,11 @@ impl Daemon {
         };
 
         let mut rec = TaskRecord {
+            kind: if local {
+                TaskKind::Local
+            } else {
+                TaskKind::Git
+            },
             id: id.clone(),
             repo: repo.name.clone(),
             name: name.clone(),
@@ -744,7 +832,7 @@ impl Daemon {
         let watch = self.start_setup(&mut rec, &eff, policy).await;
         #[cfg(debug_assertions)]
         self.test_hold_until_early_hook(&term.id).await;
-        {
+        let saved = {
             let mut reg = self.registry.lock().unwrap();
             // A SessionStart hook may have come before this registration.
             if let Some(s) = self
@@ -760,7 +848,22 @@ impl Daemon {
                 rec.agent_session = Some(s);
             }
             reg.tasks.push(rec.clone());
-            self.save_registry(&mut reg)?;
+            let result = self.save_registry(&mut reg);
+            if result.is_err() {
+                reg.tasks.retain(|t| t.id != id);
+            }
+            result
+        };
+        if let Err(e) = saved {
+            for tid in &rec.terminals {
+                let _ = self
+                    .rm(RmParams {
+                        target: TerminalRef::id(tid),
+                        force: true,
+                    })
+                    .await;
+            }
+            return Err(rollback(e).await);
         }
         log(&format!("task {id}: agent terminal {}", term.id));
         let setup_gates_brief = watch.is_some() && mode == SetupMode::Wait;
@@ -806,7 +909,12 @@ impl Daemon {
         };
         let wt = PathBuf::from(&rec.worktree);
         let worktree_exists = wt.is_dir();
-        let (git, git_error) = if worktree_exists {
+        let (git, git_error) = if rec.kind == TaskKind::Local {
+            (
+                None,
+                local_directory(&rec.worktree).err().map(|e| e.message),
+            )
+        } else if worktree_exists {
             let (base, commit) = (rec.base.clone(), rec.base_commit.clone());
             match blocking(move || git::facts(&wt, &base, &commit)).await {
                 Ok(Ok(g)) => (Some(g), None),
@@ -826,6 +934,7 @@ impl Daemon {
             )
         };
         TaskInfo {
+            kind: rec.kind,
             status,
             review,
             gates,
@@ -883,6 +992,7 @@ impl Daemon {
 
     pub(super) async fn task_diff(&self, p: TaskRef) -> Result<TaskDiffResult, RpcError> {
         let rec = self.task_record(&p.task)?;
+        rec.require_git()?;
         let wt = PathBuf::from(&rec.worktree);
         if !wt.is_dir() {
             return Err(git_err(format!("worktree {} is missing", wt.display())));
@@ -910,15 +1020,19 @@ impl Daemon {
         let _op = self.task_ops.lock().await;
         let rec = self.task_record(&p.task)?;
         let wt = PathBuf::from(&rec.worktree);
-        let repo_path = {
+        let local = rec.kind == TaskKind::Local;
+        let repo_path = if local {
+            PathBuf::new()
+        } else {
             let reg = self.registry.lock().unwrap();
-            reg.repo(&rec.repo).map(|r| PathBuf::from(&r.path))
-        }
-        .ok_or_else(|| repo_not_found(&rec.repo))?;
+            reg.repo(&rec.repo)
+                .map(|r| PathBuf::from(&r.path))
+                .ok_or_else(|| repo_not_found(&rec.repo))?
+        };
 
         // 0. Never a locked worktree or one with another worktree inside
         // (docs/19 §3.6), forced or not.
-        {
+        if !local {
             let (r, w) = (repo_path.clone(), wt.clone());
             let blocker = blocking(move || {
                 git::worktree_list(&r)
@@ -935,7 +1049,7 @@ impl Daemon {
         }
 
         // 1. Refuse to lose work unless forced.
-        if wt.is_dir() && !p.force {
+        if !local && wt.is_dir() && !p.force {
             let (w, base, commit) = (wt.clone(), rec.base.clone(), rec.base_commit.clone());
             let g = blocking(move || git::facts(&w, &base, &commit))
                 .await?
@@ -959,7 +1073,7 @@ impl Daemon {
         super::status::publish_task_removing(&rec.id, &rec.worktree, p.force, grace);
         if grace > 0 {
             tokio::time::sleep(Duration::from_millis(grace)).await;
-            if wt.is_dir() && !p.force {
+            if !local && wt.is_dir() && !p.force {
                 let (w, base, commit) = (wt.clone(), rec.base.clone(), rec.base_commit.clone());
                 let g = blocking(move || git::facts(&w, &base, &commit))
                     .await?
@@ -995,7 +1109,13 @@ impl Daemon {
 
         // 4. Worktree + branch. The branch goes only with proof it is merged.
         let (force, branch) = (p.force, rec.branch.clone());
-        let (worktree_removed, branch_deleted, branch_kept) = {
+        let (worktree_removed, branch_deleted, branch_kept) = if local {
+            (
+                false,
+                false,
+                Some("Local folder and files preserved; no Git changes".into()),
+            )
+        } else {
             let (repo_path, wt, want, r) =
                 (repo_path.clone(), wt.clone(), p.delete_branch, rec.clone());
             blocking(move || -> Result<(bool, bool, Option<String>), RpcError> {
@@ -1017,8 +1137,12 @@ impl Daemon {
 
         {
             let mut reg = self.registry.lock().unwrap();
+            let before = reg.tasks.clone();
             reg.tasks.retain(|t| t.id != rec.id);
-            self.save_registry(&mut reg)?;
+            if let Err(e) = self.save_registry(&mut reg) {
+                reg.tasks = before;
+                return Err(e);
+            }
         }
         log(&format!(
             "task rm {} (terminals {:?}, worktree removed {worktree_removed}, branch deleted {branch_deleted})",
@@ -1042,17 +1166,22 @@ impl Daemon {
         };
         let _op = self.task_ops.lock().await;
         let rec = self.task_record(&task)?;
+        if rec.kind == TaskKind::Local {
+            local_directory(&rec.worktree)?;
+        }
         p.cwd.get_or_insert_with(|| rec.worktree.clone());
         p.env
             .entry(ENV_TASK_ID.to_string())
             .or_insert_with(|| rec.id.clone());
         let info = self.run(p).await?;
-        {
-            let mut reg = self.registry.lock().unwrap();
-            if let Some(t) = reg.tasks.iter_mut().find(|t| t.id == rec.id) {
-                t.terminals.push(info.id.clone());
-            }
-            self.save_registry(&mut reg)?;
+        if let Err(e) = self.try_update_task(&rec.id, |t| t.terminals.push(info.id.clone())) {
+            let _ = self
+                .rm(RmParams {
+                    target: TerminalRef::id(&info.id),
+                    force: true,
+                })
+                .await;
+            return Err(e);
         }
         self.task_terminals_changed(&rec.id);
         Ok(info)
@@ -1197,6 +1326,7 @@ mod tests {
         });
         for (repo, name, term) in [("app", "x", "t3"), ("lib", "x", "t9"), ("app", "y", "t4")] {
             reg.tasks.push(TaskRecord {
+                kind: TaskKind::Git,
                 id: format!("{repo}/{name}"),
                 repo: repo.into(),
                 name: name.into(),
