@@ -13,8 +13,8 @@ Pod는 Claude Code·Codex 같은 터미널 에이전트를 작업(git worktree)�
 - **작업 = worktree + 터미널 트리** — 작업을 만들면 브랜치 `pod/<이름>`의 worktree와 에이전트 터미널이 생긴다. 에이전트는 `pod run/send/wait`으로 하위 에이전트를 띄우고 기다릴 수 있다.
 - **리뷰** — 작업 diff, 라인·범위 코멘트, 코멘트를 에이전트 터미널로 전달(작업 중이면 끝날 때까지 대기).
 - **오케스트레이션** — 같은 프롬프트를 여러 에이전트에 나눠 맡기고 비교·선택(그룹), 사람 승인 지점(Gate), 부모-자식 에이전트 트리.
-- **프로젝트 에이전트 그래프** — 사이드바의 저장소 행에서 에이전트 상태와 작업의 부모·자식 관계를 보고, 노드를 선택해 터미널로 이동한다. [그래프 사용법](docs/09-pod-app.md#프로젝트-에이전트-그래프-project_graphrs-2026-11-24)
-- **그래프의 외부 A2A 피어** — 프로젝트에 설정한 피어를 골라 메시지를 검토하고 보낸 뒤 원격 작업 상태와 답장을 본다. [피어 설정과 사용법](docs/09-pod-app.md#외부-a2a-피어-project_a2ars-2026-11-24)
+- **프로젝트 에이전트 그래프** — 사이드바의 저장소 행에서 에이전트 상태와 작업의 부모·자식 관계를 보고, 노드를 선택해 터미널로 이동한다. [그래프 사용법](docs/features/project-graph/README.md#프로젝트-에이전트-그래프)
+- **그래프의 외부 A2A 피어** — 프로젝트에 설정한 피어를 골라 메시지를 검토하고 보낸 뒤 원격 작업 상태와 답장을 본다. [피어 설정과 사용법](docs/features/project-graph/README.md#외부-a2a-피어)
 - **AI 사용 한도** — 하단 상태 표시줄에서 Codex와 설정을 연결한 Claude Code의 남은 사용량과 초기화까지 남은 시간을 본다. [지원 범위와 Claude Code 연결](docs/usage/ai-usage-monitor.md)
 - **편집기** — 파일 트리, 빠른 열기(Ctrl+P), 탭 편집기, LSP(진단·완성·정의 이동·참조·이름 바꾸기).
 - **편집기 브라우저** — 명령 팔레트(Ctrl+K)에서 **웹 브라우저 열기**를 실행해 로컬 개발 서버나 웹페이지를 편집기 도크에서 본다. [사용법](docs/13-editor-and-lsp.md#편집기-브라우저)
@@ -46,38 +46,10 @@ Pod는 Claude Code·Codex 같은 터미널 에이전트를 작업(git worktree)�
 
 ## 문서
 
-| 문서 | 내용 |
-|---|---|
-| [01 기획](docs/01-plan.md) | 목표, 구조, 기술 스택, 로드맵, 결정, 백로그 |
-| [02 UI 스파이크](docs/02-ui-spike-notes.md) | GPUI 터미널 그리드 성능과 함정 |
-| [03 podd](docs/03-podd-p0.md) | 데몬, holder, 프로토콜, ConPTY |
-| [04 상태 감지](docs/04-status-detection-research.md) | OSC 7501·훅 측정과 Pod 상태 엔진 설계 |
-| [05 diff 스파이크](docs/05-diff-spike.md) | 네이티브 diff 뷰 검증 |
-| [06 터미널 뷰](docs/06-terminal-view.md) | `pod-terminal-view` 위젯 |
-| [07 상태 엔진](docs/07-pod-status.md) | `pod-status`, `pod-hook`, 훅 설치 |
-| [08 작업](docs/08-tasks.md) | worktree 기반 작업 API·CLI |
-| [09 앱](docs/09-pod-app.md) | `pod-app` 구조와 화면 |
-| [10 UI 디자인](docs/10-ui-design.md) | 디자인 언어, 토큰, 컴포넌트, D1–D3 기록 |
-| [11 리뷰·오케스트레이션 백엔드](docs/11-review-and-orchestration-backend.md) | 리뷰 전달, 그룹, 게이트 |
-| [12 E2E 검증](docs/12-e2e-verification.md) | 실제 Codex로 처음부터 끝까지 |
-| [13 편집기·LSP](docs/13-editor-and-lsp.md) | `pod-editor` |
-| [14 설치](docs/14-install.md) | 설치 프로그램 빌드·설치·업그레이드·제거 |
-| [15 GitHub·PR](docs/15-forge-and-pr.md) | 작업 브랜치 푸시와 PR |
-| [16 확장](docs/16-extensions.md) | 샌드박스 JS 모드, 레이아웃 프리셋 |
-| [17 원격](docs/17-remote.md) | SSH 원격 머신, WSL, 모바일 승인 |
-| [18 세션 찾기](docs/18-session-discovery.md) | 이 PC의 에이전트 세션을 Pod에 등록 |
-| [19 워크트리 세션·오케스트레이션](docs/19-worktree-sessions-orchestration.md) | 세션 자동화, 워커·코디네이터 |
-| [21 확장 가이드](docs/21-extending.md) | 리팩터 후 RPC·데몬 도메인·레이아웃·설정 패널 추가와 검증 |
-| [22 위협 모델](docs/22-threat-model.md) | 원격·모바일·에이전트 신뢰 경계, 단계별 완화와 검증 |
-| [23 모바일 M2](docs/23-mobile-m2.md) | LAN TLS·QR·제한 API·로컬 웹 화면·라이선스 gate와 구현 카드 |
-| [24 개선 과제와 기능 로드맵](docs/24-improvements.md) | 안정성·품질 개선, 기능 제안 15개, 우선순위·선행 조건·완료 기준 |
-| [25 개선 작업 실행 기록](docs/25-improvement-execution.md) | 독립 통합 브랜치, 워커별 소유 범위, 검증·통합 기록 |
-| [26 기능 목록과 검증 계획](docs/26-feature-validation.md) | 현재 기능별 검증 절차·통과 기준, 자동 시험·실제 UI·외부 연동, 검증·수정 루프 입력 |
-| [27 기능 검증과 수정 실행 결과](docs/27-feature-validation-results.md) | 91개 기능의 11월 18일 검증 결과, 11월 24일 추가 검증과 후속 기능별 범위 |
-| [A2A 클라이언트](docs/a2a-client.md) | `pod a2a` 명령, 지원하는 표준 범위와 외부 에이전트 연결 |
-| [AI 사용 한도 모니터](docs/usage/ai-usage-monitor.md) | 상태 표시줄, Codex 한도, Claude Code 연결과 데이터 보관 |
-
-기여 방법은 [CONTRIBUTING.md](CONTRIBUTING.md), 보안 문제 보고는 [SECURITY.md](SECURITY.md).
+- [기능 목차](docs/features/README.md)에서 사용법, 설계, 검증과 코드 수정 지침을 찾는다.
+- 설치·배포는 [설치 가이드](docs/14-install.md), 앱과 서비스의 공통 계약은 [데몬·프로토콜](docs/03-podd-p0.md)과 [위협 모델](docs/22-threat-model.md)을 본다.
+- 시험 환경과 판정은 [검증 계획](docs/26-feature-validation.md), 실행 근거는 [날짜별 검증 결과](docs/27-feature-validation-results.md)에 있다.
+- 작업 시작은 [기여 가이드](CONTRIBUTING.md)와 [저장소 작업 지침](AGENTS.md), 보안 문제 보고는 [SECURITY.md](SECURITY.md)를 본다.
 
 ## 라이선스
 

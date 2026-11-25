@@ -29,3 +29,17 @@ Execution and integration records belong in `docs/25-improvement-execution.md`.
   return commit hashes, changed files, affected document paths, validation
   evidence, and remaining risks. The coordinator updates the affected central
   docs at integration.
+
+## Feature documentation
+
+Before editing product code, open the [feature index](docs/features/README.md)
+and read the AGENTS.md linked for every affected feature. These instructions
+live under `docs/features/`, so a code edit under `crates/` does not load them
+automatically. Follow the feature README for the current guide and its
+verification entry points.
+
+For a change across features, trace the user flow and its UI, CLI, and daemon
+paths to select all affected owners from the index. Use the index's shared
+references for installation, protocol, security, and QA. See
+[documentation maintenance](CONTRIBUTING.md#문서-관리) for adding or updating a
+feature's documents.

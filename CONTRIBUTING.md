@@ -8,7 +8,7 @@
 - Windows 10/11 x64, Rust stable (msvc toolchain), Git.
 - 번들 ConPTY: `powershell -ExecutionPolicy Bypass -File tools/fetch-conpty.ps1`
 - 빌드: `cargo build`, 테스트: `cargo test` — 기본 멤버(출하 크레이트 전부)만. UI·diff 스파이크는 `-p pod-spike`/`-p diff-spike`로 따로.
-- 설계 배경은 [docs/01-plan.md](docs/01-plan.md)와 각 영역 문서(목록은 [README의 문서 표](README.md#문서))를 보세요.
+- 설계 배경은 [기획](docs/01-plan.md)과 [기능 목차](docs/features/README.md)를 보세요.
 
 ## Pull request 전에
 
@@ -22,8 +22,9 @@
 
 ## 문서 관리
 
-1. **작업 시작** 때 작성자가 변경할 사용자 행동, 명령·옵션, 기본값, 데이터·권한, 지원 범위를 확인하고 아래 표에서 관련 문서를 찾는다.
-2. **구현과 검증** 단계에서 같은 변경에 문서를 갱신한다. 기능별 검증 계획에는 재현 절차와 통과 기준을, 결과에는 시험 대상 커밋·환경·실행 결과와 미실행 범위를 적는다. 날짜가 붙은 이전 결과는 보존하고 새 결과를 추가한다.
+1. **작업 시작** 때 [기능 목차](docs/features/README.md)에서 변경할 사용자 행동과 관련 기능을 찾는다. 경계에 걸친 변경은 UI·CLI부터 daemon·저장·권한까지 흐름을 따라가며, 관련된 각 기능의 README와 AGENTS를 연다. 설치·프로토콜·보안·QA 공통 문서는 목차의 공용 기반에서 찾는다.
+2. **구현과 검증** 단계에서 같은 변경에 문서를 갱신한다. 기존 기능은 소유 가이드의 사용법·지원 범위와 AGENTS의 계약·시험 위치를 살핀다. 새 기능이 기존 경계에 속하면 그 기능 문서에 추가한다. 독립된 기능 경계가 생기면 `docs/features/<feature>/README.md`에 사용법·설계·검증 위치를, `AGENTS.md`에 코드·시험 진입점, 계약, 실행 명령, 영향받는 문서를 작성하고 두 파일을 목차에 연결한다. 독립된 원본이 이미 있으면 링크하고, 문서를 옮길 때는 기존 경로·앵커에 안내 링크를 둔다.
+   검증 계획에는 재현 절차와 통과 기준을, 결과에는 시험 대상 커밋·환경·실행 결과와 미실행 범위를 적는다. 기존 검증 ID와 날짜별 결과를 보존하고 새 결과를 추가한다.
 3. **완료 보고와 리뷰**에서는 문서 경로 또는 문서 영향이 없는 구체적인 이유를 남긴다. Orca 워커는 담당 범위의 문서를 갱신하고 공용 문서 영향과 근거를 코디네이터에게 전달한다. 코디네이터는 통합 전에 공용 문서와 검증 기록을 갱신한다. 리뷰어는 설명을 동작·옵션·검증 근거와 대조한다.
 4. **릴리스 후보 확인**에서는 통합 담당자가 릴리스 후보 소스와 변경 기록, 설치·서명·개인정보 안내의 대상과 검증 범위를 맞춘다.
 
@@ -33,16 +34,16 @@
 | CLI·설정 기본값·프로토콜·호환성 | 해당 명령·설정·프로토콜 가이드와 예제 |
 | 설치 파일, 업그레이드, 배포·서명 | [설치 가이드](docs/14-install.md), 해당 [서명 정책](CODE_SIGNING_POLICY.md)과 배포 안내 |
 | 네트워크 대상, 계정 정보, 데이터 보관, 권한 | [개인정보 초안](PRIVACY.md), 해당 [신뢰 경계](docs/22-threat-model.md)와 사용자 설정 안내 |
-| 새 검증 절차, 결함 재검증, 지원 범위 확인 | [기능 검증 계획](docs/26-feature-validation.md), [날짜별 실행 결과](docs/27-feature-validation-results.md), 해당 [통합 기록](docs/25-improvement-execution.md) |
+| 새 검증 절차, 결함 재검증, 지원 범위 확인 | 해당 기능의 검증 절차, [공통 검증 계획](docs/26-feature-validation.md), [날짜별 실행 결과](docs/27-feature-validation-results.md), 해당 [통합 기록](docs/25-improvement-execution.md) |
 
 PR 본문에 아래 양식 중 한 줄을 쓴다. `updated`에는 실제 변경한 문서의 저장소 기준 경로를 쉼표로 나열하고, `none`에는 리뷰어가 확인할 수 있는 이유를 적는다.
 
 ```text
-Docs: updated -- docs/a2a-client.md, CHANGELOG.md
+Docs: updated -- docs/features/project-graph/README.md, CHANGELOG.md
 Docs: none -- Internal refactor; CLI options, output and configuration are unchanged.
 ```
 
-`Documentation impact` 검사는 제품 소스, 패키지·의존성 설정, 설치 도구가 바뀐 PR의 이 한 줄을 확인한다. `updated`에 나열한 경로는 각각 PR의 문서 변경에 있어야 한다. 리뷰에서는 설명이 기능과 검증 근거를 정확히 반영하는지 확인한다. 로컬에서는 다음 명령으로 문서 인덱스, 버전 표기, 파일·섹션 링크를 검사할 수 있다.
+`Documentation impact` 검사는 제품 소스, 패키지·의존성 설정, 설치 도구가 바뀐 PR의 이 한 줄을 확인한다. `updated`에 나열한 경로는 각각 PR의 문서 변경에 있어야 한다. 리뷰에서는 설명이 기능과 검증 근거를 정확히 반영하는지 확인한다. 로컬에서는 다음 명령으로 기능 목차와 문서 짝, 버전 표기, 파일·섹션 링크를 검사할 수 있다.
 
 ```powershell
 powershell -NoProfile -File tools/check-docs.ps1
