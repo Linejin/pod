@@ -17,7 +17,9 @@ use serde_json::{Value, json};
 
 /// The answer of each public method to `"params": "route-probe"` (a string,
 /// which no params struct accepts): `method code message`, or `method ok`.
-const PROBE: &str = r#"connection.hello -32602 invalid params: invalid type: string "route-probe", expected struct HelloParams
+const PROBE: &str = r#"agent.chat.read -32602 invalid params: invalid type: string "route-probe", expected struct ChatReadParams
+agent.chat.send -32602 invalid params: invalid type: string "route-probe", expected struct ChatSendParams
+connection.hello -32602 invalid params: invalid type: string "route-probe", expected struct HelloParams
 fs.list -32602 invalid params: invalid type: string "route-probe", expected struct FsListParams
 fs.read -32602 invalid params: invalid type: string "route-probe", expected struct FsPathParams
 fs.stat -32602 invalid params: invalid type: string "route-probe", expected struct FsPathParams
@@ -102,6 +104,7 @@ status.wait -32602 invalid params: invalid type: string "route-probe", expected 
 task.archive -32602 invalid params: invalid type: string "route-probe", expected struct TaskArchiveParams
 task.cleanup_candidates -32602 invalid params: invalid type: string "route-probe", expected struct CleanupParams
 task.create -32602 invalid params: invalid type: string "route-probe", expected struct TaskCreateParams
+task.createLocal -32602 invalid params: invalid type: string "route-probe", expected struct LocalTaskCreateParams
 task.diff -32602 invalid params: invalid type: string "route-probe", expected struct TaskRef
 task.list -32602 invalid params: invalid type: string "route-probe", expected struct TaskListParams
 task.pr.create -32602 invalid params: invalid type: string "route-probe", expected struct TaskPrCreateParams
@@ -211,9 +214,8 @@ fn every_public_method_answers_the_probe_as_before() {
         .keys()
         .map(String::as_str)
         .collect();
-    // v20 added terminal.input_once (docs/17 R4), v22 the six file and
-    // review diff methods (docs/17 R5).
-    assert_eq!(methods.len(), 111, "the public method set");
+    // The v22 baseline plus the local-folder and chat methods.
+    assert_eq!(methods.len(), 114, "the public method set");
 
     let d = Daemon::start("routes");
     let mut got = BTreeMap::new();

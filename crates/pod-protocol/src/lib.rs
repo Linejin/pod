@@ -38,6 +38,10 @@ pub mod remote_protocol;
 pub mod session_protocol;
 pub mod status_protocol;
 
+#[cfg(test)]
+#[path = "../../podd/tests/fixtures/v22_baseline.rs"]
+mod v22_baseline;
+
 /// The wire golden that card D-F0 took from master with the `podd` types
 /// (`crates/podd/tests/fixtures`, checked there by `tests/protocol_wire.rs`),
 /// checked here against the types of this crate, which `podd` now re-exports
@@ -52,6 +56,7 @@ mod wire_golden {
     use serde_json::{Map, Value, json};
 
     use crate::protocol::*;
+    use crate::v22_baseline::baseline_schema;
 
     const WIRE: &str = include_str!("../../podd/tests/fixtures/wire-v22.json");
     const SCHEMA: &str = include_str!("../../podd/tests/fixtures/schema-v22.json");
@@ -425,21 +430,6 @@ mod wire_golden {
         v.as_object().unwrap().keys().map(String::as_str).collect()
     }
 
-    /// `schema()` is the master schema, key order aside.
-    // Only these additive, method-probed chat APIs are outside the v22 baseline.
-    fn baseline_schema(mut value: Value) -> Value {
-        for name in [AgentChatRead::NAME, AgentChatSend::NAME] {
-            assert!(
-                value["methods"]
-                    .as_object_mut()
-                    .unwrap()
-                    .remove(name)
-                    .is_some()
-            );
-        }
-        value
-    }
-
     #[test]
     fn schema_matches_master_golden() {
         let golden = load(SCHEMA);
@@ -518,7 +508,12 @@ mod wire_golden {
         for k in NOT_OURS {
             assert!(want.remove(k).is_some(), "golden constant {k}");
         }
-        let now = constants();
+        let mut now = constants();
+        assert!(METHODS.contains(&TaskCreateLocal::NAME));
+        now["method_lists"]["METHODS"]
+            .as_array_mut()
+            .unwrap()
+            .retain(|m| m != TaskCreateLocal::NAME);
         for (k, v) in &want {
             d.check(format!("constants.{k}"), &now[k], v);
         }

@@ -493,9 +493,7 @@ fn rendered_large_and_undecodable_buffers_reject_native_input() {
         assert_eq!(h.input_accessibility(), (true, false));
         h.cx.simulate_input("must not enter read-only buffer");
         h.cx.run_until_parked();
-        let unchanged = h.with(|e, _, cx| {
-            e.active_editor().unwrap().read(cx).value() == before
-        });
+        let unchanged = h.with(|e, _, cx| e.active_editor().unwrap().read(cx).value() == before);
         assert!(unchanged, "render must preserve read-only input behavior");
         assert!(!h.read(|e| e.tab_states())[0].dirty);
         h.with(|e, w, cx| e.save_active(w, cx));

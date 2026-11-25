@@ -50,6 +50,9 @@ use podd::holder_proto::{HOLDER_PROTOCOL, HOLDER_PROTOCOL_MIN};
 use podd::protocol::*;
 use serde_json::{Map, Value, json};
 
+#[path = "fixtures/v22_baseline.rs"]
+mod v22_baseline;
+
 const OUT_ENV: &str = "POD_ACCEPTANCE_OUT";
 
 // ───────────────────────────── binaries and waits ─────────────────────────────
@@ -417,7 +420,8 @@ fn contract_matches_the_baseline() {
         .output()
         .expect("podd schema");
     assert!(out.status.success());
-    let schema: Value = serde_json::from_slice(&out.stdout).expect("schema JSON");
+    let schema =
+        v22_baseline::baseline_schema(serde_json::from_slice(&out.stdout).expect("schema JSON"));
     let methods: Vec<String> = schema["methods"]
         .as_object()
         .unwrap()

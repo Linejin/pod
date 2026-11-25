@@ -4,12 +4,29 @@
 
 ## 작업 기준
 
-- 통합 브랜치: `improvements/stability-foundation`
+- 통합 브랜치: `development`. 기존 통합 브랜치 `improvements/stability-foundation`의 `8cba947`에서 시작했다.
 - 통합 worktree: `C:/Users/Sejin/orca/workspaces/pod/pod-improvements`
 - 시작 기준: 설치 준비 브랜치 `SJin-Choi/pod-signed-installer`의 `ad0003e0495e509f361dda404622fedcda1d6c64`. 제품 소스는 검토 기준 `e3b4db8`과 같다.
 - 요구사항: [개선 과제와 기능 로드맵](24-improvements.md).
 - `main`/`master`에는 병합하지 않는다. 원격 브랜치 갱신·PR·릴리스도 이번 작업에 포함하지 않는다.
 - 워커는 통합 브랜치의 초기 문서 커밋을 기준으로 별도 브랜치와 worktree에서 작업한다. 결과는 검토 후 통합 브랜치에만 반영한다.
+
+## 2026-11-25 development 통합
+
+기능별 문서가 반영된 `8cba947`를 기준으로 로컬 `development`를 만들었다. 네 기능의 원래 브랜치와 커밋 이력을 보존한 채 아래 순서로 병합했다.
+
+| 작업 | 원본 커밋 | 병합 커밋 | 기능 문서 |
+|---|---|---|---|
+| 로컬 폴더 작업 | `621a1da` | `1475f46` | [작업·워크스페이스](features/workspaces/README.md) |
+| Tailscale 원격 연결 | `d055c0c`, `a92feaa` | `3b35d80` | [원격](features/remote/README.md) |
+| 에이전트 CLI / 채팅 보기 | `14b75ed` | `840aa20` | [터미널](features/terminals/README.md) |
+| 관계 지도, 노드 확장, 줌·드래그·맞춤 | `31b4676`, `9a2237a` | `9d58a8c` | [프로젝트 그래프·A2A](features/project-graph/README.md) |
+
+병합 과정에서 로컬 작업과 채팅의 추가 RPC를 함께 시험하도록 v22 호환성 검사를 갱신했다. 그래프 사용법과 검증은 기능별 문서에서 관리한다. 운영 규칙 초안과 별도 모바일 작업은 기존 브랜치에 있다.
+
+병합된 이 네 작업과 기능 문서 작업의 Orca worktree 5개는 커밋이 `development`에 포함됐고 미커밋 파일이 없음을 확인한 뒤 삭제했다. 원래 브랜치는 보관했다. 그래프의 Windows 캡처 4장은 통합 worktree의 `target/captures/agent-node-expansion/`으로 복사하고 파일 해시를 대조했다.
+
+Windows 통합 빌드와 앱·데몬·CLI·원격·v22 호환성 시험 결과는 [development 통합 검증](27-feature-validation-results.md#2026-11-25-development-통합-검증)에 기록했다.
 
 ## 2026-11-25 기능별 문서 구조
 

@@ -213,6 +213,9 @@ GRAPH01, A2A01, A2A02의 반복 절차와 실행 명령은 [프로젝트 그래�
 | ID | 기능 | 절차와 통과 기준 |
 |---|---|---|
 | USAGE01 | AI 사용 한도 | 고정된 한도와 초기화 시각 fixture로 일곱 레이아웃의 상태 표시줄과 세부 정보, 800px·확대 배율·고대비·키보드를 검사한다. 초기화 경계·오래된 값·실패·계정 전환에서 표시와 보관 규칙을 확인한다. 별도로 로그인된 Codex의 읽기 전용 조회와 Claude Code 수집기의 Git Bash·PowerShell 입력 전달을 검증한다. 실제 Claude Code 보고는 fixture와 별도로 기록한다. A+U+R. |
+| LOCAL01 | 로컬 폴더 작업 | [로컬 작업 검증](08-tasks.md#검증-계획과-기록). Git 없는 기존 폴더에서 작업 생성, 터미널 cwd, 재시작 복원, 제거 후 원본 보존을 검사한다. A+U. |
+| TAILSCALE01 | Tailscale 원격 머신 | [피어 선택·재접속 검증](remote-tailscale-validation.md#재현-절차와-통과-기준). GUI와 CLI에서 피어 확인, 기존 SSH 호환, 신뢰 실패, 단절 복구를 격리 fixture로 확인하고 실제 장치 시험을 별도로 기록한다. A+U+R. |
+| CHAT01 | CLI / 채팅 보기 | [세션 전환과 전송 검증](usage/agent-cli-chat.md#검증-절차). 같은 세션과 초안 유지, 입력 중복 거절, 승인 대기 및 미지원 폴백을 확인한다. A+U+R. |
 
 USAGE01의 자동 검사는 [수집기·앱 검증 명령](usage/ai-usage-monitor.md#확인-방법)에서 시작한다. 날짜별 실행 범위는 [11월 24일 후속 기능 결과](27-feature-validation-results.md#2026-11-24-후속-기능-검증)에 기록한다.
 

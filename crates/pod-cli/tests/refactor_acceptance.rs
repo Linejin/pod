@@ -499,136 +499,138 @@ fn terminal_flow_matches_the_baseline() {
 
 const HELP_GOLDEN: &str = r##"
 version -> exit 0 stdout "pod <VERSION>\n" stderr ""
-help [] -> exit 0 stdout 6b6b2c795c53c744 (41 lines) stderr cbf29ce484222325
-help [run] -> exit 0 stdout 61186194de40fbe4 (19 lines) stderr cbf29ce484222325
-help [ls] -> exit 0 stdout a27ea58240460f5b (10 lines) stderr cbf29ce484222325
-help [keep] -> exit 0 stdout bfefc92556f540c6 (13 lines) stderr cbf29ce484222325
-help [send] -> exit 0 stdout 492506372d7da6b0 (15 lines) stderr cbf29ce484222325
-help [keys] -> exit 0 stdout b387718ef426ec9a (13 lines) stderr cbf29ce484222325
-help [read] -> exit 0 stdout 056a364d5f403c47 (15 lines) stderr cbf29ce484222325
-help [wait] -> exit 0 stdout 27e6905942fbc8f0 (18 lines) stderr cbf29ce484222325
-help [resize] -> exit 0 stdout d50313b6ad371b67 (14 lines) stderr cbf29ce484222325
-help [attach] -> exit 0 stdout 20082ae38008b1a9 (14 lines) stderr cbf29ce484222325
-help [status] -> exit 0 stdout 191b589ca0f84469 (12 lines) stderr cbf29ce484222325
-help [ack] -> exit 0 stdout d6686865ab8e0709 (12 lines) stderr cbf29ce484222325
-help [hooks] -> exit 0 stdout 3259e6391fe345ff (15 lines) stderr cbf29ce484222325
-help [hooks install] -> exit 0 stdout 646aea70ad2ac905 (55 lines) stderr cbf29ce484222325
-help [hooks uninstall] -> exit 0 stdout 6c8084a2a7ca8414 (47 lines) stderr cbf29ce484222325
-help [hooks status] -> exit 0 stdout 655100d8ae44cc8b (47 lines) stderr cbf29ce484222325
-help [kill] -> exit 0 stdout 4452c906ad83d431 (12 lines) stderr cbf29ce484222325
-help [rm] -> exit 0 stdout 14aeb33f0b3823dd (13 lines) stderr cbf29ce484222325
-help [repo] -> exit 0 stdout 9462660f3c687aee (18 lines) stderr cbf29ce484222325
-help [repo add] -> exit 0 stdout ce3e26f218c2e251 (13 lines) stderr cbf29ce484222325
-help [repo ls] -> exit 0 stdout 2e1491c235c60a13 (9 lines) stderr cbf29ce484222325
-help [repo rm] -> exit 0 stdout b4596bcd688011ed (12 lines) stderr cbf29ce484222325
-help [repo config] -> exit 0 stdout 0dbda5b51be6face (13 lines) stderr cbf29ce484222325
-help [repo trust] -> exit 0 stdout b175d9b88105f59e (15 lines) stderr cbf29ce484222325
-help [repo set] -> exit 0 stdout ffc514b74ace3c7f (16 lines) stderr cbf29ce484222325
-help [task] -> exit 0 stdout 80f4f814cb6313ef (23 lines) stderr cbf29ce484222325
-help [task new] -> exit 0 stdout 6f522773a4977f02 (25 lines) stderr cbf29ce484222325
-help [task ls] -> exit 0 stdout 7d3de676fe2598a3 (10 lines) stderr cbf29ce484222325
-help [task show] -> exit 0 stdout c3cb88d845d86a92 (12 lines) stderr cbf29ce484222325
-help [task diff] -> exit 0 stdout 247ccc35ad57b3b8 (12 lines) stderr cbf29ce484222325
-help [task touch] -> exit 0 stdout 7eb8c9d8d596c504 (13 lines) stderr cbf29ce484222325
-help [task rm] -> exit 0 stdout 7d4dcb3c37e28b4f (14 lines) stderr cbf29ce484222325
-help [task archive] -> exit 0 stdout 1326a3cec4492f01 (14 lines) stderr cbf29ce484222325
-help [task unarchive] -> exit 0 stdout 3493af1956b00aa9 (13 lines) stderr cbf29ce484222325
-help [task resume] -> exit 0 stdout 87e2800b622f1236 (14 lines) stderr cbf29ce484222325
-help [task cleanup] -> exit 0 stdout 61a8e20a936d2b1e (11 lines) stderr cbf29ce484222325
-help [task suggest-name] -> exit 0 stdout 6bf384c42851a787 (12 lines) stderr cbf29ce484222325
-help [review] -> exit 0 stdout 4f4c5dd241fceddc (19 lines) stderr cbf29ce484222325
-help [review add] -> exit 0 stdout 0c5b5cdd9ddb2a73 (18 lines) stderr cbf29ce484222325
-help [review ls] -> exit 0 stdout b1ebc99ca054d9c5 (13 lines) stderr cbf29ce484222325
-help [review send] -> exit 0 stdout ebb0cb91c9f5bc8e (17 lines) stderr cbf29ce484222325
-help [review resolve] -> exit 0 stdout a59bfbafdf3ebbd8 (14 lines) stderr cbf29ce484222325
-help [review rm] -> exit 0 stdout bc85cdcd94fbc252 (12 lines) stderr cbf29ce484222325
-help [review deliveries] -> exit 0 stdout 2335d4af5bc06950 (12 lines) stderr cbf29ce484222325
-help [review cancel] -> exit 0 stdout 7e9f7932e6a170f8 (12 lines) stderr cbf29ce484222325
-help [group] -> exit 0 stdout 843188c285a7dfea (19 lines) stderr cbf29ce484222325
-help [group new] -> exit 0 stdout 54b3af70d822eb32 (17 lines) stderr cbf29ce484222325
-help [group ls] -> exit 0 stdout 5e19936f8757da68 (10 lines) stderr cbf29ce484222325
-help [group show] -> exit 0 stdout e6dd83ad903fe765 (12 lines) stderr cbf29ce484222325
-help [group compare] -> exit 0 stdout f152a9c3a7c35fda (12 lines) stderr cbf29ce484222325
-help [group check] -> exit 0 stdout c681dcdd97496564 (16 lines) stderr cbf29ce484222325
-help [group pick] -> exit 0 stdout 7b81df19ef836985 (16 lines) stderr cbf29ce484222325
-help [group rm] -> exit 0 stdout 1319f3a1192a776f (12 lines) stderr cbf29ce484222325
-help [orch] -> exit 0 stdout 7e6b6541f8199c1d (26 lines) stderr cbf29ce484222325
-help [orch run] -> exit 0 stdout d440f3482ee48bcf (15 lines) stderr cbf29ce484222325
-help [orch run new] -> exit 0 stdout d37672912dfd348a (10 lines) stderr cbf29ce484222325
-help [orch run ls] -> exit 0 stdout dce2f3dc768f2a73 (8 lines) stderr cbf29ce484222325
-help [orch run show] -> exit 0 stdout 02b4e40a835fdffa (10 lines) stderr cbf29ce484222325
-help [orch item] -> exit 0 stdout ebf097c5271c981f (15 lines) stderr cbf29ce484222325
-help [orch item add] -> exit 0 stdout bbb964423720dea7 (13 lines) stderr cbf29ce484222325
-help [orch item ls] -> exit 0 stdout 634509157c4ac58b (9 lines) stderr cbf29ce484222325
-help [orch item reopen] -> exit 0 stdout 8d542ca7b52e587a (12 lines) stderr cbf29ce484222325
-help [orch worker] -> exit 0 stdout 11728049d4616ff4 (20 lines) stderr cbf29ce484222325
-help [orch worker start] -> exit 0 stdout 20f4f00eae29c353 (23 lines) stderr cbf29ce484222325
-help [orch worker show] -> exit 0 stdout f4c58af6013d8835 (10 lines) stderr cbf29ce484222325
-help [orch worker read] -> exit 0 stdout c63aba7084376f0f (13 lines) stderr cbf29ce484222325
-help [orch worker stop] -> exit 0 stdout e62c3b1b3d6a1681 (12 lines) stderr cbf29ce484222325
-help [orch worker abandon] -> exit 0 stdout 6959542508d34648 (12 lines) stderr cbf29ce484222325
-help [orch worker keep] -> exit 0 stdout f49ecbaa7c1addf6 (12 lines) stderr cbf29ce484222325
-help [orch worker release] -> exit 0 stdout 9fdb5e5926ac1211 (12 lines) stderr cbf29ce484222325
-help [orch worker pr] -> exit 0 stdout d5fc5b2697075e4e (18 lines) stderr cbf29ce484222325
-help [orch workers] -> exit 0 stdout 7e13a0431443c50a (10 lines) stderr cbf29ce484222325
-help [orch queue] -> exit 0 stdout 3489487a1ef07891 (10 lines) stderr cbf29ce484222325
-help [orch limits] -> exit 0 stdout 93e45fda9faeb1bb (11 lines) stderr cbf29ce484222325
-help [orch gate] -> exit 0 stdout 08cd1af5231c4532 (14 lines) stderr cbf29ce484222325
-help [orch gate request] -> exit 0 stdout 4365abe1a9f5bf85 (17 lines) stderr cbf29ce484222325
-help [orch gate decide] -> exit 0 stdout 5a3033d375663a70 (15 lines) stderr cbf29ce484222325
-help [orch send] -> exit 0 stdout 5ff298f825dcfebe (17 lines) stderr cbf29ce484222325
-help [orch check] -> exit 0 stdout 42575648297a6c85 (13 lines) stderr cbf29ce484222325
-help [orch reply] -> exit 0 stdout 59a0bf38ff55efae (12 lines) stderr cbf29ce484222325
-help [orch ask] -> exit 0 stdout 63acc28082f412ac (12 lines) stderr cbf29ce484222325
-help [orch done] -> exit 0 stdout 7db22e223f56c690 (14 lines) stderr cbf29ce484222325
-help [orch wait] -> exit 0 stdout a96af065373710fb (10 lines) stderr cbf29ce484222325
-help [orch commit] -> exit 0 stdout 23dad66e372544eb (15 lines) stderr cbf29ce484222325
-help [gate] -> exit 0 stdout 14a753d611251771 (17 lines) stderr cbf29ce484222325
-help [gate request] -> exit 0 stdout fed882c940e9d78b (18 lines) stderr cbf29ce484222325
-help [gate ls] -> exit 0 stdout 44c9308460a859c8 (12 lines) stderr cbf29ce484222325
-help [gate show] -> exit 0 stdout 1fccd44babcd5a4c (10 lines) stderr cbf29ce484222325
-help [gate approve] -> exit 0 stdout 301be2c746def647 (12 lines) stderr cbf29ce484222325
-help [gate reject] -> exit 0 stdout 58bb1210a0ccaadc (11 lines) stderr cbf29ce484222325
-help [pr] -> exit 0 stdout 66464e00d44538f5 (16 lines) stderr cbf29ce484222325
-help [pr status] -> exit 0 stdout edbef64b0f8905bb (13 lines) stderr cbf29ce484222325
-help [pr create] -> exit 0 stdout e6097f4bad455f01 (18 lines) stderr cbf29ce484222325
-help [pr merge] -> exit 0 stdout cddbc618a3203f2f (14 lines) stderr cbf29ce484222325
-help [pr open] -> exit 0 stdout 1f40845d2e8872dd (13 lines) stderr cbf29ce484222325
-help [sessions] -> exit 0 stdout e0e3f6a77e86eff1 (18 lines) stderr cbf29ce484222325
-help [sessions list] -> exit 0 stdout d9988d932bad51fb (10 lines) stderr cbf29ce484222325
-help [sessions scan] -> exit 0 stdout cdee58d30c150d98 (10 lines) stderr cbf29ce484222325
-help [sessions settings] -> exit 0 stdout 114ae1ff9ba9f3bc (11 lines) stderr cbf29ce484222325
-help [sessions register] -> exit 0 stdout 1b16b35b5dceea54 (14 lines) stderr cbf29ce484222325
-help [sessions resume] -> exit 0 stdout 20922ac9f8ea2771 (13 lines) stderr cbf29ce484222325
-help [sessions hide] -> exit 0 stdout 3aaa320b6aea5639 (13 lines) stderr cbf29ce484222325
-help [mobile] -> exit 0 stdout 0fd3756906670c2e (17 lines) stderr cbf29ce484222325
-help [mobile devices] -> exit 0 stdout d920473123dde1d6 (9 lines) stderr cbf29ce484222325
-help [mobile revoke] -> exit 0 stdout 664468e82e70063f (13 lines) stderr cbf29ce484222325
-help [mobile policy] -> exit 0 stdout 7cf3c40ff66adf0a (16 lines) stderr cbf29ce484222325
-help [mobile audit] -> exit 0 stdout 1c739508d85cf02f (11 lines) stderr cbf29ce484222325
-help [mobile settings] -> exit 0 stdout 6bad70371c4e5dbc (10 lines) stderr cbf29ce484222325
-help [server] -> exit 0 stdout 5fb4d53d5e948c6a (15 lines) stderr cbf29ce484222325
-help [server status] -> exit 0 stdout 3b108a7c32d68e68 (9 lines) stderr cbf29ce484222325
-help [server stop] -> exit 0 stdout d6b6c4ee91b1e56b (10 lines) stderr cbf29ce484222325
-help [server schema] -> exit 0 stdout 1b57e5dbc490dbcf (9 lines) stderr cbf29ce484222325
-help [remote-stdio] -> exit 0 stdout f3ec7939cd771694 (9 lines) stderr cbf29ce484222325
-help [machine] -> exit 0 stdout 4ba4eae5cbef7a7b (16 lines) stderr cbf29ce484222325
-help [machine add] -> exit 0 stdout ccf35c57c59929dd (17 lines) stderr cbf29ce484222325
-help [machine list] -> exit 0 stdout fe988d6f01d44d82 (9 lines) stderr cbf29ce484222325
-help [machine remove] -> exit 0 stdout e80f5c33a14c0168 (12 lines) stderr cbf29ce484222325
-help [machine test] -> exit 0 stdout b036010d9a8e4ee7 (12 lines) stderr cbf29ce484222325
-help [guide] -> exit 0 stdout 62db4f75842bdc90 (14 lines) stderr cbf29ce484222325
-help [guide orchestration] -> exit 0 stdout a2fcba0bcb8181d2 (10 lines) stderr cbf29ce484222325
-help [guide install] -> exit 0 stdout 907ba8bb94101b30 (27 lines) stderr cbf29ce484222325
-help [a2a] -> exit 0 stdout 01a4338da200050d (15 lines) stderr cbf29ce484222325
-help [a2a card] -> exit 0 stdout 7a7593dadf4a083f (14 lines) stderr cbf29ce484222325
-help [a2a send] -> exit 0 stdout 618e461693c49a7d (25 lines) stderr cbf29ce484222325
-help [a2a task] -> exit 0 stdout 209a51d5700fce44 (15 lines) stderr cbf29ce484222325
-help [a2a task show] -> exit 0 stdout 83ae3f0bd182043d (20 lines) stderr cbf29ce484222325
-help [a2a task list] -> exit 0 stdout e810c45119614709 (22 lines) stderr cbf29ce484222325
-help [a2a task cancel] -> exit 0 stdout ddf3753e029c5f64 (19 lines) stderr cbf29ce484222325
+help [] -> exit 0 stdout d59bab437df6d0bf (41 lines) stderr cbf29ce484222325
+help [run] -> exit 0 stdout 8f2400b3a52e4eee (19 lines) stderr cbf29ce484222325
+help [ls] -> exit 0 stdout c345523c271685c5 (10 lines) stderr cbf29ce484222325
+help [keep] -> exit 0 stdout b8fdd06f7b1031f6 (13 lines) stderr cbf29ce484222325
+help [send] -> exit 0 stdout beb86aefb434967c (15 lines) stderr cbf29ce484222325
+help [keys] -> exit 0 stdout b15947611bdf3032 (13 lines) stderr cbf29ce484222325
+help [read] -> exit 0 stdout 735b7df36af3f30d (15 lines) stderr cbf29ce484222325
+help [wait] -> exit 0 stdout 132812e7c03af824 (18 lines) stderr cbf29ce484222325
+help [resize] -> exit 0 stdout 480953dde3c47ef9 (14 lines) stderr cbf29ce484222325
+help [attach] -> exit 0 stdout 4ce89203288494df (14 lines) stderr cbf29ce484222325
+help [status] -> exit 0 stdout 48c17afce54f0757 (12 lines) stderr cbf29ce484222325
+help [ack] -> exit 0 stdout e66817499d4bb737 (12 lines) stderr cbf29ce484222325
+help [hooks] -> exit 0 stdout 71471bdb58509881 (15 lines) stderr cbf29ce484222325
+help [hooks install] -> exit 0 stdout 706b24a1edfc4a0f (55 lines) stderr cbf29ce484222325
+help [hooks uninstall] -> exit 0 stdout f036ec5417402324 (47 lines) stderr cbf29ce484222325
+help [hooks status] -> exit 0 stdout d7836a5fac72e86b (47 lines) stderr cbf29ce484222325
+help [kill] -> exit 0 stdout dc28fb6809eb15af (12 lines) stderr cbf29ce484222325
+help [rm] -> exit 0 stdout 1ef2e27b6e96f033 (13 lines) stderr cbf29ce484222325
+help [repo] -> exit 0 stdout 54774daa435d080e (18 lines) stderr cbf29ce484222325
+help [repo add] -> exit 0 stdout a4bc173b1c6b550f (13 lines) stderr cbf29ce484222325
+help [repo ls] -> exit 0 stdout eb7dfa428ddc2e8d (9 lines) stderr cbf29ce484222325
+help [repo rm] -> exit 0 stdout 80c124ac0fb22a23 (12 lines) stderr cbf29ce484222325
+help [repo config] -> exit 0 stdout 0be4c5f461c8422e (13 lines) stderr cbf29ce484222325
+help [repo trust] -> exit 0 stdout 4a5a7778b1877b9e (15 lines) stderr cbf29ce484222325
+help [repo set] -> exit 0 stdout 1115eac9b5ba76ed (16 lines) stderr cbf29ce484222325
+help [task] -> exit 0 stdout db70fa3f548608a0 (23 lines) stderr cbf29ce484222325
+help [task new] -> exit 0 stdout 77b031dc1b0aff02 (26 lines) stderr cbf29ce484222325
+help [task ls] -> exit 0 stdout 2ca5b8b8e98a9c3d (10 lines) stderr cbf29ce484222325
+help [task show] -> exit 0 stdout 6f947dc41dc5b61a (12 lines) stderr cbf29ce484222325
+help [task diff] -> exit 0 stdout c627b50bdc9d2794 (12 lines) stderr cbf29ce484222325
+help [task touch] -> exit 0 stdout 135e04fb885e3a98 (13 lines) stderr cbf29ce484222325
+help [task rm] -> exit 0 stdout 088c66ee28eef182 (14 lines) stderr cbf29ce484222325
+help [task archive] -> exit 0 stdout bc24d4f0e8ce6527 (14 lines) stderr cbf29ce484222325
+help [task unarchive] -> exit 0 stdout d18ee3f2d939fd97 (13 lines) stderr cbf29ce484222325
+help [task resume] -> exit 0 stdout 5ba64ad2b0c5681e (14 lines) stderr cbf29ce484222325
+help [task cleanup] -> exit 0 stdout dba512c5b235401e (11 lines) stderr cbf29ce484222325
+help [task suggest-name] -> exit 0 stdout 75f0af3cfa8c4cd9 (12 lines) stderr cbf29ce484222325
+help [review] -> exit 0 stdout 6c50a3da3f6beae0 (19 lines) stderr cbf29ce484222325
+help [review add] -> exit 0 stdout 6271508e1b817665 (18 lines) stderr cbf29ce484222325
+help [review ls] -> exit 0 stdout 4345d7e18431deab (13 lines) stderr cbf29ce484222325
+help [review send] -> exit 0 stdout 64ce3a1cdb86100a (17 lines) stderr cbf29ce484222325
+help [review resolve] -> exit 0 stdout 523665476fbb27f4 (14 lines) stderr cbf29ce484222325
+help [review rm] -> exit 0 stdout 0b6e20da4121eeda (12 lines) stderr cbf29ce484222325
+help [review deliveries] -> exit 0 stdout 6fcaf1c5a836265c (12 lines) stderr cbf29ce484222325
+help [review cancel] -> exit 0 stdout 31a62109037dc8d4 (12 lines) stderr cbf29ce484222325
+help [group] -> exit 0 stdout 5f40d67e6568aa22 (19 lines) stderr cbf29ce484222325
+help [group new] -> exit 0 stdout 740669c7a567ff92 (17 lines) stderr cbf29ce484222325
+help [group ls] -> exit 0 stdout 34375978ca9f12e4 (10 lines) stderr cbf29ce484222325
+help [group show] -> exit 0 stdout e4c8a3a019c3040b (12 lines) stderr cbf29ce484222325
+help [group compare] -> exit 0 stdout c371b9a10976e272 (12 lines) stderr cbf29ce484222325
+help [group check] -> exit 0 stdout 897eb654444292b8 (16 lines) stderr cbf29ce484222325
+help [group pick] -> exit 0 stdout e233f57ba3076e6b (16 lines) stderr cbf29ce484222325
+help [group rm] -> exit 0 stdout 67e398b8134efb11 (12 lines) stderr cbf29ce484222325
+help [orch] -> exit 0 stdout 4e0e1363ef016673 (26 lines) stderr cbf29ce484222325
+help [orch run] -> exit 0 stdout 4e2dcaf5cee9dfb1 (15 lines) stderr cbf29ce484222325
+help [orch run new] -> exit 0 stdout 0467905f7760a09a (10 lines) stderr cbf29ce484222325
+help [orch run ls] -> exit 0 stdout b7579955204121ad (8 lines) stderr cbf29ce484222325
+help [orch run show] -> exit 0 stdout 906feb38c1e5e652 (10 lines) stderr cbf29ce484222325
+help [orch item] -> exit 0 stdout 6365ec2acd234461 (15 lines) stderr cbf29ce484222325
+help [orch item add] -> exit 0 stdout d3078ade23c3425b (13 lines) stderr cbf29ce484222325
+help [orch item ls] -> exit 0 stdout c3aca54fef555695 (9 lines) stderr cbf29ce484222325
+help [orch item reopen] -> exit 0 stdout 8cc8d2db8ddffbd2 (12 lines) stderr cbf29ce484222325
+help [orch worker] -> exit 0 stdout 4d19899624d765a8 (20 lines) stderr cbf29ce484222325
+help [orch worker start] -> exit 0 stdout 6915c47cc54606e5 (23 lines) stderr cbf29ce484222325
+help [orch worker show] -> exit 0 stdout 1e66aaa3d7eb4dbb (10 lines) stderr cbf29ce484222325
+help [orch worker read] -> exit 0 stdout 5417f550c7b36af1 (13 lines) stderr cbf29ce484222325
+help [orch worker stop] -> exit 0 stdout a22c511d5f26ba9f (12 lines) stderr cbf29ce484222325
+help [orch worker abandon] -> exit 0 stdout 053f5d78f5455304 (12 lines) stderr cbf29ce484222325
+help [orch worker keep] -> exit 0 stdout bccf68149ac79406 (12 lines) stderr cbf29ce484222325
+help [orch worker release] -> exit 0 stdout 8e238b85f86ff8cf (12 lines) stderr cbf29ce484222325
+help [orch worker pr] -> exit 0 stdout 4e427b920151997a (18 lines) stderr cbf29ce484222325
+help [orch workers] -> exit 0 stdout 203cfab8e116a882 (10 lines) stderr cbf29ce484222325
+help [orch queue] -> exit 0 stdout d7d2e7317288a84f (10 lines) stderr cbf29ce484222325
+help [orch limits] -> exit 0 stdout f02952d19765f9dd (11 lines) stderr cbf29ce484222325
+help [orch gate] -> exit 0 stdout d1afa939bb206d7a (14 lines) stderr cbf29ce484222325
+help [orch gate request] -> exit 0 stdout d2bc8ba5f327037f (17 lines) stderr cbf29ce484222325
+help [orch gate decide] -> exit 0 stdout fbb514c39a375790 (15 lines) stderr cbf29ce484222325
+help [orch send] -> exit 0 stdout 0202a8244e806b72 (17 lines) stderr cbf29ce484222325
+help [orch check] -> exit 0 stdout 119bca05ec68a115 (13 lines) stderr cbf29ce484222325
+help [orch reply] -> exit 0 stdout b2a80eb6101f37ae (12 lines) stderr cbf29ce484222325
+help [orch ask] -> exit 0 stdout 0fa0643155612c64 (12 lines) stderr cbf29ce484222325
+help [orch done] -> exit 0 stdout f203992322cc5c88 (14 lines) stderr cbf29ce484222325
+help [orch wait] -> exit 0 stdout c721099bbc474ba5 (10 lines) stderr cbf29ce484222325
+help [orch commit] -> exit 0 stdout 3723368a05fdffed (15 lines) stderr cbf29ce484222325
+help [gate] -> exit 0 stdout 7ac1ebf4e66b5cef (17 lines) stderr cbf29ce484222325
+help [gate request] -> exit 0 stdout be5f71d186fc08d5 (18 lines) stderr cbf29ce484222325
+help [gate ls] -> exit 0 stdout 247926ad54d9babc (12 lines) stderr cbf29ce484222325
+help [gate show] -> exit 0 stdout 48f934f1fb6b5e70 (10 lines) stderr cbf29ce484222325
+help [gate approve] -> exit 0 stdout e9ef3fe943ef71e1 (12 lines) stderr cbf29ce484222325
+help [gate reject] -> exit 0 stdout 0f12c1018b2c99e0 (11 lines) stderr cbf29ce484222325
+help [pr] -> exit 0 stdout 84ef30baf568dd7b (16 lines) stderr cbf29ce484222325
+help [pr status] -> exit 0 stdout 9af9a822af688965 (13 lines) stderr cbf29ce484222325
+help [pr create] -> exit 0 stdout 31cae783d034adbd (18 lines) stderr cbf29ce484222325
+help [pr merge] -> exit 0 stdout cbcf227a904aa7f9 (14 lines) stderr cbf29ce484222325
+help [pr open] -> exit 0 stdout 997e9a6ba2188533 (13 lines) stderr cbf29ce484222325
+help [sessions] -> exit 0 stdout 392e52fdae38926f (18 lines) stderr cbf29ce484222325
+help [sessions list] -> exit 0 stdout eb4a247d71c2e6a5 (10 lines) stderr cbf29ce484222325
+help [sessions scan] -> exit 0 stdout 9bd2d7cfd5bda8b4 (10 lines) stderr cbf29ce484222325
+help [sessions settings] -> exit 0 stdout 1657ab3e8acb04a8 (11 lines) stderr cbf29ce484222325
+help [sessions register] -> exit 0 stdout 4ce6740e7da95fc8 (14 lines) stderr cbf29ce484222325
+help [sessions resume] -> exit 0 stdout 6743e43803200cef (13 lines) stderr cbf29ce484222325
+help [sessions hide] -> exit 0 stdout 2e67a2baba041cc7 (13 lines) stderr cbf29ce484222325
+help [mobile] -> exit 0 stdout 2dd01e2906d7d04e (17 lines) stderr cbf29ce484222325
+help [mobile devices] -> exit 0 stdout 8d04fa4953aba426 (9 lines) stderr cbf29ce484222325
+help [mobile revoke] -> exit 0 stdout be7ee926e59086c1 (13 lines) stderr cbf29ce484222325
+help [mobile policy] -> exit 0 stdout 635875f6d9dde682 (16 lines) stderr cbf29ce484222325
+help [mobile audit] -> exit 0 stdout ae04b4aac76812f9 (11 lines) stderr cbf29ce484222325
+help [mobile settings] -> exit 0 stdout fbb0d93b4df36d68 (10 lines) stderr cbf29ce484222325
+help [server] -> exit 0 stdout 2caa342ecae13ba2 (15 lines) stderr cbf29ce484222325
+help [server status] -> exit 0 stdout 6ea28e5fcbab0ee4 (9 lines) stderr cbf29ce484222325
+help [server stop] -> exit 0 stdout 3beff316d8eb0eb5 (10 lines) stderr cbf29ce484222325
+help [server schema] -> exit 0 stdout ad1f625422f24fb1 (9 lines) stderr cbf29ce484222325
+help [remote-stdio] -> exit 0 stdout 6e55f30197e6ce08 (9 lines) stderr cbf29ce484222325
+help [machine] -> exit 0 stdout a8c350ea23576ff2 (18 lines) stderr cbf29ce484222325
+help [machine add] -> exit 0 stdout 91da7be6a9beaba2 (18 lines) stderr cbf29ce484222325
+help [machine list] -> exit 0 stdout a9e9245b41a7a46a (9 lines) stderr cbf29ce484222325
+help [machine peers] -> exit 0 stdout de41b626950188a0 (9 lines) stderr cbf29ce484222325
+help [machine set-target] -> exit 0 stdout 15e3ba63f257a839 (14 lines) stderr cbf29ce484222325
+help [machine remove] -> exit 0 stdout 285ca1186b7a6fe4 (12 lines) stderr cbf29ce484222325
+help [machine test] -> exit 0 stdout 88ca2517681c8d79 (12 lines) stderr cbf29ce484222325
+help [guide] -> exit 0 stdout 08c2d4cc8ca97a9c (14 lines) stderr cbf29ce484222325
+help [guide orchestration] -> exit 0 stdout a5983fa0f323c15a (10 lines) stderr cbf29ce484222325
+help [guide install] -> exit 0 stdout a383dc8373e16346 (27 lines) stderr cbf29ce484222325
+help [a2a] -> exit 0 stdout 67aabd8cb22cde03 (15 lines) stderr cbf29ce484222325
+help [a2a card] -> exit 0 stdout 3b7188bf76e03ac1 (14 lines) stderr cbf29ce484222325
+help [a2a send] -> exit 0 stdout 7f38f4af03fcf529 (25 lines) stderr cbf29ce484222325
+help [a2a task] -> exit 0 stdout 2893379946b0bfd8 (15 lines) stderr cbf29ce484222325
+help [a2a task show] -> exit 0 stdout 596614e30e682461 (20 lines) stderr cbf29ce484222325
+help [a2a task list] -> exit 0 stdout 39aa8f1b5779ebff (22 lines) stderr cbf29ce484222325
+help [a2a task cancel] -> exit 0 stdout 59686bb90c79733c (19 lines) stderr cbf29ce484222325
 guide -> exit 0 stdout c52b43dc98440dd9 (8 lines) stderr ""
---pipe <RUN> server schema -> exit 0 stdout 76c1047ba82fe46d (38094 lines) stderr ""
+--pipe <RUN> server schema -> exit 0 stdout b755f8d03f5f0273 (39638 lines) stderr ""
 "##;
 
 const FLOW_GOLDEN: &str = r##"

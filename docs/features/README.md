@@ -4,13 +4,13 @@
 
 | 기능 | 사용법과 설계 | 코드 수정 지침 | 검증 범위 |
 |---|---|---|---|
-| 작업·워크스페이스 | [Task와 앱 화면](workspaces/README.md) | [AGENTS](workspaces/AGENTS.md) | TASK01–09, UI01–08 |
-| 터미널·에이전트 상태 | [터미널과 상태 감지](terminals/README.md) | [AGENTS](terminals/AGENTS.md) | TERM01–09, STATE01–04 |
+| 작업·워크스페이스 | [Git·로컬 폴더 작업과 앱 화면](workspaces/README.md) | [AGENTS](workspaces/AGENTS.md) | TASK01–09, UI01–08, LOCAL01 |
+| 터미널·에이전트 상태 | [터미널, 채팅과 상태 감지](terminals/README.md) | [AGENTS](terminals/AGENTS.md) | TERM01–09, STATE01–04, CHAT01 |
 | 프로젝트 그래프·A2A | [그래프와 외부 피어](project-graph/README.md) | [AGENTS](project-graph/AGENTS.md) | GRAPH01, A2A01–02 |
 | 편집기·브라우저 | [파일, LSP, 웹 탭](editor/README.md) | [AGENTS](editor/AGENTS.md) | EDIT01–08, LSP01–05, BROWSER01 |
 | 리뷰·PR | [diff, 의견, GitHub PR](review/README.md) | [AGENTS](review/AGENTS.md) | REVIEW01–04, PR01–03 |
 | 오케스트레이션 | [그룹, Gate, Run과 워커](orchestration/README.md) | [AGENTS](orchestration/AGENTS.md) | GROUP01–03, GATE01–02, ORCH01–14 |
-| 원격 | [SSH 머신과 원격 터미널](remote/README.md) | [AGENTS](remote/AGENTS.md) | REMOTE01–05, MOBILE01–02 |
+| 원격 | [Tailscale, SSH와 원격 터미널](remote/README.md) | [AGENTS](remote/AGENTS.md) | REMOTE01–05, MOBILE01–02, TAILSCALE01 |
 | 세션 발견 | [외부 에이전트 세션 탐색·재개](session-discovery/README.md) | [AGENTS](session-discovery/AGENTS.md) | DISC01–03 |
 | 사용 한도 | [AI 사용 한도 표시](usage/README.md) | [AGENTS](usage/AGENTS.md) | USAGE01 |
 | 확장 | [JS 모드와 레이아웃 프리셋](extensions/README.md) | [AGENTS](extensions/AGENTS.md) | MOD01–04 |

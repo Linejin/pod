@@ -118,7 +118,10 @@ fn static_palette_ids_and_text_are_fixed() {
     // rm-r4ui: remote machines (settings category), no key of its own.
     assert_eq!(
         text("machines"),
-        ("원격 머신", "SSH 머신 프로필 추가·편집, 연결 확인")
+        (
+            "원격 머신",
+            "Tailscale/SSH 머신 프로필 추가·편집, 연결 확인"
+        )
     );
     assert_eq!(
         text("grid"),

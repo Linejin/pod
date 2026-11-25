@@ -1,8 +1,24 @@
 # 기능 검증과 수정 실행 결과
 
-브랜치 `improvements/stability-foundation` · 최초 감사 `2026-11-18-01`의 통합 소스 `2405f2f58f3cbedb29b35c4a421b9f02c7a550ab` · 최근 기록 2026-11-24
+현재 통합 브랜치 `development` · 최초 감사 `2026-11-18-01`의 통합 소스 `2405f2f58f3cbedb29b35c4a421b9f02c7a550ab` · 최근 기록 2026-11-25
 
 [기능 목록과 검증 계획](26-feature-validation.md)의 91개 기능을 기준으로 자동 검사, 실제 UI, 도구 및 패키징 경로를 검증했다. 재현된 결함은 전용 worker branch에서 수정하고 통합 branch에서 확인했다. 당시 기능별 판정과 범위 제한은 [11월 18일 기록](validation/2026-11-18/results.json)에 보존한다.
+
+## 2026-11-25 development 통합 검증
+
+Windows 11에서 [네 기능의 병합](25-improvement-execution.md#2026-11-25-development-통합)이 끝난 `9d58a8c`와 이 기록에 포함된 시험 보정을 검증했다. 첫 결합 실행에서 머신 팔레트 문구, v22 기준 상수와 데몬 등록 수의 오래된 기댓값이 실패했다. 기존 v22 golden 비교를 보존하고 새 메서드 세 개의 라우팅을 검증하도록 보정했다. 새 글로벌 `--machine` 설명과 로컬 작업 옵션을 반영해 CLI 도움말 기준도 갱신했다.
+
+| 검사 | 최종 결과 |
+|---|---|
+| `cargo build --locked -p podd -p pod-app -p pod-cli -p pod-hook --bins --example fake-agent` | 통과 |
+| 앱 단위·헤드리스 UI | 524개 통과, 기본 제외 5개 중 좁은 그래프 행 시험을 추가 실행해 1개 통과 |
+| `cargo test --locked -p podd --lib -- --test-threads=1`, `cargo test --locked -p pod-protocol --lib` | 데몬 191개, 프로토콜 31개 통과. 라이브 채팅 fixture 1개 기본 제외 |
+| 데몬 통합 `local_tasks`, `tasks`, `sessions`, `protocol_wire`, `protocol_compat` | 순서대로 4, 3, 5, 11, 12개 통과. golden 생성 1개 기본 제외 |
+| CLI 단위, `remote_files`, `remote_ssh`, 원격 모듈 단위와 `tailscale` | 순서대로 35, 4, 9, 20, 6개 통과 |
+| CLI·데몬 `refactor_acceptance`, 데몬 `rpc_routes` | CLI 2개, 데몬 2개, 라우팅 5개 통과. 통합 바이너리의 v22 스키마에 공개 메서드 114개 확인 |
+| `cargo fmt --all --check`, 문서·crate 경계·workspace·vendor 고지 검사, `git diff --check` | 통과 |
+
+선택한 자동 시험의 최종 통과는 총 865개다. 위 결과는 전체 workspace나 GitHub CI 실행을 포함하지 않는다. `cargo deny check`는 이 컴퓨터에 `cargo-deny`가 없어 검사를 실행할 수 없었다. 두 실제 장치의 Tailscale 연결과 합친 빌드의 라이브 에이전트 채팅은 미검증이다. 별도 워커의 실제 조작 결과와 설치 조건은 [그래프](#2026-11-25-에이전트-노드-펼침-검증), [로컬 작업](08-tasks.md#검증-계획과-기록), [Tailscale](remote-tailscale-validation.md), [CLI / 채팅](usage/agent-cli-chat.md#실행-결과와-통합-전달)에 있다.
 
 ## 2026-11-25 에이전트 노드 펼침 검증
 

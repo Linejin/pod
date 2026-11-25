@@ -417,8 +417,8 @@ mod tests {
         let public: BTreeSet<&str> = names(REGISTERED).difference(&hooks).copied().collect();
         // 105 since v20 added terminal.input_once (docs/17 R4); 111 since
         // v22 added fs.stat/list/read/write and review.diff/blob (R5).
-        // Two method-probed chat APIs are additive to the v22 wire baseline.
-        assert_eq!(public.len(), 113);
+        // The local-folder and chat APIs are additive to the v22 wire baseline.
+        assert_eq!(public.len(), 114);
         assert_eq!(public, schema);
         assert!(hooks.iter().all(|m| m.starts_with("mobile.test.")));
         assert_eq!(hooks.len(), 3);
@@ -489,7 +489,7 @@ mod tests {
     fn the_index_holds_every_registration() {
         let r = RpcRegistry::new(REGISTERED, CLAIMS);
         assert_eq!(r.names().collect::<BTreeSet<_>>(), names(REGISTERED));
-        assert_eq!(r.names().count(), 113 + 3);
+        assert_eq!(r.names().count(), 114 + 3);
         assert_eq!(
             r.get(TerminalAttach::NAME).map(|m| m.mode),
             Some(Mode::Attach)

@@ -431,45 +431,9 @@ fn check_samples(d: &mut Diffs, golden: &Value, owner: &str, key: &str, rt: Roun
 
 /// Compare the pre-existing v22 schema against the historical fixtures after
 /// removing the method-probed local-folder and chat extensions.
-fn baseline_schema(mut schema: Value) -> Value {
-    let methods = schema["methods"].as_object_mut().unwrap();
-    for name in [
-        TaskCreateLocal::NAME,
-        AgentChatRead::NAME,
-        AgentChatSend::NAME,
-    ] {
-        assert!(methods.remove(name).is_some());
-    }
-    fn visit(v: &mut Value) {
-        match v {
-            Value::Object(m) => {
-                if m.get("properties").is_some_and(|p| {
-                    p.get("worktree_exists").is_some() && p.get("base_commit").is_some()
-                }) {
-                    m.get_mut("properties")
-                        .unwrap()
-                        .as_object_mut()
-                        .unwrap()
-                        .remove("kind");
-                }
-                if let Some(defs) = m.get_mut("$defs").and_then(Value::as_object_mut) {
-                    defs.remove("TaskKind");
-                }
-                for v in m.values_mut() {
-                    visit(v);
-                }
-            }
-            Value::Array(a) => {
-                for v in a {
-                    visit(v);
-                }
-            }
-            _ => {}
-        }
-    }
-    visit(&mut schema);
-    schema
-}
+#[path = "fixtures/v22_baseline.rs"]
+mod v22_baseline;
+use v22_baseline::baseline_schema;
 
 #[test]
 fn local_extension_schema_and_wire_contract() {

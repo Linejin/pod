@@ -3,7 +3,7 @@
 This workstream implements the reviewed backlog in `docs/24-improvements.md`.
 Execution and integration records belong in `docs/25-improvement-execution.md`.
 
-- The integration branch is `improvements/stability-foundation`. Worker branches
+- The integration branch is `development`. Worker branches
   must start from its recorded baseline and use separate Orca worktrees.
 - Do not merge, cherry-pick, rebase, push, or otherwise write these changes to
   `main` or `master`. Do not update those local or remote branch refs.

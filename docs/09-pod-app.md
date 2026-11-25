@@ -718,7 +718,7 @@ UIA 트리 덤프(`qa/native/uia-dump.ps1`)는 릴리스 앱의 접근성 이름
 
 ## 15. 원격 머신 (R3/R4 앱, rm-r4ui, 2026-11-12)
 
-설정 › **원격 머신**(팔레트 "원격 머신")이 `pod machine`과 같은 `machines.json`의 SSH 프로필을 나열·추가·편집·삭제한다. 저장 항목은 이름·호스트·사용자·포트·키 파일·known_hosts뿐이고 pod-remote의 검증을 그대로 쓴다(임의 SSH 옵션·ProxyCommand·원격 명령 없음). 페이지와 추가·편집 대화 상자에 "머신 프로필은 원격 계정의 전체 사용자 권한을 줍니다"([22](22-threat-model.md) TM-13)를 표시한다. 코드 `src/machines_ui.rs`, `src/machines_ui/*`, 설계 [17](17-remote.md).
+설정 › **원격 머신**(팔레트 "원격 머신")이 `pod machine`과 같은 `machines.json`의 프로필을 나열·추가·편집·삭제한다. 신규 프로필의 연결 방식은 [Tailscale 기본 연결](17-remote.md#tailscale-기본-연결-2026-11-25)을 따른다. 호스트·사용자·포트·키 파일·known_hosts는 pod-remote로 검증한다. 페이지와 추가·편집 대화 상자에 "머신 프로필은 원격 계정의 전체 사용자 권한을 줍니다"([22](22-threat-model.md) TM-13)를 표시한다. 코드 `src/machines_ui.rs`, `src/machines_ui/*`.
 
 - **머신 보드**: 프로필이 있으면 사이드바 아래에 머신별 상태(연결됨 / 다시 연결 중 n번째 / 연결 끊김 / 연결 실패 / 확인 필요)·마지막 수신 시각·작업·터미널 수와 터미널 행이 나온다. 연결은 사용자가 누를 때만 한다. 실패는 pod-remote 진단(요약·조치·원격이 보낸 호스트 키·ssh stderr 일부)을 그대로 보인다. 머신마다 제어 스레드 하나가 `RemoteControl`로 목록을 5초마다 받고 입력·크기 변경을 보내며, 끊기면 백오프로 다시 연결한다(끊기 버튼이 취소).
 - **신뢰 확인**: 첫 연결, 또는 접속 대상·known_hosts 지문(`ssh-keygen -l -F`, 읽기만)·`machine_id`가 확인한 것과 다르면 확인 대화 상자(새/이전 값)를 연다. 확인 전에는 입력·크기 변경·attach를 보내지 않는다. 기록은 `machine-trust.json`(machines.json 옆)이고 known_hosts는 Pod가 받아들이거나 고치지 않는다. 확인 뒤의 재접속·attach 연결이 기록과 다르면 아무것도 보내기 전에 닫는다. 이름을 바꾼 프로필은 다시 확인한다.
