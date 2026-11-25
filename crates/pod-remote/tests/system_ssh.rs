@@ -27,6 +27,8 @@ fn system_ssh_accepts_generated_config_and_reports_refused_port() {
 
     let kh = root.join("known %hosts");
     let m = Machine {
+        transport: pod_remote::ConnectionMethod::Ssh,
+        tailscale: None,
         name: "sys".into(),
         host: "127.0.0.1".into(),
         user: Some("alice".into()),

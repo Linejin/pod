@@ -100,7 +100,7 @@ impl Guard {
     fn connect(&self, show_identity: bool) -> Result<Link, Box<Failure>> {
         let link = self.dial.dial(&self.machine)?;
         let id = Identity {
-            target: self.machine.target(),
+            target: self.machine.trust_target(),
             known_hosts: self.machine.known_hosts.clone(),
             fingerprints: self.keys.lookup(&self.machine),
             machine_id: link.hello.machine_id.clone(),
@@ -441,7 +441,7 @@ impl Ctl {
             Ok(c) => {
                 let hello = hello_info(c.hello());
                 let identity = self.guard.take_identity().unwrap_or(Identity {
-                    target: self.guard.machine.target(),
+                    target: self.guard.machine.trust_target(),
                     known_hosts: self.guard.machine.known_hosts.clone(),
                     fingerprints: Err(String::new()),
                     machine_id: hello.machine_id.clone(),

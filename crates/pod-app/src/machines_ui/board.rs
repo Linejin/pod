@@ -24,9 +24,12 @@ use super::host_keys::{HostKeys, SshKeygen};
 use super::model::{self, Blocked, LinkState, MachineEvent, MachineVm, RemoteRef};
 use super::trust::{Trust, TrustStore, evaluate};
 
+pub type Discovery = Arc<dyn Fn() -> Result<pod_remote::tailscale::Status, String> + Send + Sync>;
+
 /// Where profiles live and how machines are reached.
 #[derive(Clone)]
 pub struct MachinesBackend {
+    pub discovery: Discovery,
     /// `machines.json` (pod-remote's file; the trust record sits beside it).
     pub store: PathBuf,
     pub dial: Arc<dyn Dial>,
@@ -51,6 +54,7 @@ impl MachinesBackend {
     /// The real one: the same profiles as `pod machine`, the system ssh.
     pub fn system() -> Self {
         Self {
+            discovery: Arc::new(|| pod_remote::tailscale::status().map_err(|e| e.to_string())),
             store: MachineStore::open_default().path().to_path_buf(),
             dial: Arc::new(SystemSsh),
             keys: Arc::new(SshKeygen),
@@ -63,6 +67,12 @@ impl MachinesBackend {
     /// Visual fixtures: fixed machines, nothing read, written or contacted.
     pub fn fixture(scene: Option<&str>) -> Self {
         Self {
+            discovery: Arc::new(|| {
+                pod_remote::tailscale::Status::from_json(include_bytes!(
+                    "../../../pod-remote/tests/fixtures/tailscale-running.json"
+                ))
+                .map_err(|e| e.to_string())
+            }),
             store: std::env::temp_dir().join("pod-fixture-machines-never-written.json"),
             dial: Arc::new(super::fixture::NoDial),
             keys: Arc::new(super::host_keys::FixedKeys::new(&[])),
@@ -317,6 +327,10 @@ impl MachineBoard {
         self.reload();
         cx.notify();
         Ok(())
+    }
+
+    pub fn discovery(&self) -> Discovery {
+        self.backend.discovery.clone()
     }
 
     pub fn remove_profile(&mut self, name: &str, cx: &mut Context<Self>) -> Result<(), String> {

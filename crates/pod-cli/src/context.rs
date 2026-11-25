@@ -20,7 +20,8 @@ use crate::machine;
 pub(crate) struct CliContext {
     /// The local pipe, or `ssh:<name>` with `--machine`.
     pub(crate) pipe: String,
-    /// `--machine`: the SSH machine profile.
+    /// `--machine`: Tailscale or compatibility SSH profile. Both route through
+    /// pod-remote's shared verifier; the client label remains protocol-compatible.
     pub(crate) remote: Option<String>,
     /// `--json`.
     pub(crate) json: bool,

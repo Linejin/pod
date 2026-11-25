@@ -23,8 +23,8 @@ pub trait HostKeys: Send + Sync {
 /// a port other than 22 (OpenSSH's rule).
 pub fn search_name(m: &Machine) -> String {
     match m.port {
-        None | Some(22) => m.host.clone(),
-        Some(p) => format!("[{}]:{p}", m.host),
+        None | Some(22) => m.connection_host().to_string(),
+        Some(p) => format!("[{}]:{p}", m.connection_host()),
     }
 }
 

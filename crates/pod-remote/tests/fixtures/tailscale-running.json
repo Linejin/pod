@@ -1,0 +1,16 @@
+{
+  "BackendState": "Running",
+  "Self": {"ID": "local-one", "TailscaleIPs": ["100.64.0.1", "fd7a:115c:a1e0::1"], "Online": true},
+  "Peer": {
+    "nodekey:fixture": {
+      "ID": "peer-one",
+      "HostName": "not-a-magicdns-alias",
+      "DNSName": "build-box.example.ts.net.",
+      "TailscaleIPs": ["100.64.0.2", "fd7a:115c:a1e0::2"],
+      "Addrs": ["203.0.113.2:41641"],
+      "Online": true,
+      "Expired": false
+    }
+  },
+  "User": {"123": {"LoginName": "private-account@example.invalid"}}
+}

@@ -182,6 +182,17 @@
 - **필수 완화:** hook은 상태 증거만; Gate/도구 권한 승인이나 완료 보고의 대체로 쓰지 않는다. 토큰은 terminal/수명에 결합·출력/brief/로그 비노출, malformed/큰 payload·빠른 flood 제한. stale/unknown 상태에서 자동 입력/완료 판정 금지. hook 설치는 사용자가 확인한 절대 실행 파일·좁은 설정 변경만, 기존 설정 보존·내용 변경 시 재확인; SQOS와 timeout 유지.
 - **완료 시험:** 틀린/이전 terminal token·큰/손상 payload·위조 Stop/PermissionRequest로 Gate 전이/자동 승인 0; busy/draft 상태 깨우기 금지. `crates/pod-hook/tests/cli.rs:538`의 가짜 pipe impersonation 회귀와 `crates/podd/tests/orch_runs.rs:1853`의 SessionStart/완료 구분을 유지한다. token 보유 same-user 공격까지 인증으로 막았다고 주장하지 않는다.
 
+## Tailscale 데스크톱/CLI 추가 경계 (2026-11-25)
+
+TM-13/14의 앱 핀·machine_id 승인과 재접속 입력 미재전송은 유지된다. 새 프로필은 Tailscale 사설 경로 위의 **시스템 OpenSSH**를 사용한다. Tailscale 자체 SSH 서버, Pod 공개 TCP listener, Funnel, 모바일 승인 경로를 추가하지 않는다.
+
+- **이름 재사용/주소 교체:** 로컬 `tailscale status --json`에서 명시적으로 선택한 현재 피어만 허용한다. 입력 이름/IP는 고유한 피어 TailscaleIPs의 메시 IP로 고정하고 저장한 로컬 ID·피어 ID·주소와 모든 접속에서 비교한다. 불일치는 SSH 실행 전 거부한다. 일반 DNS·공개 주소·기존 SSH fallback은 없다. 설정 재선택 뒤 앱 핀은 transport/ID/IP를 포함한 대상 스코프로 다시 평가한다.
+- **인증 분리:** Tailscale 참여/피어 확인은 네트워크 경로의 증거다. SSH의 `StrictHostKeyChecking=yes`, 사용자 키 인증, 고정 remote command와 앱의 machine_id 승인을 대체하지 않는다. known_hosts 조회와 실제 연결의 HostName은 같은 검증 IP다. CLI의 기존 권한/인증 모델은 유지하며 앱 승인 UI를 CLI에 적용했다고 주장하지 않는다.
+- **로컬 실행 파일/상태:** 절대 `.exe` 경로, argv-only `status --json`, 숨김 실행, 5초·4 MiB 제한. raw stdout·stderr·계정/로그인 URL은 저장/로그 출력하지 않는다. 선택한 기기 ID·IP만 프로필에 보관한다. 같은 사용자에 의한 executable/profile/known_hosts 교체는 기존 same-user 신뢰 범위이며 Tailscale 조회로 해결된다고 주장하지 않는다.
+- **실패와 변경:** 미설치·중지·미로그인·대상 없음·모호함·오프라인·바인딩 변경은 진단 후 중단한다. 재선택은 명시적인 사용자 행동이다. 실패한 편집은 기존 프로필을 보존하고 정상 편집은 한 번의 파일 교체로 저장한다. 기존 파일에 transport가 없으면 SSH로 읽으며 자동 마이그레이션하지 않는다.
+
+fixture 검증과 실제 환경의 미검증 범위는 [기능별 기록](remote-tailscale-validation.md)에 있다. 두 장치 tailnet, 실제 SSH 로그인/host-key 교체, ACL 차단·DERP/직접 경로 전환은 준비된 장치·권한이 확인될 때만 후속 시험한다. 아래 기존 평가 기록은 과거 결과로 보존한다.
+
 ## 5. 카드별 완료 문턱과 평가 기록
 
 | 카드 | 필수 항목 / 완료 문턱 |

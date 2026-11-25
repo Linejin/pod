@@ -21,7 +21,7 @@ pub(crate) struct Cli {
     /// Pipe name or path (default: $POD_SOCKET, else \\.\pipe\podd-<username>).
     #[arg(long, global = true, value_name = "PIPE")]
     pub(crate) pipe: Option<String>,
-    /// Run the command on this SSH machine profile (`pod machine add`)
+    /// Run on this Tailscale or compatibility SSH profile (`pod machine add`)
     /// instead of the local daemon.
     #[arg(long, global = true, value_name = "NAME", conflicts_with = "pipe")]
     pub(crate) machine: Option<String>,
@@ -219,7 +219,7 @@ pub(crate) enum Cmd {
     /// carries protocol lines only; exits when either side closes, leaving
     /// the daemon and its terminals running.
     RemoteStdio,
-    /// SSH machine profiles for `pod --machine <name> …` (docs/17 R3).
+    /// Tailscale/SSH profiles for `pod --machine <name> …` (docs/17).
     Machine {
         #[command(subcommand)]
         cmd: machine::MachineCmd,

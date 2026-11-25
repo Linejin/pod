@@ -36,7 +36,6 @@ pub struct Failure {
 
 impl Failure {
     pub fn from_ssh(e: &pod_remote::SshError) -> Self {
-        use ErrorKind as K;
         Self {
             kind: Some(e.kind),
             summary: e.kind.summary().to_string(),
@@ -44,7 +43,7 @@ impl Failure {
             detail: e.detail.clone(),
             stderr: e.stderr.clone(),
             sent_fingerprint: super::host_keys::sent_fingerprint(&e.stderr),
-            retryable: matches!(e.kind, K::Timeout | K::Unreachable | K::Failed),
+            retryable: e.kind.retryable(),
         }
     }
 

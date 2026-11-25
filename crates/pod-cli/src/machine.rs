@@ -3,17 +3,19 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::Subcommand;
-use pod_remote::{Machine, MachineStore};
+use clap::{Subcommand, ValueEnum};
+use pod_remote::{ConnectionMethod, Machine, MachineStore};
 use podd::client::Client;
 
 #[derive(Subcommand)]
 pub enum MachineCmd {
-    /// Add an SSH machine profile (host/user/port/key/known_hosts only).
+    /// Add a Tailscale machine (use --transport ssh for legacy SSH).
     Add {
         name: String,
         #[arg(long)]
         host: String,
+        #[arg(long, value_enum, default_value = "tailscale")]
+        transport: TransportArg,
         #[arg(long)]
         user: Option<String>,
         #[arg(long)]
@@ -28,11 +30,44 @@ pub enum MachineCmd {
     /// List machine profiles.
     #[command(alias = "ls")]
     List,
+    /// List current Tailscale devices, without account data or connecting.
+    Peers,
+    /// Explicitly select/reselect a target or switch transport; preserves SSH fields.
+    SetTarget {
+        name: String,
+        #[arg(long)]
+        host: String,
+        #[arg(long, value_enum, default_value = "tailscale")]
+        transport: TransportArg,
+    },
     /// Remove a machine profile (nothing on the remote side changes).
     #[command(alias = "rm")]
     Remove { name: String },
     /// Connect over SSH and run the v12 handshake; prints the remote podd.
     Test { name: String },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+pub enum TransportArg {
+    Tailscale,
+    Ssh,
+}
+
+impl From<TransportArg> for ConnectionMethod {
+    fn from(value: TransportArg) -> Self {
+        match value {
+            TransportArg::Tailscale => Self::Tailscale,
+            TransportArg::Ssh => Self::Ssh,
+        }
+    }
+}
+
+fn select_target(m: &mut Machine) -> anyhow::Result<()> {
+    m.validate().map_err(err)?;
+    if m.transport == ConnectionMethod::Tailscale {
+        pod_remote::tailscale::status()?.bind(m)?;
+    }
+    Ok(())
 }
 
 fn err(e: String) -> anyhow::Error {
@@ -45,12 +80,15 @@ pub fn run(cmd: MachineCmd, json: bool) -> anyhow::Result<ExitCode> {
         MachineCmd::Add {
             name,
             host,
+            transport,
             user,
             port,
             identity_file,
             known_hosts,
         } => {
-            let m = Machine {
+            let mut m = Machine {
+                transport: transport.into(),
+                tailscale: None,
                 name,
                 host,
                 user,
@@ -58,11 +96,54 @@ pub fn run(cmd: MachineCmd, json: bool) -> anyhow::Result<ExitCode> {
                 identity_file,
                 known_hosts,
             };
+            select_target(&mut m)?;
             store.add(m.clone()).map_err(err)?;
             if json {
                 crate::print_json(&m);
             } else {
                 println!("{} 추가됨: {}", m.name, m.target());
+            }
+        }
+        MachineCmd::Peers => {
+            let status = pod_remote::tailscale::status()?;
+            if json {
+                crate::print_json(&serde_json::json!({ "peers": status.peers }));
+            } else {
+                crate::print_rows(
+                    &["MAGICDNS", "TAILSCALE_IP", "ONLINE"],
+                    status
+                        .peers
+                        .iter()
+                        .map(|p| {
+                            vec![
+                                p.dns_name.clone(),
+                                p.addresses
+                                    .iter()
+                                    .map(ToString::to_string)
+                                    .collect::<Vec<_>>()
+                                    .join(", "),
+                                (p.online && !p.expired).to_string(),
+                            ]
+                        })
+                        .collect(),
+                );
+            }
+        }
+        MachineCmd::SetTarget {
+            name,
+            host,
+            transport,
+        } => {
+            let mut m = store.get(&name).map_err(err)?;
+            m.host = host;
+            m.transport = transport.into();
+            m.tailscale = None;
+            select_target(&mut m)?;
+            store.replace(&name, m.clone()).map_err(err)?;
+            if json {
+                crate::print_json(&m);
+            } else {
+                println!("{} 대상 저장됨: {}", m.name, m.trust_target());
             }
         }
         MachineCmd::List => {
@@ -82,13 +163,14 @@ pub fn run(cmd: MachineCmd, json: bool) -> anyhow::Result<ExitCode> {
                         };
                         vec![
                             m.name.clone(),
+                            format!("{:?}", m.transport),
                             m.target(),
                             p(&m.identity_file),
                             p(&m.known_hosts),
                         ]
                     })
                     .collect();
-                crate::print_rows(&["NAME", "TARGET", "KEY", "KNOWN_HOSTS"], rows);
+                crate::print_rows(&["NAME", "TRANSPORT", "TARGET", "KEY", "KNOWN_HOSTS"], rows);
             }
         }
         MachineCmd::Remove { name } => {

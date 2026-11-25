@@ -54,6 +54,15 @@ const SHOWN_LINES: usize = 8;
 /// What went wrong, for messages and `--json` (`code()`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ErrorKind {
+    TailscaleMissing,
+    TailscaleStatus,
+    TailscaleStopped,
+    TailscaleLogin,
+    TailscaleTimeout,
+    TailscalePeerMissing,
+    TailscaleAmbiguous,
+    TailscalePeerOffline,
+    TailscaleTargetChanged,
     InvalidProfile,
     SshMissing,
     HostKeyUnknown,
@@ -68,8 +77,29 @@ pub enum ErrorKind {
 }
 
 impl ErrorKind {
+    /// Retry transient network/status deadlines, never identity or trust failures.
+    pub fn retryable(self) -> bool {
+        matches!(
+            self,
+            Self::Timeout
+                | Self::Unreachable
+                | Self::Failed
+                | Self::TailscaleTimeout
+                | Self::TailscalePeerOffline
+        )
+    }
+
     pub fn code(self) -> &'static str {
         match self {
+            ErrorKind::TailscaleMissing => "tailscale_missing",
+            ErrorKind::TailscaleStatus => "tailscale_status",
+            ErrorKind::TailscaleStopped => "tailscale_stopped",
+            ErrorKind::TailscaleLogin => "tailscale_login",
+            ErrorKind::TailscaleTimeout => "tailscale_timeout",
+            ErrorKind::TailscalePeerMissing => "tailscale_peer_missing",
+            ErrorKind::TailscaleAmbiguous => "tailscale_ambiguous",
+            ErrorKind::TailscalePeerOffline => "tailscale_peer_offline",
+            ErrorKind::TailscaleTargetChanged => "tailscale_target_changed",
             ErrorKind::InvalidProfile => "invalid_profile",
             ErrorKind::SshMissing => "ssh_missing",
             ErrorKind::HostKeyUnknown => "host_key_unknown",
@@ -87,6 +117,15 @@ impl ErrorKind {
     /// One Korean sentence: what happened.
     pub fn summary(self) -> &'static str {
         match self {
+            ErrorKind::TailscaleMissing => "Tailscale CLI가 없습니다",
+            ErrorKind::TailscaleStatus => "Tailscale 상태를 확인하지 못했습니다",
+            ErrorKind::TailscaleStopped => "Tailscale이 중지됐습니다",
+            ErrorKind::TailscaleLogin => "Tailscale 로그인/기기 승인이 필요합니다",
+            ErrorKind::TailscaleTimeout => "Tailscale 상태 확인 시간이 초과됐습니다",
+            ErrorKind::TailscalePeerMissing => "Tailscale 대상이 확인되지 않습니다",
+            ErrorKind::TailscaleAmbiguous => "Tailscale 대상 이름/IP가 모호합니다",
+            ErrorKind::TailscalePeerOffline => "Tailscale 대상이 오프라인이거나 만료됐습니다",
+            ErrorKind::TailscaleTargetChanged => "Tailscale 대상 신원/주소가 바뀌었습니다",
             ErrorKind::InvalidProfile => "머신 프로필이 올바르지 않습니다",
             ErrorKind::SshMissing => "ssh 실행 파일을 찾을 수 없습니다",
             ErrorKind::HostKeyUnknown => "호스트 키를 알 수 없어 연결을 막았습니다",
@@ -104,6 +143,17 @@ impl ErrorKind {
     /// What the user can do (Pod never changes SSH setup itself).
     pub fn hint(self) -> &'static str {
         match self {
+            ErrorKind::TailscaleMissing
+            | ErrorKind::TailscaleStatus
+            | ErrorKind::TailscaleStopped
+            | ErrorKind::TailscaleLogin
+            | ErrorKind::TailscaleTimeout
+            | ErrorKind::TailscalePeerMissing
+            | ErrorKind::TailscaleAmbiguous
+            | ErrorKind::TailscalePeerOffline
+            | ErrorKind::TailscaleTargetChanged => {
+                "Tailscale 앱과 머신 설정의 대상을 확인하세요. Pod는 네트워크/SSH 설정을 자동 변경하지 않습니다."
+            }
             ErrorKind::InvalidProfile => "`pod machine remove` 후 다시 추가하세요.",
             ErrorKind::SshMissing => {
                 "Windows 설정 > 시스템 > 선택적 기능에서 'OpenSSH 클라이언트'를 설치하세요. \
@@ -236,6 +286,7 @@ impl SshConnection {
 pub fn connect(m: &Machine) -> Result<SshConnection, SshError> {
     m.validate()
         .map_err(|e| SshError::new(ErrorKind::InvalidProfile, &m.name, e))?;
+    crate::tailscale::verify(m).map_err(|e| SshError::new(e.kind, &m.name, e.message))?;
     let ssh = locate_ssh().map_err(|e| SshError::new(ErrorKind::SshMissing, &m.name, e))?;
     let cfg = TempConfig::write(m).map_err(|e| {
         SshError::new(

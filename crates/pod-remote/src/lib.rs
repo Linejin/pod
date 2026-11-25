@@ -11,8 +11,9 @@
 pub mod machine;
 pub mod session;
 pub mod ssh;
+pub mod tailscale;
 
-pub use machine::{Machine, MachineStore};
+pub use machine::{ConnectionMethod, Machine, MachineStore};
 pub use session::{
     AttachOptions, AttachSlots, AttachUpdate, Closer, ConnectError, Connector, Gap,
     InputResolution, Link, ReconnectPolicy, Reconnected, RemoteAttach, RemoteControl, RemoteError,

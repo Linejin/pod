@@ -23,7 +23,12 @@ use super::terminal::RemoteTerminalPanel;
 use super::trust::{Confirm, Identity, Trust};
 use crate::workspace::Workspace;
 
-pub const SCENES: [&str; 3] = ["machines", "machine-terminal", "machine-trust"];
+pub const SCENES: [&str; 4] = [
+    "machines",
+    "machine-terminal",
+    "machine-trust",
+    "machine-add",
+];
 
 /// Fixture runs never dial.
 pub struct NoDial;
@@ -48,6 +53,8 @@ const KEY_OLD: &str = "ED25519 SHA256:Hn2Pc7Yt4Lw9Qa1Zk6Rv3Ue8Sb5Dm0Fj2Gx7Ci4No"
 
 fn machine(name: &str, host: &str, user: &str, port: Option<u16>) -> Machine {
     Machine {
+        transport: pod_remote::ConnectionMethod::Ssh,
+        tailscale: None,
         name: name.into(),
         host: host.into(),
         user: Some(user.into()),
@@ -218,6 +225,10 @@ fn terminal_updates() -> Vec<AttachUpdate> {
 /// Run a machine scene once the fixture window is up.
 pub fn run(scene: &str, w: &mut Workspace, window: &mut Window, cx: &mut Context<Workspace>) {
     match scene {
+        "machine-add" => {
+            w.open_machine_settings(window, cx);
+            super::view::open_profile_dialog(w.machines.downgrade(), None, window, cx);
+        }
         "machines" => w.open_machine_settings(window, cx),
         "machine-trust" => {
             let board = w.machines.downgrade();

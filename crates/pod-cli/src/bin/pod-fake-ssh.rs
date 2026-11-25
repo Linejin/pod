@@ -152,6 +152,27 @@ fn v11_daemon() -> ExitCode {
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // Also a read-only Tailscale CLI double. Kept in this unshipped helper so
+    // process/argv/deadline tests use a real executable, never a shell script.
+    if args == ["status", "--json"] {
+        match std::env::var("POD_FAKE_TAILSCALE_MODE").as_deref() {
+            Ok("hang") => std::thread::sleep(std::time::Duration::from_secs(60)),
+            Ok("oversize") => {
+                print!("{}", "x".repeat(4 * 1024 * 1024 + 1));
+                return ExitCode::SUCCESS;
+            }
+            Ok("malformed") => {
+                print!("private-account malformed");
+                return ExitCode::SUCCESS;
+            }
+            _ => {}
+        }
+        let Some(path) = std::env::var_os("POD_FAKE_TAILSCALE_STATUS") else {
+            return ExitCode::from(1);
+        };
+        print!("{}", std::fs::read_to_string(path).expect("fixture"));
+        return ExitCode::SUCCESS;
+    }
     let host = match check(&args) {
         Ok(h) => h,
         Err(e) => {
@@ -159,7 +180,8 @@ fn main() -> ExitCode {
             return ExitCode::from(254);
         }
     };
-    let scenario = host.split('.').next().unwrap_or("").to_string();
+    let scenario = std::env::var("POD_FAKE_SSH_SCENARIO")
+        .unwrap_or_else(|_| host.split('.').next().unwrap_or("").to_string());
     let fail = |msg: &str, code: u8| {
         eprint!("{msg}");
         ExitCode::from(code)

@@ -37,7 +37,10 @@ fn danger(text: impl Into<SharedString>) -> Div {
 
 /// `key: …, known_hosts: …` of a profile (paths shown as stored).
 fn extras(m: &Machine) -> Option<String> {
-    let mut parts = Vec::new();
+    let mut parts = vec![format!("{:?}", m.transport)];
+    if let Some(b) = &m.tailscale {
+        parts.push(format!("메시 IP {}", b.address));
+    }
     if let Some(k) = &m.identity_file {
         parts.push(format!("키 {}", k.display()));
     }
@@ -233,6 +236,7 @@ pub(crate) fn open_profile_dialog(
         .as_ref()
         .map(ProfileForm::from_machine)
         .unwrap_or_default();
+    let discover = board.update(cx, |b, _| b.discovery()).ok();
     let input = |value: &str, ph: &'static str, window: &mut Window, cx: &mut App| {
         let v = value.to_string();
         cx.new(|cx| InputState::new(window, cx).placeholder(ph).default_value(v))
@@ -270,12 +274,16 @@ pub(crate) fn open_profile_dialog(
         ),
     ]);
     let error: Rc<RefCell<Option<FormError>>> = Rc::default();
+    let picker = Rc::new(super::discovery::Picker::new(start.transport, discover));
     let original_name = original.as_ref().map(|m| m.name.clone());
     let submit: crate::chrome::Submit = {
         let (fields, error, board) = (fields.clone(), error.clone(), board.clone());
+        let picker = picker.clone();
         Rc::new(move |window: &mut Window, cx: &mut App| {
             let v = |i: usize| fields[i].2.read(cx).value().to_string();
             let form = ProfileForm {
+                transport: picker.transport.get(),
+                tailscale: None,
                 name: v(0),
                 host: v(1),
                 user: v(2),
@@ -283,6 +291,18 @@ pub(crate) fn open_profile_dialog(
                 identity_file: v(4),
                 known_hosts: v(5),
             };
+            let mut form = form;
+            match picker.binding(form.host.trim()) {
+                Ok(binding) => form.tailscale = binding,
+                Err(message) => {
+                    *error.borrow_mut() = Some(FormError {
+                        field: Field::Host,
+                        message,
+                    });
+                    window.refresh();
+                    return;
+                }
+            }
             let r = board
                 .update(cx, |b, cx| {
                     b.save_profile(original_name.as_deref(), &form, cx)
@@ -328,6 +348,7 @@ pub(crate) fn open_profile_dialog(
                 .text_xs(),
             )
             .child(muted(copy::ONLY_THESE_FIELDS));
+        body = body.child(picker.render(&fields[1].2, cx));
         for (field, label, state) in fields.iter() {
             let bad = err.as_ref().filter(|e| e.field == *field);
             body = body.child(
@@ -336,7 +357,12 @@ pub(crate) fn open_profile_dialog(
                     .flex_col()
                     .gap_1()
                     .child(muted(*label))
-                    .child(Input::new(state))
+                    .child(
+                        div()
+                            .relative()
+                            .qa_id(|| format!("machine-input-{field:?}"))
+                            .child(Input::new(state)),
+                    )
                     .when_some(bad, |d, e| {
                         d.child(
                             div()
@@ -428,6 +454,12 @@ pub(crate) fn trust_rows(vm: &MachineVm) -> (String, &'static str, Vec<(&'static
             id.map(|i| i.machine_id.clone()).unwrap_or_default(),
         ),
     ];
+    if let Some(binding) = &vm.profile.tailscale {
+        rows.push(("연결 경로", "Tailscale → 시스템 OpenSSH".into()));
+        rows.push(("검증된 메시 IP (known_hosts 대상)", binding.address.clone()));
+        rows.push(("Tailscale 원격 기기 ID", binding.peer_id.clone()));
+        rows.push(("Tailscale 로컬 기기 ID", binding.local_id.clone()));
+    }
     let (title, body) = match &vm.trust {
         Some(Trust::Needs(Confirm::HostKey { old })) => {
             rows.push((

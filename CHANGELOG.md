@@ -6,6 +6,7 @@ Pod 릴리스마다 사용자에게 보이는 변경을 짧게 적는다. 버전
 
 ## 미출시
 
+- 새 원격 머신의 기본 경로를 Tailscale로 변경했다. 설정에서 기기를 선택하거나 MagicDNS 이름/IP를 입력하고, CLI의 `machine peers`, `machine add`, `machine set-target`, `--machine`으로 같은 검증 경로를 쓴다. 기존 SSH 프로필은 자동 전환하지 않는다. 실제 두 장치 tailnet 연결은 미검증이다. [사용법](docs/17-remote.md#tailscale-기본-연결-2026-11-25)
 - 명령 팔레트에서 웹 브라우저를 열어 로컬 개발 서버와 웹페이지를 편집기 도크에서 볼 수 있다. [사용법](docs/13-editor-and-lsp.md#편집기-브라우저)
 - 프로젝트 에이전트 그래프에서 저장소별 상태와 부모 관계를 보고 에이전트 터미널을 연다. [사용법](docs/09-pod-app.md#프로젝트-에이전트-그래프-project_graphrs-2026-11-24)
 - `pod a2a`로 A2A 1.0 JSON-RPC 에이전트 카드와 메시지·작업을 다룬다. [지원 범위](docs/a2a-client.md)
