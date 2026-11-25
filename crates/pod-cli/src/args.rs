@@ -268,11 +268,15 @@ pub(crate) enum AgentArg {
 
 #[derive(Subcommand)]
 pub(crate) enum TaskCmd {
-    /// Create branch pod/<name> + a worktree, and start the agent in it.
+    /// Start an agent in a new Git worktree, or an existing folder with --local.
     New {
-        /// Repository name or path.
+        /// Repository name or path (existing folder path with --local).
         repo: String,
-        /// Task name (default: a suggested one).
+        /// Treat REPO as an existing user-owned folder; NAME is required.
+        #[arg(long, conflicts_with_all = ["branch", "base", "brief", "brief_file", "setup", "wait_setup", "machine"])]
+        local: bool,
+        /// Task name (default for Git: a suggested one; required for --local).
+        #[arg(required_if_eq("local", "true"))]
         name: Option<String>,
         /// Branch instead of pod/<name> (an existing branch is checked out).
         #[arg(long)]
@@ -327,7 +331,7 @@ pub(crate) enum TaskCmd {
         /// Saved paths (informational, passed on in the event).
         paths: Vec<String>,
     },
-    /// Kill the task's terminals, remove the worktree (and the branch with --delete-branch).
+    /// Remove a task and its terminals. Local folders and files are always preserved.
     Rm {
         task: String,
         /// Remove even with uncommitted changes or unpushed commits.
@@ -780,5 +784,25 @@ mod tests {
             assert!(Cli::try_parse_from(ok.iter().copied()).is_ok(), "{ok:?}");
         }
         assert!(session::read_brief(Some("a".into()), Some("b".into())).is_err());
+    }
+    #[test]
+    fn local_task_cli_requires_name_and_rejects_git_or_remote_options() {
+        assert!(
+            Cli::try_parse_from(["pod", "task", "new", "--local", "C:/notes", "notes"]).is_ok()
+        );
+        assert!(Cli::try_parse_from(["pod", "task", "new", "--local", "C:/notes"]).is_err());
+        for extra in [
+            ["--base", "main"],
+            ["--branch", "main"],
+            ["--machine", "remote"],
+        ] {
+            assert!(
+                Cli::try_parse_from([
+                    "pod", "task", "new", "--local", "C:/notes", "notes", extra[0], extra[1]
+                ])
+                .is_err()
+            );
+        }
+        assert!(Cli::try_parse_from(["pod", "task", "new", "repo"]).is_ok());
     }
 }

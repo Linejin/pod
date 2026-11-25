@@ -427,3 +427,55 @@ fn registry_survives_restart_and_unknown_tasks_error() {
     })
     .expect("remove by path");
 }
+
+/// The local namespace cannot shadow a real repository, even with the same name.
+#[test]
+fn local_and_git_tasks_coexist_without_changing_the_source_repository() {
+    let repo = TempRepo::new();
+    let daemon = Daemon::start("mixed-tasks");
+    let mut c = daemon.client();
+    c.call::<RepoAdd>(&RepoAddParams {
+        path: repo.path_str(),
+        name: Some("demo".into()),
+    })
+    .unwrap();
+    let git_task = create(&mut c, shell_task("demo", "notes"));
+    let head = git_output(&repo.path, &["rev-parse", "HEAD"]);
+    let local = c
+        .call::<TaskCreateLocal>(&LocalTaskCreateParams {
+            path: repo.path_str(),
+            name: "notes".into(),
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(local.id, "@local/notes");
+    assert_eq!(git_task.kind, TaskKind::Git);
+    assert_eq!(
+        rpc_code(c.call::<TaskShow>(&TaskRef {
+            task: "notes".into()
+        })),
+        codes::TASK_NOT_FOUND
+    );
+    assert_eq!(
+        c.call::<TaskList>(&TaskListParams {
+            repo: Some("demo".into())
+        })
+        .unwrap()
+        .tasks
+        .len(),
+        1
+    );
+    c.call::<TaskRemove>(&TaskRemoveParams {
+        task: local.id,
+        force: true,
+        delete_branch: true,
+    })
+    .unwrap();
+    assert_eq!(git_output(&repo.path, &["rev-parse", "HEAD"]), head);
+    assert_eq!(
+        std::fs::read(repo.path.join("README.md")).unwrap(),
+        b"line1\r\nline2\r\n"
+    );
+    assert!(repo.path.join(".git").is_dir());
+    assert!(show(&mut c, &git_task.id).git.is_some());
+}

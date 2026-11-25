@@ -119,9 +119,10 @@ pub struct TaskGitVm {
     pub last_commit: Option<String>,
 }
 
-/// A task (git worktree + agent terminal), when podd has the task model (docs/08).
+/// A task (Git worktree or local folder + terminals; docs/08).
 #[derive(Clone, Debug, PartialEq)]
 pub struct TaskVm {
+    pub local: bool,
     pub id: String,
     pub title: String,
     pub repo: Option<String>,
@@ -343,5 +344,24 @@ mod tests {
                 done: 0
             }
         );
+    }
+}
+
+#[cfg(test)]
+mod local_tasks {
+    use super::*;
+    #[test]
+    fn local_task_is_independent_of_repository_and_has_no_branch() {
+        let t = TaskVm::from_json(&serde_json::json!({
+            "kind":"local", "id":"@local/notes", "name":"notes", "repo":"@local",
+            "branch":"", "base":"", "base_commit":"", "worktree":"C:/notes",
+            "agent":"shell", "created_ms":0, "terminals":[], "worktree_exists":true,
+            "lifecycle":"active"
+        }))
+        .unwrap();
+        assert!(t.local);
+        assert!(t.repo.is_none() && t.branch.is_none() && t.git.is_none());
+        assert_eq!(t.worktree.as_deref(), Some("C:/notes"));
+        assert!(t.title.starts_with("notes"));
     }
 }

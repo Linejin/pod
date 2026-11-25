@@ -526,6 +526,7 @@ impl Daemon {
         p: ReviewDiffParams,
     ) -> Result<ReviewDiffResult, RpcError> {
         let rec = self.task_record(&p.task)?;
+        rec.require_git()?;
         let root = PathBuf::from(&rec.worktree);
         let (base, commit) = (rec.base.clone(), rec.base_commit.clone());
         let l = blocking(move || {
@@ -556,6 +557,7 @@ impl Daemon {
             return Err(fault_err(Fault::Kind("dir"), "", 0));
         }
         let rec = self.task_record(&p.task)?;
+        rec.require_git()?;
         let root = PathBuf::from(&rec.worktree);
         let (base, commit, rev) = (rec.base.clone(), rec.base_commit.clone(), p.rev.clone());
         let r = rel.clone();

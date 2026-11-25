@@ -658,6 +658,7 @@ mod tests {
         group: Option<&str>,
     ) -> TaskVm {
         TaskVm {
+            local: false,
             id: id.into(),
             title: id.into(),
             repo: Some("demo".into()),

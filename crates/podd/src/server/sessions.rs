@@ -553,6 +553,30 @@ impl Daemon {
         changed
     }
 
+    /// A user-requested update must be durable before reporting success.
+    pub(super) fn try_update_task(
+        &self,
+        id: &str,
+        f: impl FnOnce(&mut TaskRecord),
+    ) -> Result<(), RpcError> {
+        {
+            let mut reg = self.registry.lock().unwrap();
+            let before = reg.tasks.clone();
+            let t = reg
+                .tasks
+                .iter_mut()
+                .find(|t| t.id == id)
+                .ok_or_else(|| RpcError::new(codes::TASK_NOT_FOUND, "task was removed"))?;
+            f(t);
+            if let Err(e) = self.save_registry(&mut reg) {
+                reg.tasks = before;
+                return Err(e);
+            }
+        }
+        publish_task(task_event(id, TaskChange::Updated));
+        Ok(())
+    }
+
     /// Environment of a task's terminals.
     pub(super) fn task_env(rec: &TaskRecord) -> BTreeMap<String, String> {
         let mut env = rec.env.clone();

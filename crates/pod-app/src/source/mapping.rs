@@ -112,9 +112,14 @@ impl TaskVm {
         if let Ok(t) = serde_json::from_value::<p::TaskInfo>(v.clone()) {
             return Some(Self {
                 status,
-                title: t.id.clone(),
-                repo: Some(t.repo),
-                branch: Some(t.branch),
+                local: t.kind == p::TaskKind::Local,
+                title: if t.kind == p::TaskKind::Local {
+                    format!("{} · 로컬 폴더", t.name)
+                } else {
+                    t.id.clone()
+                },
+                repo: (t.kind == p::TaskKind::Git).then_some(t.repo),
+                branch: (t.kind == p::TaskKind::Git).then_some(t.branch),
                 base: Some(t.base),
                 agent: Some(t.agent.to_string()),
                 worktree: Some(t.worktree),
@@ -155,6 +160,7 @@ impl TaskVm {
             })
             .unwrap_or_default();
         Some(Self {
+            local: text("kind").as_deref() == Some("local"),
             title: text("title")
                 .or_else(|| text("name"))
                 .unwrap_or_else(|| id.clone()),

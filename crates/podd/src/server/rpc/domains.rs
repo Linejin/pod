@@ -163,6 +163,9 @@ const REPO_TASK: &[MethodRegistration] = &[
     unary::<TaskCreate>(|d, _, p| {
         Box::pin(async move { to_value(d.task_create(params(p)?).await?) })
     }),
+    unary::<TaskCreateLocal>(|d, _, p| {
+        Box::pin(async move { to_value(d.task_create_local(params(p)?).await?) })
+    }),
     unary::<TaskList>(|d, _, p| Box::pin(async move { to_value(d.task_list(params(p)?).await?) })),
     unary::<TaskShow>(|d, _, p| Box::pin(async move { to_value(d.task_show(params(p)?).await?) })),
     unary::<TaskDiff>(|d, _, p| Box::pin(async move { to_value(d.task_diff(params(p)?).await?) })),

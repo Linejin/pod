@@ -139,9 +139,9 @@ impl Daemon {
         }
 
         // 1. The archive script, before anything changes.
-        let repo = self.repo_record(&rec.repo)?;
         let wt = PathBuf::from(&rec.worktree);
-        let script = if wt.is_dir() {
+        let script = if rec.kind == TaskKind::Git && wt.is_dir() {
+            let repo = self.repo_record(&rec.repo)?;
             let w = wt.clone();
             let loaded = blocking(move || repo_config::load(&w)).await?;
             let eff = repo_config::effective(&loaded, &repo);
@@ -260,6 +260,9 @@ impl Daemon {
     ) -> Result<TaskResumeResult, RpcError> {
         let _op = self.task_ops.lock().await;
         let rec = self.task_record(&p.task)?;
+        if rec.kind == TaskKind::Local {
+            super::tasks::local_directory(&rec.worktree)?;
+        }
         let wt = PathBuf::from(&rec.worktree);
         if !wt.is_dir() {
             return Err(RpcError::new(
@@ -324,7 +327,7 @@ impl Daemon {
             })
             .await?;
         let tid = info.id.clone();
-        self.update_task(&rec.id, |t| {
+        let saved = self.try_update_task(&rec.id, |t| {
             t.terminals.retain(|x| x != &tid);
             t.terminals.insert(0, tid.clone());
             t.agent_terminal = Some(tid.clone());
@@ -347,8 +350,16 @@ impl Daemon {
             {
                 t.agent_session = Some(s);
             }
-            true
         });
+        if let Err(e) = saved {
+            let _ = self
+                .rm(RmParams {
+                    target: TerminalRef::id(&tid),
+                    force: true,
+                })
+                .await;
+            return Err(e);
+        }
         self.task_terminals_changed(&rec.id);
         log(&format!(
             "task {}: agent {} in {tid} ({argv:?})",

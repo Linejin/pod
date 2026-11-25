@@ -1,8 +1,8 @@
-# P3 백엔드: Task = Worktree + Terminal(s)
+# 작업: Git worktree 또는 로컬 폴더 + 터미널
 
 작성일: 2026-11-08 · 코드: `crates/podd/src/server/tasks.rs`, `crates/podd/src/git.rs`, `crates/pod-cli` · 상위 기획: [01 §1, §4.2 (3), §6 P3](01-plan.md) · 데몬 기반: [03](03-podd-p0.md)
 
-podd에 **저장소 레지스트리**와 **Task 모델**을 더했다. Task 하나는 git worktree 하나(브랜치 `pod/<name>`)와 그 안에서 일하는 터미널(첫 번째는 에이전트 터미널)이다. 터미널은 P0의 holder 구조를 그대로 쓰므로 데몬을 다시 켜도 Task와 에이전트가 함께 살아 있다. UI는 아직 없고, 데몬 API와 `pod` CLI만 제공한다.
+podd에 **저장소 레지스트리**와 **Task 모델**을 더했다. Task 하나는 Git worktree 또는 사용자가 지정한 기존 로컬 폴더와 그 안에서 일하는 터미널(첫 번째는 에이전트 터미널)이다. 아래 §1~8의 Git 동작은 Git 작업에 적용하며, 로컬 작업은 §9를 따른다. 터미널은 P0의 holder 구조를 그대로 쓰므로 데몬을 다시 켜도 Task와 에이전트가 함께 살아 있다. 앱의 Ctrl+N 새 작업 창, 데몬 API와 `pod` CLI에서 생성한다.
 다른 제품의 코드를 쓰지 않은 클린룸 구현이다.
 
 ---
@@ -201,3 +201,151 @@ demo/feat-1 removed (terminals: t1; worktree removed; branch deleted)
 CLI: `pod task new <repo> [name] [--branch B] [--brief T | --brief-file F|-] [--setup run|skip|inherit] [--wait-setup] [--no-focus]`, `pod task archive|unarchive|resume|cleanup|suggest-name`, `pod repo config|trust <repo> <hash> [--revoke]|set [--setup S] [--archive S] [--worktrees-root D] [--clear-personal]`. `pod task show`에 setup·brief·session 줄.
 
 남은 것: 정리 화면 UI(S7), 보호 단계의 "고정"·"열린 편집기 변경"(데몬이 모름), 워커 배지, 끝난 워커 10분 자동 정리·`[archive] on_release`(S5), sparse-checkout(S8), `handoff = paste`.
+
+
+## 9. 로컬 폴더 작업 (2026-11-25)
+
+Git 없이 기존 폴더에서 작업한다. Git 설치, `git init`, 저장소 등록, 브랜치와
+worktree 생성이 필요 없다. 폴더 안에 `.git`이 있어도 로컬 모드에서는 Git을
+호출하거나 변경하지 않는다.
+
+### 앱 사용
+
+1. **Ctrl+N → 로컬 폴더**를 선택한다. 기본 선택은 기존 **Git 작업**이다.
+2. **찾아보기…**로 기존 폴더를 선택하거나 절대 경로를 입력한다.
+3. 작업명과 Shell/Claude/Codex를 선택하고 **만들기** 또는 Enter를 누른다.
+   폴더를 선택한 뒤에는 경로 입력란으로 포커스가 돌아온다.
+4. 작업 목록의 **작업명 · 로컬 폴더**에서 터미널을 선택한다. 작업의 메뉴에서
+   **파일 열기**, **셸 터미널 추가**, **작업 다시 열기**, **작업 상세**를 사용한다.
+   재열기는 실행 중인 터미널을 표시하고, 없으면 기록된 에이전트를 다시 시작한다.
+
+지정한 폴더가 작업의 루트이자 기본 터미널 cwd이다. 에디터 파일 접근·저장에는
+기존 경로 경계와 충돌 검증이 적용된다. 추가 터미널도 같은 작업 id에 연결된다.
+데몬 재시작 후 레지스트리와 holder의 id로 다시 연결하며, 폴더가 사라져도 작업
+등록은 남는다. 접근 불가·잘못된 경로는 생성/재열기/추가 터미널에서 오류로 표시한다.
+
+### CLI와 API
+
+```powershell
+pod task new --local "C:\Users\me\Notes" notes --agent shell
+pod task new --local . scratch --agent codex
+pod task ls
+pod task show @local/notes
+pod run --task @local/notes -- powershell -NoLogo
+pod task resume @local/notes
+pod task rm @local/notes --force --delete-branch
+```
+
+`pod task new --local PATH NAME`의 NAME은 필수이며 기존 작업명 규칙을 따른다.
+CLI는 상대 경로를 호출자 cwd에서 절대 경로로 변환한다. `--machine`과의 조합은 지원하지 않는다. 로컬 작업명은 대소문자를
+무시하고 중복을 거절한다. Git 작업과 같은 이름은 허용하지만 이름만으로 조회할 때
+모호하면 전체 id를 사용한다. 같은 폴더에 서로 다른 이름의 작업은 만들 수 있다.
+
+API는 별도 **`task.createLocal`** 메서드다. 예:
+
+```json
+{"path":"C:\\Users\\me\\Notes","name":"notes","agent":"shell"}
+```
+
+필수 필드는 절대 `path`, `name`이며, 선택 필드는 `agent`, `prompt`,
+`parent_terminal`, `cols`, `rows`, `open_hint`이다. agent/프롬프트/실행 명령 검증과
+Codex 실행 시 신뢰 검사는 기존 작업과 같다. 로컬 폴더의 `.pod/config.toml` 설정·
+setup·archive 스크립트는 실행하지 않는다. `base`, `branch`, `brief`, `setup` 등
+지원하지 않는 필드는 API에서 거절하고 CLI에서도 Git 전용 옵션과의 조합을 거절한다.
+워커 전용 endpoint의 허용 목록은 확장하지 않는다.
+
+`task.createLocal`은 v22에 추가되는 선택 기능으로 `pod server schema`에서 확인한다.
+구형 데몬은 `METHOD_NOT_FOUND`로 실패하며 Git 작업으로 대체하지 않는다.
+기존 `task.create` 요청과 Git 응답은 그대로 유지한다. 저장 레코드와 `TaskInfo`에
+선택 필드 `kind: "local"`을 추가하며, 필드가 없으면 기존 Git 작업으로 읽는다.
+Git 작업은 `kind`를 직렬화하지 않는다. 로컬 id는 `@local/NAME`, `repo`는
+실제 저장소와 충돌할 수 없는 예약 표기 `@local`, `worktree`는 지정 폴더 경로다.
+`branch`, `base`, `base_commit`은 빈 문자열이며 정상 로컬 작업에는 `git`이 없다.
+구형 클라이언트도 기존 필드를 읽을 수 있으나 로컬 전용 UI는 새 앱이 필요하다.
+
+### 제거와 Git 기능
+
+로컬 작업 제거는 등록과 연결된 터미널만 제거한다. **원본 폴더·파일은 삭제하지
+않으며 Git도 수정하지 않는다.** `force`와 `delete_branch`를 함께 전달하거나
+생성 실패를 롤백해도 동일하다. 제거 응답의 `worktree_removed`, `branch_deleted`는
+항상 false다. 등록 저장 실패 시 성공을 반환하지 않으며 생성한 터미널을 정리한다.
+
+`task.diff`, 리뷰 댓글·전달, `review.diff`, `review.blob`, `task.pr.*`는 로컬 작업에 명확한
+`INVALID_PARAMS` 오류를 반환한다. 앱의 리뷰 열기는 미지원 안내를 표시하고 상세
+창에서 브랜치 삭제 선택은 숨긴다. `task.touch`는 Git 없이 파일 변경 알림을 보낸다.
+로컬 작업을 오케스트레이션·원격 프로젝트로 확장하지 않는다.
+
+### 검증 계획과 기록
+
+기준: `improvements/stability-foundation @ 8f9509a`, Windows 네이티브 실행.
+`crates/podd/tests/local_tasks.rs`는 Git 실행 파일을 없는 경로로 지정하고 공백·한글
+임시 폴더에서 생성, 실제 셸 cwd, 파일 읽기, 추가 터미널, 같은 이름의 동시 생성,
+데몬 재시작 복원, 보관/재열기, 경로 소실, 실행 및 저장 실패, 제거 후 원본 보존을
+검사한다. 기존 `tasks`, `protocol_wire`, `protocol_compat` 테스트로 Git 경로와 이전
+레코드·클라이언트 형식 호환성을 확인한다. 실행 결과와 앱 화면 증거는 같은 절에
+기록하며, 중앙 실행·로드맵 문서는 통합 담당자가 갱신한다.
+
+**2026-11-25 실행 결과 — `improvements/local-folder-tasks`**
+
+위 기준에서 시작한 이 기능 변경을 Windows 네이티브 debug 빌드로 검증했다.
+의존성을 추가하지 않았으며 Smart App Control 4551 차단은 발생하지 않았다.
+번들 `vendor/conpty`가 없는 환경이므로 실제 터미널은 Windows inbox ConPTY를 사용했다.
+
+| 실행 명령 | 결과 |
+|---|---|
+| `cargo check -p podd -p pod-cli -p pod-app --all-targets` | 통과 |
+| `cargo build -p podd --bins --example fake-agent -p pod-hook -p pod-cli --bin pod --bin pod-hook` | 통과, 실제 데몬·holder·테스트 도우미 빌드 |
+| `cargo build -p pod-app` | 통과, 실제 앱 UI 실행 |
+| `cargo test -p podd --test local_tasks --test tasks --test protocol_wire --test protocol_compat --test sessions --no-fail-fast -- --test-threads=2` | local_tasks 4, tasks 3, protocol_wire 11, protocol_compat 12, sessions 5 통과. 수동 golden 생성용 테스트 1개는 의도된 ignored |
+| `cargo test -p pod-app --bin pod-app local_ -- --test-threads=1` | 2 통과: 로컬 작업 매핑, 구형 데몬에 Git 생성 fallback 없음 |
+| `cargo test -p pod-app --bin pod-app source::wire_tests -- --test-threads=1` | 3 통과, 기존 wire golden 유지 |
+| `cargo test -p pod-app --bin pod-app strings::tests -- --test-threads=1` | 5 통과 |
+| `cargo test -p pod-app --bin pod-app native_qa::keyboard -- --test-threads=1` | 5 통과, 기존 키보드·Enter·포커스 흐름 |
+| `cargo test -p pod-cli --bin pod args::tests -- --test-threads=2` | 10 통과, 로컬 이름 필수·Git/원격 옵션 충돌 포함 |
+| `cargo test -p podd --lib server::rpc::worker -- --test-threads=2` | 1 통과, 로컬 생성도 worker endpoint에서 거절 |
+| `cargo clippy -p podd -p pod-protocol -p pod-cli -p pod-app --all-targets -- -D warnings` | 통과 |
+| `cargo fmt -p podd -p pod-protocol -p pod-cli -p pod-app --check` | 통과 |
+| `git diff --check` | 통과 |
+| `powershell -NoProfile -File tools/check-docs.ps1` | 통과 |
+
+통합 테스트는 실제 셸과 데몬을 사용했다. Git 실행 경로를 없는 파일로 설정한
+폴더 수명주기 외에, 기존 Git 저장소에 Git 작업과 로컬 작업을 동시에 만들고 로컬
+작업을 force/delete_branch로 제거해도 HEAD·원본 파일·기존 Git 작업이 남는 것을
+확인했다. 생성·추가 터미널·재개·제거 시 registry 원자적 교체 실패를 주입해
+실패가 성공으로 보고되지 않고 신규 터미널이 남지 않는 것도 확인했다.
+
+**실제 앱 확인**
+
+설정·사용량 경로와 `pod-local-folder-qa` pipe/state를 격리하고 `POD_GIT`를 존재하지
+않는 실행 파일로 지정했다. 기본 Git 모드, 로컬 모드 전환, Windows 폴더 선택기,
+선택 후 입력 포커스, 작업명 입력 후 Enter 생성, 독립 작업 선택, 파일 트리에서
+`original.txt` 열기, 메뉴의 셸 추가, 보관 후 **작업 다시 열기**, 작업 상세/제거를
+확인했다. 앱이 연결된 상태에서 `pod --pipe pod-local-folder-qa server stop` 후 같은
+state/holder로 데몬을 다시 실행해 기존 t1/t2의 id·PID·holder PID·cwd가 유지됐고,
+재연결된 앱에서 후속 명령 출력이 보였다.
+
+라이트 테마에서는 Git 저장소 바깥 `%TEMP%/pod-local-ui-*` 폴더를 경로로 지정해
+생성하고 cwd를 확인했다. 앱 제거와 CLI
+`pod --pipe pod-local-folder-qa task rm @local/light-notes --force --delete-branch`
+후 각각 원본 바이트가 보존되고 `.git`이 생기지 않았다. 없는 경로를 제출했을 때
+다이얼로그에 오류가 남고 task 목록은 비어 있었다. 테스트 앱과 데몬은 검증 후
+종료했으며 원본 폴더는 보존했다.
+
+화면 증거:
+
+- [Git 기본 모드](../crates/pod-app/qa/local-folder-tasks/new-git-dark.png)
+- [로컬 모드·다크](../crates/pod-app/qa/local-folder-tasks/new-local-dark.png),
+  [로컬 모드·라이트](../crates/pod-app/qa/local-folder-tasks/new-local-light.png)
+- [원본 파일 열기](../crates/pod-app/qa/local-folder-tasks/editor-dark.png),
+  [추가 터미널 cwd](../crates/pod-app/qa/local-folder-tasks/extra-terminal-dark.png)
+- [데몬 재시작 후 같은 셸에서 출력](../crates/pod-app/qa/local-folder-tasks/reconnected-dark.png)
+  — 좌하단 경고는 재시작 시 기록된 알림이며 하단 연결 상태와 새 출력으로 복원을 확인했다.
+- [로컬 작업 상세·파일 보존 안내](../crates/pod-app/qa/local-folder-tasks/details-dark.png),
+  [없는 폴더 오류](../crates/pod-app/qa/local-folder-tasks/missing-folder-dark.png)
+
+미검증 범위: 실제 Claude/Codex 계정으로 유료 에이전트 대화, ACL을 바꿔 접근을
+거부한 폴더, release/설치 번들 및 번들 ConPTY, 모든 DPI 조합(100%/150%)은 별도
+검증하지 않았다. 경로 소실·일반 파일 경로·읽기 검사와 에이전트 실행/명령 검증의
+기존 경로는 위 테스트로 확인했다. 중앙 문서 `docs/25-improvement-execution.md`,
+`docs/26-feature-validation.md`, `docs/27-feature-validation-results.md`에는 통합
+담당자가 이 절의 결과와 최종 커밋을 반영한다.

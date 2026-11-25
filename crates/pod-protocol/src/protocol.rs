@@ -232,6 +232,12 @@ method!(RepoAdd, "repo.add", RepoAddParams, RepoInfo);
 method!(RepoList, "repo.list", Empty, RepoListResult);
 method!(RepoRemove, "repo.remove", RepoRef, RepoRemoveResult);
 method!(TaskCreate, "task.create", TaskCreateParams, TaskInfo);
+method!(
+    TaskCreateLocal,
+    "task.createLocal",
+    LocalTaskCreateParams,
+    TaskInfo
+);
 method!(TaskList, "task.list", TaskListParams, TaskListResult);
 method!(TaskShow, "task.show", TaskRef, TaskInfo);
 method!(TaskDiff, "task.diff", TaskRef, TaskDiffResult);
@@ -272,6 +278,7 @@ pub const METHODS: &[&str] = &[
     RepoList::NAME,
     RepoRemove::NAME,
     TaskCreate::NAME,
+    TaskCreateLocal::NAME,
     TaskList::NAME,
     TaskShow::NAME,
     TaskDiff::NAME,
@@ -1061,6 +1068,40 @@ pub struct TaskCreateParams {
     pub env: BTreeMap<String, String>,
 }
 
+/// A user-owned directory. No repository configuration or Git operations run.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct LocalTaskCreateParams {
+    pub path: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<AgentSpec>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prompt: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_terminal: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cols: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rows: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open_hint: Option<OpenHint>,
+}
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, JsonSchema, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskKind {
+    #[default]
+    Git,
+    Local,
+}
+
+impl TaskKind {
+    pub fn is_git(&self) -> bool {
+        *self == Self::Git
+    }
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema, PartialEq)]
 pub struct TaskListParams {
     /// Only tasks of this repository (name or path).
@@ -1113,6 +1154,8 @@ pub struct TaskTerminal {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
 pub struct TaskInfo {
+    #[serde(default, skip_serializing_if = "TaskKind::is_git")]
+    pub kind: TaskKind,
     /// `<repo>/<name>`; also the name of the task's first terminal.
     pub id: String,
     pub repo: String,
@@ -1302,6 +1345,7 @@ pub fn schema() -> Value {
         entry::<RepoList>(),
         entry::<RepoRemove>(),
         entry::<TaskCreate>(),
+        entry::<TaskCreateLocal>(),
         entry::<TaskList>(),
         entry::<TaskShow>(),
         entry::<TaskDiff>(),

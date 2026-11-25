@@ -405,21 +405,38 @@ impl Control {
                 }
             }
             Cmd::TaskCreate(s, r) => {
-                let params = p::TaskCreateParams {
-                    repo: s.repo,
-                    name: s.name,
-                    base: s.base,
-                    agent: Some(p::AgentSpec::Kind(s.agent)),
-                    prompt: s.prompt,
-                    cols: s.cols,
-                    rows: s.rows,
-                    ..Default::default()
+                let (method, params) = if let Some(path) = s.local_path {
+                    (
+                        p::TaskCreateLocal::NAME,
+                        serde_json::to_value(p::LocalTaskCreateParams {
+                            path,
+                            name: s.name,
+                            agent: Some(p::AgentSpec::Kind(s.agent)),
+                            prompt: s.prompt,
+                            cols: s.cols,
+                            rows: s.rows,
+                            ..Default::default()
+                        })
+                        .unwrap_or_default(),
+                    )
+                } else {
+                    (
+                        p::TaskCreate::NAME,
+                        serde_json::to_value(p::TaskCreateParams {
+                            repo: s.repo,
+                            name: s.name,
+                            base: s.base,
+                            agent: Some(p::AgentSpec::Kind(s.agent)),
+                            prompt: s.prompt,
+                            cols: s.cols,
+                            rows: s.rows,
+                            ..Default::default()
+                        })
+                        .unwrap_or_default(),
+                    )
                 };
                 let v = c
-                    .call_raw(
-                        p::TaskCreate::NAME,
-                        serde_json::to_value(&params).unwrap_or_default(),
-                    )
+                    .call_raw(method, params)
                     .map_err(CallError::from)
                     .and_then(|v| {
                         TaskVm::from_json(&v)
