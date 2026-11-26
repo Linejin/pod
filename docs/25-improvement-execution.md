@@ -22,7 +22,16 @@
 ### 검증과 남은 범위
 
 - 세 Orca 워커가 화면에서 예상한 동작을 먼저 기록하고 실제 Windows 창에서 조작했다. 프로젝트 열기·삭제·이전 데몬 안내, 프로젝트 기록·미리보기·재개, 편집기·브라우저·사용량을 재검증했다. 릴리스 도움말과 데몬 동작은 격리 환경에서 별도로 확인했다. [통합 릴리스 Windows 재검증](27-feature-validation-results.md#통합-릴리스-windows-재검증)
-- 실 사용자 계정의 AI 공급자 재개·중복 보호, 다른 홈·앱 전용 저장소의 이력, 실제 두 장치 간 Tailscale, 브라우저 클립보드 붙여넣기·WebView 픽셀, 최종 빌드에서의 새 Git worktree 생성은 위 재검증 범위 밖이다. 테스트에서 확인한 가짜 공급자와 루프백 결과를 실제 계정이나 원격 장치 결과로 확대해 해석하지 않는다.
+- [남은 실환경 항목 검증](27-feature-validation-results.md#2026-11-26-남은-실환경-항목-검증) 결과:
+  - 최종 빌드의 새 Git worktree, 실제 Claude Code 재개·중복 보호, 브라우저 클립보드: PASS.
+  - WebView 페이지 픽셀: FAIL. 결함 D1, [B22](24-improvements.md)로 등록했다.
+  - 실제 두 장치 Tailscale: 장치가 없어 BLOCKED.
+  - 실제 Codex: 사용자 결정으로 실행하지 않았다.
+  - 가짜 공급자와 루프백 결과를 실제 계정이나 원격 장치 결과로 확대해 해석하지 않는다.
+- 진행 중:
+  - Orca 등 다른 도구가 만든 linked worktree의 세션을 프로젝트 기록에 연결하는 작업. [설계](superpowers/specs/2026-11-26-linked-worktree-sessions-design.md), [계획](superpowers/plans/2026-11-26-linked-worktree-sessions.md), 워커 브랜치 `feat/linked-worktree-sessions`.
+  - B22의 원인 확인.
+  - 다른 공급자 홈과 앱 전용 저장소 읽기는 이 PC에서 필요한 근거가 없어 보류했다. Orca의 Claude 세션은 공용 기록 폴더에 있었다.
 - 최종 제품 변경은 설치 패키지나 서명 배포물로 다시 만들기 전이다. 초기 QA의 격리 예외, 남은 테스트 디렉터리, 워커 증거 경로는 [첫 사용 흐름 검증 기록](27-feature-validation-results.md#2026-11-26-첫-사용-흐름-windows-ui-검증)에 남겨 두었다.
 - 작업을 이어갈 때 `git status --short --branch`와 `git log -1 --oneline`으로 현재 브랜치를 먼저 확인한다. 새 기능은 사용자가 화면에서 예상하는 흐름과 통과 기준을 먼저 적고, 기능 지침을 읽은 뒤 별도 Orca worktree에서 작업한다. [기능 구현 전 검토](../CONTRIBUTING.md#기능-구현-전-검토), [첫 사용 회귀 절차](26-feature-validation.md#첫-사용-흐름-회귀-검증)
 

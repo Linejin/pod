@@ -4,6 +4,30 @@
 
 [기능 목록과 검증 계획](26-feature-validation.md)의 91개 기능을 기준으로 자동 검사, 실제 UI, 도구 및 패키징 경로를 검증했다. 재현된 결함은 전용 worker branch에서 수정하고 통합 branch에서 확인했다. 당시 기능별 판정과 범위 제한은 [11월 18일 기록](validation/2026-11-18/results.json)에 보존한다.
 
+## 2026-11-26 남은 실환경 항목 검증
+
+[통합 릴리스 재검증](#통합-릴리스-windows-재검증)에서 범위 밖으로 남긴 항목을 Orca Run `run_bbc719761fb6`의 세 워커가 독립적으로 확인했다.
+
+- 대상: `target/verified-release/2f149e9/`의 해시를 대조한 복사본.
+- 격리: 워커마다 고유 파이프와 별도의 appdata·상태·worktree 폴더를 썼다.
+- 기본 데몬(PID 27504)은 건드리지 않았다.
+- 정리: 기록한 모든 PID가 종료된 것을 확인했다.
+
+| 범위 | 판정 | 관측한 결과 |
+|---|---|---|
+| 최종 빌드의 새 Git worktree (TASK01/02, UI01) | PASS, 격리 예외 1건 | 첫 화면 **Git 저장소 등록** → **새 작업 → Git 작업**으로 만든 worktree가 격리 폴더에 `pod/qa-wt` 브랜치로 생겼다. 상태는 깨끗했고, 터미널 cwd가 그 worktree였다. 원본 저장소의 파일 해시와 HEAD는 바뀌지 않았다. 앱 재시작 뒤 작업과 같은 셸(PID 39060)이 돌아왔다. **작업 삭제…**는 대화상자 설명대로 셸을 종료하고 worktree 폴더를 지웠으며, 브랜치와 원본은 남겼다. **셸** 프리셋은 시스템 PowerShell을 사용자 프로필을 읽은 채 시작했다. 입력 없이 약 0.7초 만에 종료했고, 이후 조작은 `-NoProfile` 셸로 했다. 수정 중인 worktree, 기준 브랜치 지정, Claude·Codex로 만드는 작업은 확인하지 않았다. |
+| 실제 Claude Code 재개·중복 보호 (DISC01–03, GRAPH02, TASK08) | PASS | 실제 `claude` 2.1.240, 새 fixture 폴더의 새 세션만 사용했다. **첫 프롬프트 없이 켜기** 뒤 fixture 세션만 프롬프트 없이 보였다. UI 재개가 `claude --resume <id>`를 fixture cwd에서 실행했고 이전 대화를 기억했다. 실행 중에는 **터미널 열기**만 제공해 기존 터미널을 열었고, CLI 재개는 거부됐다. Claude 프로세스는 항상 1개 이하였다. 종료 후 **종료됨 (코드 0)**으로 표시됐고 다시 재개됐다. 사용자 Claude 설정은 바뀌지 않았고 신뢰 확인 화면은 없었다. 사소한 관찰: 첫 UIA 호출의 **프로젝트 기록 보기** 무반응(재현 안 됨), 재개 세션이 이전 터미널 행에 합쳐짐, 셸 행의 Claude 라벨. 실제 Codex는 사용자 결정으로 실행하지 않았다. |
+| 브라우저 클립보드 (BROWSER01) | PASS | 다음 붙여넣기 값이 서버에 바이트 단위로 같게 도착했다: 스킴 없는 주소, 한글·이모지 주소, 페이지 textarea·input. 페이지에서 복사한 텍스트도 클립보드와 일치했다. 탭 전환, 크기 변경, 144→96 DPI 모니터 이동, 명령 팔레트·설정에서 WebView 자식 창의 위치와 숨김·복원이 맞았다. 사용자 클립보드는 원래 내용으로 복원했다(해시 대조). |
+| WebView 실제 픽셀 (BROWSER01) | FAIL, 결함 D1 → [B22](24-improvements.md) | 모든 상태에서 도크 영역에 앱 배경 `#f3f4f6`만 그려졌고, 페이지 색 픽셀은 0개였다. 자식 창과 UIA 문서 영역은 도크 영역과 일치했다. 화면 BitBlt, Orca 스크린샷, 데스크톱 전체 캡처의 결과가 같았다. 같은 화면의 다른 Chromium 창은 정상으로 찍혔다. 사용자가 실제 모니터에서 같은 결함을 확인했다. 이전 BROWSER01 통과는 DOM·HTTP 기준이었다. |
+| 실제 두 장치 Tailscale (TAILSCALE01) | BLOCKED | 두 번째 장치가 없고, 이 PC에 `tailscale` CLI가 없다. |
+
+증거는 각 Orca worktree에 있다:
+- `qa-worktree-2f149e9/target/qa/worktree-2f149e9/report.md`
+- `qa-real-claude-2f149e9/target/qa/real-claude-2f149e9/report.md`
+- `qa-browser-clip-2f149e9/target/qa/browser-clip-2f149e9/report.md`
+
+Claude fixture 대화 기록은 사용자 `~/.claude/projects`의 `…qa-real-claude-2f149e9-…-fixtures-resume-probe` 폴더에 남아 있다.
+
 ## 2026-11-26 첫 사용 흐름 수정 검증
 
 [첫 사용 흐름 수정 통합](25-improvement-execution.md#2026-11-26-첫-사용-흐름-수정-통합)의 제품 소스는 `2f149e9`에서 합쳤다. 아래 자동 시험은 별도 Windows 워크트리에서 수행했다.
