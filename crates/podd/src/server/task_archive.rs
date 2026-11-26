@@ -229,13 +229,12 @@ impl Daemon {
         p: TaskUnarchiveParams,
     ) -> Result<TaskResumeResult, RpcError> {
         let rec = self.task_record(&p.task)?;
-        self.update_task(&rec.id, |t| {
-            let was = t.lifecycle;
-            t.lifecycle = Lifecycle::Active;
-            t.archived_ms = None;
-            was != Lifecycle::Active
-        });
         if p.start_agent == Some(false) {
+            let _op = self.task_ops.lock().await;
+            self.try_update_task(&rec.id, |t| {
+                t.lifecycle = Lifecycle::Active;
+                t.archived_ms = None;
+            })?;
             return Ok(TaskResumeResult {
                 task: rec.id,
                 terminal: None,
@@ -258,6 +257,16 @@ impl Daemon {
         &self,
         p: TaskResumeParams,
     ) -> Result<TaskResumeResult, RpcError> {
+        let _resume = super::discovery::resume_lock().lock().await;
+        self.task_resume_locked(p, "user").await
+    }
+
+    /// Caller holds resume_lock; keep the old terminal until launch and save succeed.
+    pub(super) async fn task_resume_locked(
+        &self,
+        p: TaskResumeParams,
+        source: &str,
+    ) -> Result<TaskResumeResult, RpcError> {
         let _op = self.task_ops.lock().await;
         let rec = self.task_record(&p.task)?;
         if rec.kind == TaskKind::Local {
@@ -270,27 +279,24 @@ impl Daemon {
                 format!("worktree {} is missing", wt.display()),
             ));
         }
-        // The old agent terminal: refuse while it runs, else forget it.
-        if let Some(old) = rec.agent_terminal_id().map(str::to_string) {
+        // A primary replacement never stops a live agent. Discovery can instead
+        // append a separate historical session to this task.
+        let old = rec.agent_terminal_id().map(str::to_string);
+        if let Some(old) = &old {
             let t = self
                 .terminals
                 .lock()
                 .unwrap()
                 .iter()
-                .find(|t| t.id == old)
+                .find(|t| &t.id == old)
                 .cloned();
-            if let Some(t) = t {
-                if t.is_running() {
-                    return Err(RpcError::new(
-                        codes::TERMINAL_RUNNING,
-                        format!("task {}: agent terminal {old} is still running", rec.id),
-                    ));
-                }
-                self.rm(RmParams {
-                    target: TerminalRef::id(old.clone()),
-                    force: false,
-                })
-                .await?;
+            if let Some(t) = t
+                && t.is_running()
+            {
+                return Err(RpcError::new(
+                    codes::TERMINAL_RUNNING,
+                    format!("task {}: agent terminal {old} is still running", rec.id),
+                ));
             }
         }
         let recorded = rec.agent_session.clone();
@@ -305,6 +311,7 @@ impl Daemon {
                     .clone()
                     .or_else(|| recorded.as_ref().map(|s| s.agent.clone()))
                     .unwrap_or_else(|| rec.agent.to_string());
+                self.check_resume_running(&agent, &id)?;
                 (resume_argv(&agent, &id, &wt)?, Some((agent, id)))
             }
             None => {
@@ -327,6 +334,17 @@ impl Daemon {
             })
             .await?;
         let tid = info.id.clone();
+        if let Some((agent, id)) = &resumed
+            && let Err(e) = self.remember_resume(&info, agent, id)
+        {
+            let _ = self
+                .rm(RmParams {
+                    target: TerminalRef::id(&tid),
+                    force: true,
+                })
+                .await;
+            return Err(e);
+        }
         let saved = self.try_update_task(&rec.id, |t| {
             t.terminals.retain(|x| x != &tid);
             t.terminals.insert(0, tid.clone());
@@ -338,7 +356,7 @@ impl Daemon {
                     agent: agent.clone(),
                     id: id.clone(),
                     captured_ms: crate::now_ms(),
-                    source: "user".into(),
+                    source: source.into(),
                 });
             }
             // A hook of the new terminal that came before this update.
@@ -360,7 +378,27 @@ impl Daemon {
                 .await;
             return Err(e);
         }
+        // Only this replaced primary is retired; unrelated task history stays.
+        // Cleanup failure must not turn a committed, running resume into a retry.
+        let old_known = old
+            .as_ref()
+            .is_some_and(|old| self.terminals.lock().unwrap().iter().any(|t| &t.id == old));
+        if let Some(old) = old
+            && old_known
+            && let Err(e) = self
+                .rm(RmParams {
+                    target: TerminalRef::id(&old),
+                    force: false,
+                })
+                .await
+        {
+            log(&format!(
+                "task {}: resumed; kept old terminal {old}: {}",
+                rec.id, e.message
+            ));
+        }
         self.task_terminals_changed(&rec.id);
+        self.sessions_announce();
         log(&format!(
             "task {}: agent {} in {tid} ({argv:?})",
             rec.id,

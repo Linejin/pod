@@ -114,6 +114,10 @@ pub struct Registry {
     pub repos: Vec<RepoRecord>,
     #[serde(default)]
     pub tasks: Vec<TaskRecord>,
+    /// Daemon-authored resume identities, bound to one holder incarnation.
+    /// Never inferred from terminal titles, cwd or caller environment.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(super) resumed_sessions: BTreeMap<String, super::discovery::ResumeIdentity>,
 }
 
 impl Registry {
@@ -1192,6 +1196,7 @@ impl Daemon {
         let mut changed = Vec::new();
         {
             let mut reg = self.registry.lock().unwrap();
+            let resumed = reg.resumed_sessions.remove(id).is_some();
             for t in reg.tasks.iter_mut() {
                 let before = t.terminals.len();
                 t.terminals.retain(|x| x != id);
@@ -1199,7 +1204,7 @@ impl Daemon {
                     changed.push(t.id.clone());
                 }
             }
-            if !changed.is_empty()
+            if (resumed || !changed.is_empty())
                 && let Err(e) = self.save_registry(&mut reg)
             {
                 log(&e.message);

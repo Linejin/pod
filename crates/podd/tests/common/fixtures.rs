@@ -8,6 +8,7 @@
 //! - `cargo test --workspace` builds them anyway (CI).
 //! - `tools/test-daemon-refactor.ps1` builds them, then runs the chosen
 //!   test target and filter in an isolated temp profile.
+//!   For resume/discovery tests, prebuild `--example resume-agent` as well.
 //! - by hand: [`BUILD_FIXTURES`], then `cargo test -p podd --test <name>`.
 //!
 //! A missing binary fails the test with that command. A stale one is not
@@ -22,8 +23,7 @@ use std::time::{Duration, Instant};
 
 /// Builds every fixture binary in the profile of a plain `cargo test`
 /// (add `--release` for release test runs).
-pub const BUILD_FIXTURES: &str =
-    "cargo build -p podd --example fake-agent -p pod-hook -p pod-cli --bin pod --bin pod-hook";
+pub const BUILD_FIXTURES: &str = "cargo build -p podd --example fake-agent --example resume-agent -p pod-hook -p pod-cli --bin pod --bin pod-hook";
 
 /// `target/<profile>`: where cargo put the `podd` this test was built with.
 pub fn profile_dir() -> PathBuf {

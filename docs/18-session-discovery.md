@@ -39,6 +39,14 @@ Pod 밖에서 시작한 Claude Code·Codex 세션(지난 세션과 지금 도는
 
 **Pod 터미널과 중복 제거**: 조상 사슬에 Pod 터미널의 자식 pid나 holder pid가 있으면 그 Pod 터미널 안의 세션이다(`pod_terminal`). 목록에는 "실행 중 (Pod)"으로 보이고 해당 터미널로 이동만 한다. 그 밖의 실행 중 세션은 "실행 중 (다른 터미널)"이다. 그 PTY는 다른 앱 소유라 Pod가 넘겨받을 수 없다. 읽기 전용으로 보여 주고, 끝난 뒤에만 재개를 연다.
 
+Pod가 직접 재개한 세션은 프로세스 스캔을 기다리지 않는다. 데몬은 성공적으로 실행한
+공급자·세션 id를 터미널의 생성 시각·PID·실행 인자와 함께 작업 registry에 기록하고,
+현재 holder 정보와 일치하며 실행 중일 때만 `running_pod`로 쓴다. 데몬 재시작 뒤에도
+같은 검증을 한다. 두 재개 API는 확인부터 실행·기록까지 직렬화하므로 즉시 재시도와
+동시 요청은 `SESSION_RUNNING` 및 알려진 `pod_terminal`을 받는다. 제목, cwd 일치,
+호출자가 넣은 환경 변수만으로 실행 중인 에이전트를 인계받지는 않는다. 종료된
+터미널의 신원은 중복 실행을 막지 않으며, 명시적 터미널 제거 시 함께 지운다.
+
 ## 3. 상태
 
 | 상태 | 조건 | 동작 |
@@ -50,12 +58,23 @@ Pod 밖에서 시작한 Claude Code·Codex 세션(지난 세션과 지금 도는
 
 ## 4. 등록·재개
 
+### Resume repair scope (2026-11-26)
+
+The expected workflow is to resume one historical provider session in its original cwd,
+including when the associated task already has a shell or a different live agent.
+This repair covers failure atomicity, exact-root versus descendant task association,
+duplicate launches during process-scan lag and concurrent requests, and content-based
+discovery notifications. Existing managed primary-agent resumes, explicit archive/remove,
+saved layouts, worker authorization and Codex trust boundaries must remain intact.
+UI changes belong to the app worker; new protocol fields, provider formats and takeover of
+external processes are deferred because the existing session and terminal fields suffice.
+
 - **자동 연결**: cwd를 등록된 작업 worktree(가장 긴 일치)와 저장소 경로에 맞춰 본다(대소문자·구분자·끝 `\` 무시, 경로 요소 경계). 결과는 `match = {repo?, task?}`.
 - **작업으로 등록** (`sessions.register`): cwd가 작업 worktree면 그 작업에, 저장소면 그 저장소에 세션을 연결한다. 저장소를 모르면 화면이 "저장소 등록"을 제안하고(`add_repo: true`) git 최상위(linked worktree면 주 저장소)를 `repo.add`로 등록한 뒤 연결한다. 저장소 이름은 폴더 이름에서 허용되지 않는 글자를 `-`로 바꾸고, 이미 있으면 `-2`, `-3`…을 붙인다. 새 worktree를 만들지는 않는다: 에이전트는 세션을 **원래 cwd**에서만 재개하기 때문이다.
 - **재개** (`sessions.resume`): 설치된 CLI의 `--help`로 확인한 명령만 쓴다(Claude Code 2.1.319, codex-cli 0.159.0).
   - Claude: `claude --resume <UUID>`
   - Codex: `codex --no-daemon -c check_for_update_on_startup=false resume <UUID>` (작업 에이전트와 같은 플래그. `--no-daemon`: 작업이 PTY 안에서 돌게. 폴더 신뢰는 주지 않는다)
-  - **세션 cwd가 Pod 작업 worktree의 루트**면 `task.resume {task, session, agent}`([19](19-worktree-sessions-orchestration.md))로 넘긴다: 그 작업의 에이전트 터미널이 되고, 작업에 `agent_session`(출처 `discovery`)이 기록되며, Codex는 그 worktree에 한해 신뢰를 받는다. 하위 폴더에서 돈 세션은 에이전트가 cwd별로 세션을 찾으므로 아래처럼 그 폴더에서 실행한다.
+  - **세션 cwd가 Pod 작업 worktree의 루트**이고 작업에 기록된 공급자·세션과 같거나, 세션 기록이 없고 작업의 기본 공급자가 같으며 기존 에이전트가 종료됐으면 `task.resume`([19](19-worktree-sessions-orchestration.md)) 경로를 쓴다. 작업의 에이전트 터미널이 되고 `agent_session`(출처 `discovery`)을 기록한다. Codex의 기존 worktree 신뢰 검사를 그대로 적용한다(`.codex`에 Pod 소유가 아닌 파일이 있으면 `untrusted`). 루트 경로만 같거나 셸·다른 에이전트가 실행 중이면 별도 작업 터미널로 추가한다. 기존 에이전트·작업 세션 신원·관련 없는 이전 기록은 유지한다. 하위 폴더의 세션도 원래 cwd에서 별도 터미널로 실행하며 폴더 신뢰를 추가하지 않는다.
   - 세션 id는 UUID 문자(16진수와 `-`)만 받는다. 실행 파일은 `POD_SESSIONS_CLAUDE_EXE`/`POD_SESSIONS_CODEX_EXE`로 바꿀 수 있다(시험용 가짜 실행 파일).
   - 그 밖에는 연결된(없으면 일치한) 작업이 있으면 그 작업의 터미널로(`terminal.run{task}`), cwd는 세션 cwd. 실행 중이면 `SESSION_RUNNING`, cwd가 없으면 `INVALID_STATE`.
 - **숨기기** (`sessions.hide`): 목록에서만 뺀다(`include_hidden`으로 보임). 파일은 그대로.
@@ -66,7 +85,7 @@ Pod 밖에서 시작한 Claude Code·Codex 세션(지난 세션과 지금 도는
 - 스캔은 두 단계다. (1) 메타데이터: 출처마다 전체 예산의 같은 몫(절반을 나눔)을 써서 큰 저장소 하나가 다른 출처를 굶기지 않는다. (2) 메시지 수(대략): 남은 절반으로 최신 파일부터 파일 전체를 센다. **16 MiB** 넘는 파일은 세지 않는다. 못 센 파일은 다음 스캔에서 이어서 센다.
 - 스캔 한 번에 **10초**, **128 MiB** 읽기 예산. 넘으면 남은 파일은 다음 스캔으로 미루고(이전 결과는 유지) `truncated`를 표시한다. 이 PC 실측(Claude 36개, Codex 34개, 수백 MB): 첫 스캔 약 5초, 이후 증분 스캔은 바뀐 파일만 읽는다.
 - (경로, 크기, mtime)이 같은 파일은 캐시를 쓴다. 스캔 스레드는 Windows 백그라운드 모드(CPU·I/O 낮은 우선순위)로 돈다. 프로세스 목록은 약 600개 프로세스에 30 ms 남짓.
-- 켜져 있으면 데몬 시작 5초 뒤 한 번, 그 뒤 lifecycle 구독자가 있을 때 2분마다 다시 스캔한다. 목록·실행 수가 바뀌면 `sessions.changed`를 보낸다.
+- 켜져 있으면 데몬 시작 5초 뒤 한 번, 그 뒤 lifecycle 구독자가 있을 때 2분마다 다시 스캔한다. 세션 수가 같아도 제목·마지막 활동·세션 신원·실행 상태·연결·설정 등 목록 내용이 바뀌면 `sessions.changed`를 보낸다. 스캔 시각만 바뀌거나 같은 설정을 다시 적용한 경우에는 보내지 않는다. 알림의 기존 `{seq, enabled, count, running}` 형식은 유지한다.
 
 ## 6. 프로토콜 (v15, `sessions.*`, 추가형)
 
@@ -90,3 +109,42 @@ CLI: `pod sessions list [--all] [--json]`, `pod sessions scan [--enable]`, `pod 
 명령 팔레트 "발견된 세션"이 가운데 독에 페이지를 연다(`sessions_ui.rs`, 기존 pod-ui 컴포넌트와 토큰만 사용). 꺼져 있으면 설명과 "세션 찾기 켜기", 켜져 있으면 미리보기 토글·다시 찾기·세션 카드(제목/미리보기, 에이전트·cwd·브랜치·마지막 활동·메시지 수, 상태 칩, 연결된 작업)와 "이 세션 재개"·"작업으로 등록"(또는 "저장소 등록")·"숨기기". 다른 터미널에서 실행 중이면 버튼 대신 "다른 앱의 터미널에서 실행 중입니다. 그 세션이 끝나면 여기서 재개할 수 있습니다."를 보여 준다. 버튼마다 접근성 이름(세션 제목 포함)을 붙인다.
 
 프로젝트 그래프의 **에이전트 기록**(2026-11-26)은 같은 `sessions.list` 결과와 설정을 쓰는 두 번째 화면이다. 그 프로젝트(저장소 또는 정규화한 로컬 폴더 경로)에 속한 세션만 Pod 자신의 에이전트 기록과 함께 최근 순으로 보이고, 꺼져 있으면 같은 **세션 찾기 켜기**를 보인다. 앱은 `sessions.changed`와 재연결 때 이 페이지나 그래프가 열려 있으면 목록을 다시 읽는다. 소속·중복 제거 규칙은 [프로젝트 그래프](features/project-graph/README.md#프로젝트-에이전트-기록)에 있다.
+
+## Resume repair acceptance
+
+Use isolated fixtures under ignored `target/qa`: a unique pipe, state/worktree root,
+child-only app/provider homes and mods directory. Verify daemon PID, executable,
+pipe and state before calls. Build the native `resume-agent` and `fake-agent`
+examples first; use their explicit paths, never installed providers or PATH shims.
+
+1. `resume_lifecycle::failed_task_resume_preserves_history_identity_and_persistence`:
+   create and exit a terminal with known output; reject an invalid id, fail provider
+   spawn, and deny registry replacement. Each failure must keep the task identity,
+   lifecycle, terminal list, persisted task and readable scrollback; no replacement
+   may remain. Successful retry replaces only the old primary. Failed unarchive
+   with agent start must leave the task archived.
+2. `resume_lifecycle::discovery_coordinates_root_descendant_concurrent_and_restart_resumes`:
+   with process scanning off and an unrelated live primary, resume historical
+   sessions at the exact root and a descendant. Preserve primary identity and cwd;
+   concurrent requests launch once, immediate retry returns `SESSION_RUNNING` with
+   the winning terminal, and a second UUID runs alongside it. Restart the daemon
+   with holders alive and repeat the duplicate check. After confirmed exit, resume
+   again while retaining unrelated history and live terminals.
+3. `resume_lifecycle::managed_codex_root_uses_fixture_and_preserves_trust_boundary`:
+   use a real managed Git worktree and native fake Codex. Root resume must honor
+   the explicit provider override, become the primary and record discovery origin.
+   Foreign `.codex` content must keep `untrusted`; a descendant resume must receive
+   no trust override and leave the primary running.
+4. `discovery::discovery_end_to_end`: subscribe through the daemon, change the title
+   and last activity of one synthetic record without changing count, and require
+   `sessions.changed`. Repeat identical scans/settings and require no notification.
+   Existing discovery opt-in, privacy persistence failures and original cwd checks
+   remain in the same suite. `sessions::s3_archive_remove_guards_and_resume` verifies
+   the existing managed lifecycle and the failed-resume scrollback regression.
+
+Commands: `cargo build --locked -p podd --example resume-agent --example fake-agent
+-p pod-hook -p pod-cli --bin pod --bin pod-hook`; `cargo test --locked -p podd
+--test resume_lifecycle --test discovery`; `cargo test --locked -p podd --test sessions
+s3_archive_remove_guards_and_resume`; `cargo test --locked -p pod-discover`.
+Run these in the fixture environment above; executed outcomes and limitations belong
+in the completion report, then the coordinator's central validation records.

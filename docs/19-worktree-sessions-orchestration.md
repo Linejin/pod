@@ -108,6 +108,14 @@ codex_allowance = true                      # Codex 워커 좁은 허용(§18.1)
 
 ### 3.5 에이전트 세션 연결과 재시작
 
+Resume repair scope (2026-11-26): validate and launch a replacement before changing the
+task's durable identity or removing its exited primary terminal. Failed validation,
+spawn or registry persistence must preserve that terminal's readable history and the
+previous task record. Successful primary replacement retains the existing cleanup
+behavior; resuming a different discovered session adds a task terminal without stopping
+its live primary agent or deleting unrelated history. Acceptance checks are recorded in
+[the discovery guide](18-session-discovery.md#resume-repair-acceptance).
+
 - **데몬 재시작**: 지금처럼 holder가 살아 있어 그대로 이어진다. 오케스트레이션 상태도 파일에서 다시 읽는다(§4.6).
 - **앱 재시작**: 레이아웃 복원(09 §2.3) + 워커 탭은 Run 보드에서 다시 열 수 있다.
 - **PC 재부팅·에이전트 종료**: Task에 `agent_session = {agent, id, captured_ms}`를 기록한다. 출처는 상태 훅 페이로드(Claude·Codex 모두 세션 id를 준다, 07), 없으면 18의 세션 찾기 결과(cwd = worktree). 터미널이 사라진 Task는 사이드바에 "멈춤 · 재개 가능"으로 보이고, "재개"가 18의 `sessions.resume`과 같은 명령(`claude --resume <id>`, `codex resume <id>`)을 그 Task의 새 터미널에서 실행한다.
