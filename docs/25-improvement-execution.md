@@ -29,7 +29,7 @@
   - 실제 Codex: 사용자 결정으로 실행하지 않았다.
   - 가짜 공급자와 루프백 결과를 실제 계정이나 원격 장치 결과로 확대해 해석하지 않는다.
 - Orca 등 다른 도구가 만든 linked worktree의 세션을 프로젝트 기록에 연결하는 작업은 `16712ff`로 통합했다. [아래 기록](#2026-11-26-linked-worktree-세션-연결)
-- B22의 원인 확인은 워커 브랜치 `fix/webview-visible`에서 진행 중이다.
+- B22(WebView 페이지가 그려지지 않음)는 `5db3038`로 수정해 통합했다. [아래 기록](#2026-11-26-편집기-브라우저-표시-수정-b22)
   - 다른 공급자 홈과 앱 전용 저장소 읽기는 이 PC에서 필요한 근거가 없어 보류했다. Orca의 Claude 세션은 공용 기록 폴더에 있었다.
 - 최종 제품 변경은 설치 패키지나 서명 배포물로 다시 만들기 전이다. 초기 QA의 격리 예외, 남은 테스트 디렉터리, 워커 증거 경로는 [첫 사용 흐름 검증 기록](27-feature-validation-results.md#2026-11-26-첫-사용-흐름-windows-ui-검증)에 남겨 두었다.
 - 작업을 이어갈 때 `git status --short --branch`와 `git log -1 --oneline`으로 현재 브랜치를 먼저 확인한다. 새 기능은 사용자가 화면에서 예상하는 흐름과 통과 기준을 먼저 적고, 기능 지침을 읽은 뒤 별도 Orca worktree에서 작업한다. [기능 구현 전 검토](../CONTRIBUTING.md#기능-구현-전-검토), [첫 사용 회귀 절차](26-feature-validation.md#첫-사용-흐름-회귀-검증)
@@ -42,6 +42,29 @@
 - 요구사항: [개선 과제와 기능 로드맵](24-improvements.md).
 - `main`/`master`에는 병합하지 않는다. 원격 브랜치 갱신·PR·릴리스도 이번 작업에 포함하지 않는다.
 - 워커는 통합 브랜치의 초기 문서 커밋을 기준으로 별도 브랜치와 worktree에서 작업한다. 결과는 검토 후 통합 브랜치에만 반영한다.
+
+## 2026-11-26 편집기 브라우저 표시 수정 (B22)
+
+**작업과 통합:** Orca 워커가 `c2aade7`에서 브랜치 `fix/webview-visible`로 작업했다. 원본 `4bbd0df`를 `5db3038`로 통합했다.
+
+**원인:** gpui-pre-windows 0.3.11은 DirectComposition 대상을 `topmost=TRUE`로 만들어, 앱 화면을 WebView2 자식 창 위에 합성한다.
+- 같은 릴리스 바이너리에서 `GPUI_DISABLE_DIRECT_COMPOSITION=1`만 바꾸어 비교했다.
+- 기본값에서는 도크 영역의 페이지 픽셀이 0개였다.
+- 1로 설정하면 같은 자식 창 위치에 페이지와 제목이 보였다.
+
+**수정:** `pod-app`의 `main` 첫 문장에서, 사용자가 값을 지정하지 않았을 때 이 변수를 1로 설정한다. 의존성과 `Cargo.lock`은 바뀌지 않았다.
+
+**검증 (워커 보고):**
+- `browser_panel` 시험 6개 통과(1개 기본 제외).
+- 설치된 WebView2 루프백 시험 1개 통과.
+- fmt와 문서 검사 통과.
+- 격리된 릴리스 앱의 실제 BitBlt·Orca 캡처에서 다음 상태 모두 페이지가 보였다: 첫 로드, 탭 전환, 크기 변경, DPI 이동, 팔레트·설정 열고 닫기, 두 번째 페이지.
+- 증거: `fix-webview-visible/target/qa/webview-d1/report.md`
+
+**남은 점:**
+- `cargo clippy --all-targets -D warnings`에 기존 오류 1건(`main.rs` `items_after_test_module`)이 있다. `c2aade7`에서도 재현된다.
+- 창 전체가 GPUI의 HWND 스왑 체인 경로를 쓰게 됐다. 크기 변경의 부드러움은 눈으로만 확인했다.
+- 근본 대안(GPUI 패치 또는 composition 호스팅 WebView2)은 의존성 변경이 필요해 보류했다.
 
 ## 2026-11-26 linked worktree 세션 연결
 
