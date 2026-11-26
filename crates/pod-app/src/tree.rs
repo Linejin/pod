@@ -25,12 +25,16 @@
 use std::collections::{HashMap, HashSet};
 
 use gpui_kit::base::dock::{Panel, PanelEvent, PanelInfo, PanelState};
+use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use pod_ui::{ControlState, Frame, FrameKind, StatusBadge, TreeRow};
 use serde_json::json;
 
 use crate::orch::{mode, summary_badge, summary_of, summary_short, tc, terminal_badge, tokens};
+use crate::project_graph::copy as graph_copy;
+use crate::project_graph::model::{CurrentHint, ProjectKey, current_project};
+use crate::qa_marks::QaId;
 use crate::vm::{TaskVm, TerminalVm};
 use crate::workspace::Workspace;
 
@@ -286,6 +290,113 @@ impl AgentTreePanel {
             })
         });
         cx.notify();
+    }
+
+    /// Select a row by its key (`t:<id>`, `k:<id>`, `g:<id>`), as a click does.
+    #[cfg(test)]
+    pub(crate) fn select_for_test(&mut self, key: &str) {
+        self.selected = Some(key.to_string());
+    }
+
+    /// The project whose history the panel offers: the selected row's, else
+    /// the workspace's usual context ([`current_project`]).
+    pub(crate) fn current_project(&self, cx: &App) -> Option<ProjectKey> {
+        let ws = self.workspace.upgrade()?;
+        let w = ws.read(cx);
+        let hint = self.selected.as_deref().and_then(|k| {
+            let (kind, id) = k.split_once(':')?;
+            Some(match kind {
+                "k" => CurrentHint::Task(id.to_string()),
+                "t" => CurrentHint::Terminal(id.to_string()),
+                _ => CurrentHint::Group(id.to_string()),
+            })
+        });
+        current_project(
+            hint.as_ref(),
+            w.focused_terminal.as_deref(),
+            w.open_graph_project(cx).as_ref(),
+            &w.repos,
+            &w.tasks,
+            &w.terminals,
+        )
+    }
+
+    /// The way from this panel to the project's agent history (Pod agents,
+    /// exited ones included, and sessions started outside Pod): a labelled
+    /// button for the current project, or, with none, why and the page of
+    /// every discovered session.
+    fn history_entry(&self, cx: &App) -> AnyElement {
+        let t = tokens();
+        let ws = self.workspace.clone();
+        let frame = div()
+            .id("tree-history-entry")
+            .qa_id(|| "tree-history-entry".into())
+            .role(Role::Group)
+            .aria_label(graph_copy::HISTORY)
+            .flex_shrink_0()
+            .px_3()
+            .py_2()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_2()
+            .text_xs()
+            .text_color(tc(t.text_secondary))
+            .bg(tc(t.bg_raised))
+            .border_t_1()
+            .border_color(tc(t.border_subtle));
+        match self.current_project(cx) {
+            Some(key) => {
+                let label = match (&key, self.workspace.upgrade()) {
+                    (ProjectKey::Local(_), Some(w)) => key.label(&w.read(cx).tasks),
+                    (ProjectKey::Local(p), None) => p.clone(),
+                    (ProjectKey::Repo(r), _) => r.clone(),
+                };
+                let scope = graph_copy::tree_scope(&label, key.is_local());
+                frame
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w(px(120.))
+                            .qa_id(|| "tree-history-scope".into())
+                            .child(scope),
+                    )
+                    .child(
+                        Button::new("tree-history")
+                            .label(graph_copy::TREE_HISTORY)
+                            .compact()
+                            .primary()
+                            .accessibility_label(graph_copy::tree_history_name(&label))
+                            .qa_id(|| "tree-history".into())
+                            .on_click(move |_, window, cx| {
+                                if let Some(w) = ws.upgrade() {
+                                    let key = key.clone();
+                                    w.update(cx, |w, cx| w.open_project_history(key, window, cx));
+                                }
+                            }),
+                    )
+                    .into_any_element()
+            }
+            None => frame
+                .child(
+                    div()
+                        .w_full()
+                        .qa_id(|| "tree-history-none".into())
+                        .child(graph_copy::TREE_NO_PROJECT),
+                )
+                .child(
+                    Button::new("tree-sessions")
+                        .label(graph_copy::TREE_SESSIONS)
+                        .compact()
+                        .qa_id(|| "tree-sessions".into())
+                        .on_click(move |_, window, cx| {
+                            if let Some(w) = ws.upgrade() {
+                                w.update(cx, |w, cx| crate::sessions_ui::open_page(w, window, cx));
+                            }
+                        }),
+                )
+                .into_any_element(),
+        }
     }
 }
 
@@ -586,7 +697,8 @@ impl Render for AgentTreePanel {
             let w = w.read(cx);
             w.tasks.is_empty() && w.terminals.is_empty()
         });
-        div()
+        let history_entry = self.history_entry(cx);
+        let tree = div()
             .id("agent-tree")
             .track_focus(&self.tree_focus)
             .tab_index(0)
@@ -606,7 +718,8 @@ impl Render for AgentTreePanel {
                 };
                 if let Some(next) = next { p.selected = Some(keys[next].0.key()); p.scroll.scroll_to_item(next + 1); cx.notify(); cx.stop_propagation(); }
             }))
-            .size_full()
+            .flex_1()
+            .min_h_0()
             .flex()
             .flex_col()
             .overflow_y_scroll()
@@ -630,7 +743,18 @@ impl Render for AgentTreePanel {
                         .child(Frame::new("tree-empty", FrameKind::Empty, crate::strings::NO_AGENTS_YET, crate::strings::CREATE_A_TASK_OR_A_GROUP_TO_SEE_IT_HERE).render(mode(), [])),
                 )
             })
-            .children(list)
+            .children(list);
+        // The history entry is pinned under the tree (not inside its Tree
+        // role): always visible while the tree scrolls, the next tab stop
+        // after it, so Shift+Tab from the tree still reaches the panel header.
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .bg(tc(t.bg_surface))
+            .text_color(tc(t.text_primary))
+            .child(tree)
+            .child(history_entry)
     }
 }
 

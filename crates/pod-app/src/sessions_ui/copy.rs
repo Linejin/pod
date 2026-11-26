@@ -41,6 +41,32 @@ pub(crate) mod s {
     pub const FAILED: &str = "세션 작업 실패";
     pub const RESUMED: &str = "세션을 재개했습니다";
     pub const REGISTERED: &str = "세션을 등록했습니다";
+    pub const ALREADY_RUNNING: &str = "이미 실행 중인 세션";
+    pub const ENABLE_NO_PREVIEW: &str = "첫 프롬프트 없이 켜기";
+    pub const RESUMING: &str = "재개 중…";
+    pub const RETRY: &str = "다시 시도";
+    /// The way to the page from a view that shows part of the list.
+    pub const OPEN_ALL: &str = "발견된 세션 전체 보기";
+}
+
+/// Before the opt-in: what the saved first-prompt setting will do on the
+/// first scan (podd keeps it while discovery is off; it starts on).
+pub(crate) fn preview_before(on: bool) -> &'static str {
+    if on {
+        "첫 프롬프트 표시: 켜짐 (기본값). 켜면 세션마다 첫 프롬프트 한 줄도 읽어 이 PC의 Pod에 저장합니다. 원하지 않으면 \"첫 프롬프트 없이 켜기\"를 누르세요."
+    } else {
+        "첫 프롬프트 표시: 꺼짐. 켜도 첫 프롬프트는 읽어 저장하지 않습니다."
+    }
+}
+
+/// The enable button's UIA name: the action and the preview it keeps.
+pub(crate) fn enable_name(preview: bool) -> String {
+    format!("{} — {}", s::ENABLE, preview_label(preview))
+}
+
+/// A refused settings change, shown where it was asked (with 다시 시도).
+pub(crate) fn settings_failed(message: &str) -> String {
+    format!("설정을 바꾸지 못했습니다: {message}")
 }
 
 /// Joins a card's facts and the page's notes.
@@ -103,12 +129,12 @@ pub(super) fn labeled(label: &str, place: &str) -> String {
 
 // ---- buttons -----------------------------------------------------------------
 
-pub(super) fn preview_label(on: bool) -> &'static str {
+pub(crate) fn preview_label(on: bool) -> &'static str {
     if on { s::PREVIEW_ON } else { s::PREVIEW_OFF }
 }
 
 /// The preview toggle's UIA name: its state and what a press does.
-pub(super) fn preview_name(on: bool) -> String {
+pub(crate) fn preview_name(on: bool) -> String {
     format!(
         "{}. 누르면 {}",
         preview_label(on),

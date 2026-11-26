@@ -569,3 +569,495 @@ fn sessions_changed_rereads_while_the_graph_is_open() {
         [r#"sessions.list {"include_hidden":false}"#]
     );
 }
+
+// ---- the agent screen's route, scope and backend-true actions ----------------
+
+use super::history_view::{blocked_note, shown_status};
+use super::model::{CurrentHint, current_project};
+
+/// The agent screen's project comes from its usual context, strongest
+/// first: the selected task / terminal / group, the focused terminal, an
+/// open graph, else the only project. Local folders go by their path, never
+/// the shared `@local` name; several projects and no context name none.
+#[test]
+fn current_project_follows_the_usual_context() {
+    let repos = [repo("pod", r"C:\src\pod"), repo("web", r"C:\src\web")];
+    let mut grouped = git_task("web/g-1", "web", "codex", r"C:\wt\web\g", &["w1"]);
+    grouped.group = Some("web/g".into());
+    let tasks = [
+        git_task("pod/a", "pod", "claude", r"C:\wt\pod\a", &["p1"]),
+        grouped,
+        local_task("@local/app", r"C:\work\app", &["l1"]),
+    ];
+    let mut run = agent("r1", None, &["claude"], 1);
+    run.parent_terminal = Some("p1".into());
+    let terms = [
+        agent("p1", Some("pod/a"), &["claude"], 1),
+        agent("w1", Some("web/g-1"), &["codex"], 1),
+        agent("l1", Some("@local/app"), &["claude"], 1),
+        run,
+        agent("loose", None, &["claude"], 1),
+    ];
+    let pod = ProjectKey::Repo("pod".into());
+    let web = ProjectKey::Repo("web".into());
+    let app = ProjectKey::local(r"C:\work\app");
+    let cur = |sel: Option<CurrentHint>, focus: Option<&str>, graph: Option<&ProjectKey>| {
+        current_project(sel.as_ref(), focus, graph, &repos, &tasks, &terms)
+    };
+    assert_eq!(
+        cur(Some(CurrentHint::Task("pod/a".into())), Some("w1"), None),
+        Some(pod.clone())
+    );
+    assert_eq!(
+        cur(Some(CurrentHint::Terminal("l1".into())), None, None),
+        Some(app.clone())
+    );
+    assert_eq!(
+        cur(Some(CurrentHint::Group("web/g".into())), None, None),
+        Some(web.clone())
+    );
+    assert_eq!(
+        cur(Some(CurrentHint::Terminal("r1".into())), None, None),
+        Some(pod.clone()),
+        "pod run parent chain"
+    );
+    assert_eq!(
+        cur(None, Some("w1"), Some(&pod)),
+        Some(web.clone()),
+        "focus beats an open graph"
+    );
+    assert_eq!(
+        cur(
+            Some(CurrentHint::Terminal("loose".into())),
+            None,
+            Some(&app)
+        ),
+        Some(app.clone()),
+        "a loose terminal names none"
+    );
+    assert_eq!(cur(None, None, None), None, "three projects, no context");
+    let only = [git_task("pod/a", "pod", "claude", r"C:\wt\pod\a", &["p1"])];
+    assert_eq!(
+        current_project(None, None, None, &repos[..1], &only, &terms),
+        Some(pod),
+        "the only project"
+    );
+}
+
+/// What a history row offers follows podd's own hints: a session running in
+/// a listed Pod terminal opens that terminal (also when it is no agent node
+/// of the graph), one running in another project's Pod terminal stays there,
+/// another app's terminal and a missing folder explain why nothing is offered.
+#[test]
+fn row_actions_match_what_podd_allows() {
+    let repos = [repo("pod", r"C:\src\pod"), repo("web", r"C:\src\web")];
+    let tasks = [
+        git_task("pod/a", "pod", "claude", r"C:\src\pod", &["t1", "sh"]),
+        git_task("pod/b", "pod", "claude", r"C:\src\pod", &["t2"]),
+        git_task("web/x", "web", "codex", r"C:\src\web", &["w1"]),
+    ];
+    // `sh` is a shell terminal of pod/a (no graph node) running an agent.
+    let mut sh = TestBackend::terminal("sh", "셸", Some("pod/a"), "working");
+    sh.created_ms = 1;
+    let mut t1 = agent("t1", Some("pod/a"), &["claude", "--resume", "S1"], 1);
+    t1.live = Liveness::Exited {
+        code: Some(0),
+        killed: false,
+    };
+    let terms = [
+        t1,
+        agent("t2", Some("pod/b"), &["claude"], 2),
+        sh,
+        agent("w1", Some("web/x"), &["codex"], 3),
+    ];
+    let in_term = |id: &str, term: &str, cwd: &str, last: u64| {
+        let mut s = session(DiscoveredAgent::Claude, id, cwd, last);
+        s.state = SessionState::RunningPod;
+        s.running = Some(SessionRunning {
+            pid: 1,
+            pod_terminal: Some(term.into()),
+            guessed: false,
+        });
+        s
+    };
+    let mut other = session(DiscoveredAgent::Codex, "O", r"C:\src\pod", 40);
+    other.state = SessionState::RunningOther;
+    other.running = Some(SessionRunning {
+        pid: 2,
+        pod_terminal: None,
+        guessed: false,
+    });
+    let mut gone = session(DiscoveredAgent::Claude, "G", r"C:\src\pod\old", 30);
+    gone.state = SessionState::Stale;
+    gone.cwd_exists = false;
+    let list = listed(vec![
+        // Resumed by t1 (exited) and now running in t2: one entry, on t2.
+        in_term("S1", "t2", r"C:\src\pod", 90),
+        in_term("SH", "sh", r"C:\src\pod", 80),
+        // Its folder is pod's, but it runs in web's terminal: web shows it.
+        in_term("W", "w1", r"C:\src\pod", 70),
+        other,
+        gone,
+    ]);
+    let key = ProjectKey::Repo("pod".into());
+    let h = history(&key, &repos, &tasks, &terms, Some(&list));
+    let by = |id: &str| {
+        h.iter()
+            .find(|e| e.id == id)
+            .unwrap_or_else(|| panic!("{id}: {:?}", ids(&h)))
+    };
+    let t2 = by("pod:t2");
+    assert_eq!(
+        t2.session.as_ref().map(|s| s.key.as_str()),
+        Some("claude:S1"),
+        "the terminal it runs in"
+    );
+    assert_eq!(t2.terminal.as_deref(), Some("t2"));
+    assert!(!t2.resumable() && blocked_note(t2).is_none());
+    assert!(
+        by("pod:t1").session.is_none(),
+        "the ended resumer keeps no session"
+    );
+    let shell = by("session:claude:SH");
+    assert_eq!(
+        shell.terminal.as_deref(),
+        Some("sh"),
+        "opens the shell it runs in"
+    );
+    assert!(!shell.resumable() && blocked_note(shell).is_none());
+    assert!(
+        !ids(&h).contains(&"session:claude:W"),
+        "another project's terminal"
+    );
+    let elsewhere = by("session:codex:O");
+    assert!(elsewhere.terminal.is_none() && !elsewhere.resumable());
+    assert_eq!(
+        blocked_note(elsewhere).as_deref(),
+        Some(copy::RUNNING_ELSEWHERE)
+    );
+    let missing = by("session:claude:G");
+    assert!(missing.terminal.is_none() && !missing.resumable());
+    assert_eq!(
+        blocked_note(missing).as_deref(),
+        Some(crate::sessions_ui::s::NO_FOLDER)
+    );
+    let web = history(
+        &ProjectKey::Repo("web".into()),
+        &repos,
+        &tasks,
+        &terms,
+        Some(&list),
+    );
+    assert_eq!(
+        web.iter()
+            .find(|e| e.id == "pod:w1")
+            .and_then(|e| e.session.as_ref())
+            .map(|s| s.key.as_str()),
+        Some("claude:W")
+    );
+
+    // A resume in flight shows as such, whatever the record said.
+    let mut view = SessionsView::default();
+    let resumable = Entry {
+        session: Some(session(DiscoveredAgent::Claude, "R", r"C:\src\pod", 1)),
+        ..by("session:claude:G").clone()
+    };
+    assert_ne!(
+        shown_status(&resumable, &view),
+        crate::sessions_ui::s::RESUMING
+    );
+    view.resuming = vec!["claude:R".into()];
+    assert_eq!(
+        shown_status(&resumable, &view),
+        crate::sessions_ui::s::RESUMING
+    );
+    assert_eq!(copy::history_summary(2, 1, Some(true)), "Pod 2 · Pod 밖 1");
+    assert_eq!(
+        copy::history_summary(2, 0, Some(false)),
+        "Pod 2 · 세션 찾기 꺼짐"
+    );
+}
+
+type Scripted = std::rc::Rc<std::cell::RefCell<(SessionsList, bool)>>;
+
+/// A scripted podd for the history in the workspace: answers `sessions.*`
+/// from a shared list, refuses `sessions.settings` while the flag is set,
+/// and answers `sessions.resume` with a new terminal `t9`.
+fn scripted_harness(name: &'static str, list: SessionsList) -> (Harness, Scripted) {
+    let state: Scripted = std::rc::Rc::new(std::cell::RefCell::new((list, false)));
+    let d = state.clone();
+    let h = Harness::new(name, move |b| {
+        seed_local(b);
+        b.rpc = Some(Box::new(move |method, p: &Value| {
+            if !method.starts_with("sessions.") {
+                return None;
+            }
+            let mut d = d.borrow_mut();
+            let flag = |k: &str| p.get(k).and_then(Value::as_bool);
+            match method {
+                "sessions.settings" if d.1 => {
+                    return Some(Err(crate::source::SourceError {
+                        code: Some(podd::protocol::sessions_codes::PERSIST_FAILED),
+                        message: "settings: fixture failure".into(),
+                    }));
+                }
+                "sessions.settings" => {
+                    if let Some(on) = flag("enabled") {
+                        d.0.enabled = on;
+                    }
+                    if let Some(on) = flag("preview") {
+                        d.0.preview = on;
+                    }
+                }
+                "sessions.scan" => d.0.scanned_ms = Some(2),
+                "sessions.resume" => {
+                    return Some(Ok(serde_json::json!({
+                        "id": "t9", "argv": ["claude", "--resume", "in-app"],
+                        "cwd": "C:/fixtures/app", "state": "running",
+                        "cols": 80, "rows": 24, "created_ms": 0
+                    })));
+                }
+                _ => {}
+            }
+            Some(Ok(serde_json::to_value(&d.0).unwrap()))
+        }));
+    });
+    (h, state)
+}
+
+fn tree_panel(h: &mut Harness) -> Entity<crate::tree::AgentTreePanel> {
+    let ws = h.ws.clone();
+    h.cx.update(|_, cx| {
+        ws.read(cx)
+            .orch
+            .tree_panel
+            .as_ref()
+            .and_then(|p| p.upgrade())
+            .expect("agent tree open")
+    })
+}
+
+/// The agent screen has a labelled way to the current project's history:
+/// with no project in context it says how to pick one and opens the page of
+/// every discovered session; with one (its selected terminal) it names the
+/// project and opens that project's graph with the history unfolded, the
+/// map and its zoom still there.
+#[test]
+fn the_agent_tree_leads_to_the_project_history() {
+    let (mut h, _) = scripted_harness("history-from-tree", listed(vec![]));
+    h.settle();
+    let ws = h.ws.clone();
+    h.cx.update(|window, cx| ws.update(cx, |w, cx| w.open_agent_tree(window, cx)));
+    h.settle();
+    assert!(h.bounds("tree-history-entry").is_some(), "always shown");
+    assert!(
+        h.bounds("tree-history-none").is_some(),
+        "two folders, nothing picked"
+    );
+    assert!(h.bounds("tree-history").is_none());
+    click(&mut h, "tree-sessions");
+    assert!(
+        h.cx.update(|_, cx| crate::sessions_ui::page_open(cx)),
+        "the global page"
+    );
+
+    let tree = tree_panel(&mut h);
+    h.cx.update(|_, cx| {
+        tree.update(cx, |p, cx| {
+            p.select_for_test("t:a1");
+            cx.notify()
+        })
+    });
+    h.settle();
+    assert!(h.bounds("tree-history-none").is_none());
+    assert!(
+        h.bounds("tree-history-scope").is_some(),
+        "names the project"
+    );
+    assert!(h.bounds("graph-history").is_none(), "no graph yet");
+    click(&mut h, "tree-history");
+    let app = ProjectKey::local(r"C:\fixtures\app");
+    let shown = h.cx.update(|_, cx| {
+        ws.read(cx)
+            .project_graph_panel()
+            .map(|p| (p.read(cx).project.clone(), p.read(cx).history_open))
+    });
+    assert_eq!(shown, Some((app, Some(true))));
+    assert!(h.bounds("project-graph").is_some(), "the map stays");
+    assert!(h.bounds("graph-zoom-tools").is_some());
+    assert!(
+        h.bounds("history-entry:pod:a1").is_some(),
+        "unfolded: the exited agent"
+    );
+    assert!(
+        h.bounds("history-entry:pod:b1").is_none(),
+        "the other folder's stays out"
+    );
+
+    // Zoomed in and folded: the entry unfolds it again and keeps the zoom.
+    let panel =
+        h.cx.update(|_, cx| ws.read(cx).project_graph_panel().unwrap());
+    h.cx.update(|_, cx| {
+        panel.update(cx, |p, cx| {
+            p.zoom_to(1.5, cx);
+            p.history_open = Some(false);
+        })
+    });
+    // Back to the agent tab (the graph shares the right dock), as the user does.
+    h.cx.update(|window, cx| ws.update(cx, |w, cx| w.open_agent_tree(window, cx)));
+    h.settle();
+    assert!(
+        h.bounds("tree-history-scope").is_some(),
+        "the selection is kept"
+    );
+    click(&mut h, "tree-history");
+    let (zoom, open) = h.cx.update(|_, cx| {
+        let p = panel.read(cx);
+        (p.view.zoom, p.history_open)
+    });
+    assert!((zoom - 1.5).abs() < 1e-3, "zoom kept: {zoom}");
+    assert_eq!(open, Some(true));
+}
+
+/// Before the opt-in the history shows the saved first-prompt setting (on by
+/// default) and can turn discovery on without first prompts in one change;
+/// a refused change stays with a retry; once on, the page's preview and off
+/// controls are mirrored here.
+#[test]
+fn history_opt_in_choices_errors_and_mirrored_controls() {
+    let (mut h, d) = scripted_harness(
+        "history-optin",
+        SessionsList {
+            preview: true,
+            ..SessionsList::default()
+        },
+    );
+    h.settle();
+    click(&mut h, "graph-action:task:@local/app");
+    click(&mut h, "history-toggle");
+    assert!(h.bounds("history-preview-before").is_some());
+    assert!(h.bounds("history-enable").is_some());
+    assert!(h.bounds("history-enable-no-preview").is_some());
+    assert!(
+        h.bounds("history-preview").is_none(),
+        "no settings toolbar while off"
+    );
+    sessions_calls(&mut h);
+
+    d.borrow_mut().1 = true;
+    click(&mut h, "history-enable-no-preview");
+    assert_eq!(
+        sessions_calls(&mut h),
+        [r#"sessions.settings {"enabled":true,"preview":false}"#],
+        "refused: no scan"
+    );
+    assert!(h.bounds("history-settings-error").is_some());
+    assert!(!d.borrow().0.enabled);
+
+    d.borrow_mut().1 = false;
+    click(&mut h, "history-settings-retry");
+    let calls = sessions_calls(&mut h);
+    assert_eq!(
+        calls.first().map(String::as_str),
+        Some(r#"sessions.settings {"enabled":true,"preview":false}"#),
+        "{calls:?}"
+    );
+    assert!(
+        calls.iter().any(|c| c.starts_with("sessions.scan ")),
+        "{calls:?}"
+    );
+    assert!(h.bounds("history-settings-error").is_none());
+    assert!(d.borrow().0.enabled && !d.borrow().0.preview);
+
+    assert!(h.bounds("history-preview").is_some(), "mirrored controls");
+    assert!(h.bounds("history-disable").is_some());
+    assert!(h.bounds("history-open-page").is_some());
+    click(&mut h, "history-preview");
+    assert_eq!(
+        sessions_calls(&mut h).first().map(String::as_str),
+        Some(r#"sessions.settings {"preview":true}"#)
+    );
+}
+
+/// Running in Pod: 터미널 열기 opens the terminal it runs in; resume is sent
+/// once and the row says it is resuming until the new terminal is listed;
+/// a session in another app's terminal explains why nothing is offered.
+#[test]
+fn history_resume_is_pending_once_and_open_reaches_the_running_terminal() {
+    let mut runs = session(DiscoveredAgent::Claude, "runs", r"C:\fixtures\app", 9);
+    runs.state = SessionState::RunningPod;
+    runs.running = Some(SessionRunning {
+        pid: 3,
+        pod_terminal: Some("sh".into()),
+        guessed: false,
+    });
+    let mut other = session(DiscoveredAgent::Codex, "other", r"C:\fixtures\app", 8);
+    other.state = SessionState::RunningOther;
+    other.running = Some(SessionRunning {
+        pid: 4,
+        pod_terminal: None,
+        guessed: false,
+    });
+    let list = listed(vec![
+        runs,
+        other,
+        session(DiscoveredAgent::Claude, "in-app", r"C:\fixtures\app\src", 5),
+    ]);
+    let (mut h, _) = scripted_harness("history-run", list);
+    // A shell terminal of the app folder's task that runs the agent.
+    h.backend.tasks[0].terminals.push("sh".into());
+    h.backend.terminals.push(TestBackend::terminal(
+        "sh",
+        "셸",
+        Some("@local/app"),
+        "working",
+    ));
+    h.backend.publish();
+    h.settle();
+    click(&mut h, "graph-action:task:@local/app");
+    click(&mut h, "history-toggle");
+    assert!(h.bounds("history-open:session:claude:runs").is_some());
+    assert!(
+        h.bounds("history-resume:claude:runs").is_none(),
+        "running: no resume"
+    );
+    assert!(
+        h.bounds("history-note:session:codex:other").is_some(),
+        "says why"
+    );
+    assert!(h.bounds("history-resume:codex:other").is_none());
+    click(&mut h, "history-open:session:claude:runs");
+    assert_eq!(h.focused_terminal().as_deref(), Some("sh"));
+
+    let ws = h.ws.downgrade();
+    sessions_calls(&mut h);
+    h.cx.update(|_, cx| {
+        crate::sessions_ui::resume(&ws, "claude:in-app".into(), "in-app".into(), cx);
+        crate::sessions_ui::resume(&ws, "claude:in-app".into(), "in-app".into(), cx);
+    });
+    h.settle();
+    let resumes = sessions_calls(&mut h)
+        .into_iter()
+        .filter(|c| c.starts_with("sessions.resume "))
+        .count();
+    assert_eq!(resumes, 1, "one request");
+    let pending = |h: &mut Harness| {
+        h.cx.update(|_, cx| crate::sessions_ui::snapshot(cx).resuming("claude:in-app"))
+    };
+    assert!(pending(&mut h), "until t9 is listed");
+    click(&mut h, "history-resume:claude:in-app");
+    assert!(
+        !sessions_calls(&mut h)
+            .iter()
+            .any(|c| c.starts_with("sessions.resume ")),
+        "the waiting button sends nothing"
+    );
+    let mut t9 = TestBackend::terminal("t9", "claude resume", Some("@local/app"), "working");
+    t9.argv = vec!["claude".into(), "--resume".into(), "in-app".into()];
+    h.backend.tasks[0].terminals.push("t9".into());
+    h.backend.terminals.push(t9);
+    h.backend.publish();
+    h.settle();
+    assert!(!pending(&mut h));
+    assert_eq!(h.focused_terminal().as_deref(), Some("t9"));
+}

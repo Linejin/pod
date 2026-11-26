@@ -24,7 +24,9 @@ mod model;
 mod tests;
 mod view;
 
-pub(crate) use copy::s;
+pub(crate) use copy::{
+    enable_name, preview_before, preview_label, preview_name, s, settings_failed,
+};
 
 /// What the app knows about discovered sessions.
 #[derive(Default)]
@@ -42,6 +44,16 @@ pub(crate) struct SessionsUi {
     pub panel: Option<WeakEntity<SessionsPanel>>,
     /// A first read was queued by [`ensure_loaded`] and has not started.
     pub queued: bool,
+    /// A `sessions.settings` change is in flight: its buttons wait (one
+    /// change at a time, so a double click cannot send two).
+    pub saving: bool,
+    /// The last settings change podd refused, with its message: shown where
+    /// the change was asked, with a retry that sends the same change.
+    pub settings_error: Option<(podd::protocol::SessionsSettingsParams, String)>,
+    /// Sessions whose `sessions.resume` is in flight or whose new terminal
+    /// the workspace does not list yet (key → terminal id once podd
+    /// answered): their resume buttons wait, and a second request is not sent.
+    pub resuming: std::collections::BTreeMap<String, Option<String>>,
 }
 
 impl Global for SessionsUi {}
@@ -58,6 +70,18 @@ pub(crate) struct SessionsView {
     pub scanning: bool,
     pub failed: bool,
     pub show_hidden: bool,
+    /// A settings change is in flight.
+    pub saving: bool,
+    /// The last refused settings change's message (a retry resends it).
+    pub settings_error: Option<String>,
+    /// Session keys whose resume is pending.
+    pub resuming: Vec<String>,
+}
+
+impl SessionsView {
+    pub fn resuming(&self, key: &str) -> bool {
+        self.resuming.iter().any(|k| k == key)
+    }
 }
 
 pub(crate) fn snapshot(cx: &App) -> SessionsView {
@@ -68,6 +92,9 @@ pub(crate) fn snapshot(cx: &App) -> SessionsView {
             scanning: s.scanning,
             failed: s.failed,
             show_hidden: s.show_hidden,
+            saving: s.saving,
+            settings_error: s.settings_error.as_ref().map(|(_, m)| m.clone()),
+            resuming: s.resuming.keys().cloned().collect(),
         })
         .unwrap_or_default()
 }
@@ -106,15 +133,46 @@ pub(crate) fn ensure_loaded(ws: &WeakEntity<Workspace>, cx: &mut App) {
 }
 
 /// Turn discovery on (the explicit opt-in), then scan once, as the page does.
-pub(crate) fn enable(ws: &WeakEntity<Workspace>, cx: &mut App) {
+/// `preview: Some(false)` turns first prompts off in the same change, so the
+/// first scan never stores one; `None` keeps the saved preview setting.
+pub(crate) fn enable(ws: &WeakEntity<Workspace>, preview: Option<bool>, cx: &mut App) {
     controller::settings(
         ws,
         podd::protocol::SessionsSettingsParams {
             enabled: Some(true),
+            preview,
+        },
+        cx,
+    );
+}
+
+/// Turn discovery off (podd forgets what it read; hidden flags and links stay).
+pub(crate) fn disable(ws: &WeakEntity<Workspace>, cx: &mut App) {
+    controller::settings(
+        ws,
+        podd::protocol::SessionsSettingsParams {
+            enabled: Some(false),
             preview: None,
         },
         cx,
     );
+}
+
+/// Show first prompts or not (turning them off deletes the stored ones).
+pub(crate) fn set_preview(ws: &WeakEntity<Workspace>, on: bool, cx: &mut App) {
+    controller::settings(
+        ws,
+        podd::protocol::SessionsSettingsParams {
+            enabled: None,
+            preview: Some(on),
+        },
+        cx,
+    );
+}
+
+/// Send the refused settings change again.
+pub(crate) fn retry_settings(ws: &WeakEntity<Workspace>, cx: &mut App) {
+    controller::retry_settings(ws, cx);
 }
 
 /// 다시 찾기: scan the stores again.
