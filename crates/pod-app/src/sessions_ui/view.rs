@@ -10,7 +10,8 @@ use gpui_kit::*;
 use podd::protocol::{DiscoveredSession, SessionState, SessionsSettingsParams};
 
 use super::controller::{
-    hide, open_resumed, open_terminal, register, resume, scan, settings, toggle_hidden,
+    hide, open_resumed, open_terminal, register, resume, retry_settings, scan, settings,
+    toggle_hidden,
 };
 use super::model::{
     actions, empty_line, facts_line, heading, link_line, no_list_line, notes_line, state_label,
@@ -39,13 +40,16 @@ impl Render for SessionsPanel {
 fn page(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
     let t = crate::theme::tokens();
     let st = state(cx);
-    let (list, loading, scanning, failed, show_hidden) = (
+    let (list, loading, scanning, failed, show_hidden, saving) = (
         st.list.clone(),
         st.loading,
         st.scanning,
         st.failed,
         st.show_hidden,
+        st.saving,
     );
+    let settings_error = st.settings_error.as_ref().map(|(_, m)| m.clone());
+    let resuming: Vec<String> = st.resuming.keys().cloned().collect();
     let mut body = div()
         .id("sessions-section")
         .role(Role::Group)
@@ -75,30 +79,89 @@ fn page(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
             )
             .into_any_element();
     };
+    // A refused settings change stays in view with a retry (and its toast).
+    let error_line = settings_error.map(|m| {
+        let again = ws.clone();
+        div()
+            .id("sessions-settings-error")
+            .qa_id(|| "sessions-settings-error".into())
+            .role(Role::Alert)
+            .aria_label(copy::settings_failed(&m))
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_2()
+            .text_sm()
+            .text_color(rgb(t.danger_fg))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(160.))
+                    .child(copy::settings_failed(&m)),
+            )
+            .child(
+                Button::new("sessions-settings-retry")
+                    .label(s::RETRY)
+                    .compact()
+                    .loading(saving)
+                    .qa_id(|| "sessions-settings-retry".into())
+                    .on_click(move |_, _, cx| retry_settings(&again, cx)),
+            )
+    });
     if !list.enabled {
-        let ws_on = ws.clone();
+        // Before the opt-in: the saved first-prompt setting (podd keeps it
+        // while off; on by default) and a way to turn it off in the same change.
+        let (ws_on, ws_bare) = (ws.clone(), ws.clone());
+        let preview = list.preview;
+        let mut choices = div().flex().flex_wrap().gap_2().child(
+            Button::new("sessions-enable")
+                .label(s::ENABLE)
+                .primary()
+                .loading(scanning || saving)
+                .accessibility_label(copy::enable_name(preview))
+                .qa_id(|| "sessions-enable".into())
+                .on_click(move |_, _, cx| {
+                    settings(
+                        &ws_on,
+                        SessionsSettingsParams {
+                            enabled: Some(true),
+                            preview: None,
+                        },
+                        cx,
+                    )
+                }),
+        );
+        if preview {
+            choices = choices.child(
+                Button::new("sessions-enable-no-preview")
+                    .label(s::ENABLE_NO_PREVIEW)
+                    .loading(scanning || saving)
+                    .accessibility_label(s::ENABLE_NO_PREVIEW)
+                    .qa_id(|| "sessions-enable-no-preview".into())
+                    .on_click(move |_, _, cx| {
+                        settings(
+                            &ws_bare,
+                            SessionsSettingsParams {
+                                enabled: Some(true),
+                                preview: Some(false),
+                            },
+                            cx,
+                        )
+                    }),
+            );
+        }
         return body
             .child(div().text_sm().child(s::OFF))
             .child(
-                div().flex().child(
-                    Button::new("sessions-enable")
-                        .label(s::ENABLE)
-                        .primary()
-                        .loading(scanning)
-                        .accessibility_label(s::ENABLE)
-                        .qa_id(|| "sessions-enable".into())
-                        .on_click(move |_, _, cx| {
-                            settings(
-                                &ws_on,
-                                SessionsSettingsParams {
-                                    enabled: Some(true),
-                                    preview: None,
-                                },
-                                cx,
-                            )
-                        }),
-                ),
+                div()
+                    .id("sessions-preview-before")
+                    .qa_id(|| "sessions-preview-before".into())
+                    .text_sm()
+                    .text_color(rgb(t.text_secondary))
+                    .child(copy::preview_before(preview)),
             )
+            .child(choices)
+            .children(error_line)
             .into_any_element();
     }
     let (ws_scan, ws_prev, ws_off, ws_hidden) = (ws.clone(), ws.clone(), ws.clone(), ws.clone());
@@ -121,6 +184,7 @@ fn page(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
             Button::new("sessions-preview")
                 .label(copy::preview_label(preview))
                 .compact()
+                .loading(saving)
                 .when(preview, |b| b.primary())
                 .accessibility_label(copy::preview_name(preview))
                 .qa_id(|| "sessions-preview".into())
@@ -149,6 +213,7 @@ fn page(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
         Button::new("sessions-disable")
             .label(s::DISABLE)
             .compact()
+            .loading(saving)
             .accessibility_label(s::DISABLE)
             .qa_id(|| "sessions-disable".into())
             .on_click(move |_, _, cx| {
@@ -162,7 +227,7 @@ fn page(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
                 )
             }),
     );
-    body = body.child(toolbar);
+    body = body.child(toolbar).children(error_line);
     let now = podd::now_ms();
     body = body.child(
         div()
@@ -191,15 +256,21 @@ fn page(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
         .flex_col()
         .gap_2();
     for x in &list.sessions {
-        cards = cards.child(card(ws, x, now));
+        let pending = resuming.iter().any(|k| k == &x.key);
+        cards = cards.child(card(ws, x, pending, now));
     }
     body.child(cards).into_any_element()
 }
 
-fn card(ws: &WeakEntity<Workspace>, x: &DiscoveredSession, now: u64) -> AnyElement {
+fn card(ws: &WeakEntity<Workspace>, x: &DiscoveredSession, pending: bool, now: u64) -> AnyElement {
     let t = crate::theme::tokens();
     let title = heading(x);
-    let state = state_label(x.state);
+    // A resume in flight (or its terminal not listed yet) says so.
+    let state = if pending {
+        s::RESUMING
+    } else {
+        state_label(x.state)
+    };
     let (chip_fg, chip_bg) = match x.state {
         SessionState::RunningPod => (t.success_fg, t.success_bg),
         SessionState::RunningOther => (t.warning_fg, t.warning_bg),
@@ -312,6 +383,7 @@ fn card(ws: &WeakEntity<Workspace>, x: &DiscoveredSession, now: u64) -> AnyEleme
                 .label(s::RESUME)
                 .compact()
                 .primary()
+                .loading(pending)
                 .tooltip(x.resume_argv.join(" "))
                 .accessibility_label(copy::action_name(&title, s::RESUME))
                 .qa_id(|| id("resume").to_string())

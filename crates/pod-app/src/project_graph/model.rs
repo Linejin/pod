@@ -221,6 +221,71 @@ fn project_of<'a>(
         .and_then(|p| project_of(p, tasks, terminals, seen))
 }
 
+/// The project a terminal belongs to, from the same explicit records the
+/// graph uses (its task, else the `pod run` parent chain). `None`: a loose
+/// terminal no task record reaches.
+pub fn project_of_terminal(
+    id: &str,
+    tasks: &[TaskVm],
+    terminals: &[TerminalVm],
+) -> Option<ProjectKey> {
+    project_of(id, tasks, terminals, &mut HashSet::new()).and_then(ProjectKey::of_task)
+}
+
+/// The project the user is working in, from the usual context, strongest
+/// first: the `selected` task or terminal (the agent tree's own selection;
+/// a group goes by its member tasks), the last focused terminal, the project
+/// an open graph shows, and else the only project there is. `None` when the
+/// context names none (nothing selected among several projects, or no
+/// project at all).
+pub fn current_project(
+    selected: Option<&CurrentHint>,
+    focused_terminal: Option<&str>,
+    open_graph: Option<&ProjectKey>,
+    repos: &[crate::vm::RepoVm],
+    tasks: &[TaskVm],
+    terminals: &[TerminalVm],
+) -> Option<ProjectKey> {
+    let of_selection = |h: &CurrentHint| match h {
+        CurrentHint::Task(id) => tasks
+            .iter()
+            .find(|k| &k.id == id)
+            .and_then(ProjectKey::of_task),
+        CurrentHint::Terminal(id) => project_of_terminal(id, tasks, terminals),
+        CurrentHint::Group(g) => tasks
+            .iter()
+            .filter(|k| k.group.as_deref() == Some(g.as_str()))
+            .find_map(ProjectKey::of_task),
+    };
+    if let Some(k) = selected.and_then(of_selection) {
+        return Some(k);
+    }
+    if let Some(k) = focused_terminal.and_then(|t| project_of_terminal(t, tasks, terminals)) {
+        return Some(k);
+    }
+    if let Some(k) = open_graph.filter(|k| !matches!(k, ProjectKey::Repo(r) if r.is_empty())) {
+        return Some(k.clone());
+    }
+    let mut all: Vec<ProjectKey> = repos
+        .iter()
+        .map(|r| ProjectKey::Repo(r.name.clone()))
+        .collect();
+    for k in tasks.iter().filter_map(ProjectKey::of_task) {
+        if !all.contains(&k) {
+            all.push(k);
+        }
+    }
+    (all.len() == 1).then(|| all.remove(0))
+}
+
+/// A selected row of the agent tree, for [`current_project`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CurrentHint {
+    Task(String),
+    Terminal(String),
+    Group(String),
+}
+
 /// Build the graph of the repository `repo` from the workspace snapshot.
 #[cfg(test)]
 pub fn build(

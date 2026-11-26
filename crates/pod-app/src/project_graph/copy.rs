@@ -173,7 +173,44 @@ pub const HISTORY_EMPTY: &str = "이 프로젝트의 에이전트 기록이 없�
 pub const HISTORY_LOADING: &str = "발견된 세션을 불러오는 중… Pod의 기록은 아래에 표시됩니다.";
 pub const HISTORY_UNAVAILABLE: &str =
     "발견된 세션을 불러오지 못했습니다 — Pod의 기록만 표시합니다.";
-pub const HISTORY_OFF: &str = "세션 찾기를 켜면 이 PC의 Claude Code·Codex 활동과 기록을 읽습니다. 폴더, 시간, 제목, 실행 중인 프로세스와 미리보기가 켜진 경우 첫 프롬프트를 확인합니다. 찾은 정보는 이 PC의 Pod에 저장됩니다.";
+pub const HISTORY_OFF: &str = "세션 찾기가 꺼져 있어(기본값) Pod의 기록만 표시합니다. 켜면 이 PC의 Claude Code·Codex 세션 기록(폴더, 시간, 제목)과 실행 중인 에이전트 프로세스를 읽기만 하고, 찾은 정보는 이 PC의 Pod에 저장합니다.";
+/// A session podd ties to another app's terminal: nothing here can open or resume it.
+pub const RUNNING_ELSEWHERE: &str = "다른 앱의 터미널에서 실행 중이라 Pod에서 열거나 재개할 수 없습니다. 그 앱에서 이어 가거나, 끝난 뒤 여기서 재개하세요.";
+
+/// A session podd says runs in a Pod terminal this entry cannot open.
+pub fn running_unlisted(terminal: &str) -> String {
+    format!(
+        "Pod 터미널 {terminal}에서 실행 중입니다. 그 터미널에서 이어 가거나, 끝난 뒤 재개하세요."
+    )
+}
+
+/// The folded line's summary: what the list holds and whether discovery adds to it.
+pub fn history_summary(pod: usize, outside: usize, discovery: Option<bool>) -> String {
+    match discovery {
+        Some(true) => format!("Pod {pod} · Pod 밖 {outside}"),
+        Some(false) => format!("Pod {pod} · 세션 찾기 꺼짐"),
+        None => format!("Pod {pod} · 발견된 세션 확인 중"),
+    }
+}
+
+// ---- agent tree entry point (tree.rs) ------------------------------------------
+
+pub const TREE_HISTORY: &str = "프로젝트 기록 보기";
+pub const TREE_SESSIONS: &str = "발견된 세션 전체 보기";
+pub const TREE_NO_PROJECT: &str = "프로젝트를 고르면 그 저장소·로컬 폴더의 지난 Pod 에이전트(종료된 것 포함)와 Pod 밖 Claude Code·Codex 세션을 볼 수 있습니다. 아래 트리에서 작업이나 터미널을 고르거나 사이드바에서 저장소를 고르세요. 프로젝트와 상관없이 이 PC의 세션 전체는 발견된 세션에서 봅니다.";
+
+/// `pod 저장소` / `app 로컬 폴더`: whose history the agent tree offers.
+pub fn tree_scope(label: &str, local: bool) -> String {
+    if local {
+        format!("현재 프로젝트: {label} 로컬 폴더")
+    } else {
+        format!("현재 프로젝트: {label} 저장소")
+    }
+}
+
+pub fn tree_history_name(label: &str) -> String {
+    format!("{label} {HISTORY} 보기 — Pod 에이전트(종료 포함)와 Pod 밖 세션")
+}
 pub const HISTORY_NOT_SCANNED: &str = "아직 세션을 찾지 않았습니다.";
 pub const HISTORY_TRUNCATED: &str =
     "한도에 걸려 일부 세션 기록만 읽었습니다. 다시 찾으면 나머지를 읽습니다.";

@@ -10,7 +10,7 @@ use gpui_kit::*;
 use podd::protocol::{
     SessionsHide, SessionsHideParams, SessionsList, SessionsListMethod, SessionsListParams,
     SessionsRegister, SessionsRegisterParams, SessionsResume, SessionsResumeParams, SessionsScan,
-    SessionsScanParams, SessionsSettings, SessionsSettingsParams,
+    SessionsScanParams, SessionsSettings, SessionsSettingsParams, sessions_codes,
 };
 
 use super::model::{heading, place};
@@ -97,13 +97,29 @@ pub(super) fn scan(ws: &WeakEntity<Workspace>, enable: bool, cx: &mut App) {
 }
 
 pub(super) fn settings(ws: &WeakEntity<Workspace>, p: SessionsSettingsParams, cx: &mut App) {
+    // One change at a time: a second click while one is in flight is dropped
+    // (its button shows the wait), so two opt-ins cannot cross.
+    if std::mem::replace(&mut state(cx).saving, true) {
+        return;
+    }
+    state(cx).settings_error = None;
     let weak = ws.clone();
     let rescan = p.enabled == Some(true);
+    let sent = p.clone();
+    let mut started = false;
     with_ws(ws, cx, |w, cx| {
+        started = true;
         let call = w.source.call::<SessionsSettings>(&p);
+        cx.notify();
         cx.spawn(async move |_, cx| {
             let r = call.await;
+            let refused = r.as_ref().err().map(|e| e.message.clone());
             let ok = r.is_ok();
+            cx.update(|cx| {
+                let st = state(cx);
+                st.saving = false;
+                st.settings_error = refused.map(|m| (sent, m));
+            });
             apply(&weak, r, cx);
             if ok && rescan {
                 cx.update(|cx| scan(&weak, false, cx));
@@ -113,6 +129,16 @@ pub(super) fn settings(ws: &WeakEntity<Workspace>, p: SessionsSettingsParams, cx
         })
         .detach();
     });
+    if !started {
+        state(cx).saving = false;
+    }
+}
+
+/// Send the last refused settings change again (its inline 다시 시도).
+pub(super) fn retry_settings(ws: &WeakEntity<Workspace>, cx: &mut App) {
+    if let Some((p, _)) = state(cx).settings_error.clone() {
+        settings(ws, p, cx);
+    }
 }
 
 pub(super) fn toggle_hidden(ws: &WeakEntity<Workspace>, cx: &mut App) {
@@ -175,12 +201,19 @@ pub(super) fn register(ws: &WeakEntity<Workspace>, key: String, add_repo: bool, 
 }
 
 pub(super) fn resume(ws: &WeakEntity<Workspace>, key: String, title: String, cx: &mut App) {
+    // A resume already asked for (in flight, or its terminal not listed
+    // yet) is not sent again: a second click would start a second agent.
+    if state(cx).resuming.contains_key(&key) {
+        return;
+    }
     let weak = ws.clone();
     with_ws(ws, cx, |w, cx| {
+        state(cx).resuming.insert(key.clone(), None);
         let call = w.source.call::<SessionsResume>(&SessionsResumeParams {
-            session: key,
+            session: key.clone(),
             name: None,
         });
+        cx.notify();
         cx.spawn(async move |_, cx| {
             let r = call.await;
             let _ = weak.update(cx, |w, cx| {
@@ -192,9 +225,21 @@ pub(super) fn resume(ws: &WeakEntity<Workspace>, key: String, title: String, cx:
                             copy::resumed(&title, &t.id),
                             cx,
                         );
+                        // Waits until the workspace lists the new terminal.
+                        state(cx).resuming.insert(key, Some(t.id.clone()));
                         state(cx).pending_open = Some(t.id);
                     }
-                    Err(e) => w.raise_toast(ToastKind::Error, s::FAILED, e.message, cx),
+                    Err(e) => {
+                        state(cx).resuming.remove(&key);
+                        // podd refuses a session that runs (SessionRunning):
+                        // the re-read below shows where.
+                        let head = if e.code == Some(sessions_codes::SESSION_RUNNING) {
+                            s::ALREADY_RUNNING
+                        } else {
+                            s::FAILED
+                        };
+                        w.raise_toast(ToastKind::Error, head, e.message, cx)
+                    }
                 }
                 refresh(w, cx);
             });
@@ -218,13 +263,38 @@ pub(super) fn open_terminal(
 /// A resumed terminal: open it once the workspace knows it (the panel asks
 /// on every render, before it draws).
 pub(super) fn open_resumed(ws: &WeakEntity<Workspace>, window: &mut Window, cx: &mut App) {
+    let Some(w) = ws.upgrade() else {
+        return;
+    };
+    let Some(st) = cx.try_global::<SessionsUi>() else {
+        return;
+    };
+    // Resumes whose terminal the workspace now lists are done.
+    if st
+        .resuming
+        .values()
+        .flatten()
+        .any(|id| w.read(cx).terminal(id).is_some())
+    {
+        let listed: Vec<String> = st
+            .resuming
+            .iter()
+            .filter(|(_, id)| {
+                id.as_ref()
+                    .is_some_and(|id| w.read(cx).terminal(id).is_some())
+            })
+            .map(|(k, _)| k.clone())
+            .collect();
+        let st = state(cx);
+        for k in listed {
+            st.resuming.remove(&k);
+        }
+    }
     if let Some(id) = cx
         .try_global::<SessionsUi>()
         .and_then(|s| s.pending_open.clone())
     {
-        let known = ws
-            .upgrade()
-            .is_some_and(|w| w.read(cx).terminal(&id).is_some());
+        let known = w.read(cx).terminal(&id).is_some();
         if known {
             state(cx).pending_open = None;
             open_terminal(ws, id, window, cx);

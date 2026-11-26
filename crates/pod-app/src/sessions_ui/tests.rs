@@ -843,3 +843,159 @@ fn replies_end_busy_and_keep_the_list() {
         "a failure keeps the list"
     );
 }
+
+// ---- opt-in choices, settings retry, one resume at a time --------------------
+
+/// Before the opt-in the page shows the saved first-prompt setting (on by
+/// default in podd) and offers to turn discovery on without first prompts:
+/// one `sessions.settings` carrying both, so the first scan stores none.
+/// With previews already off, only the plain opt-in is offered.
+#[test]
+fn opt_in_shows_the_preview_setting_and_can_turn_it_off_first() {
+    let d = Daemon::shared(SessionsList {
+        preview: true,
+        ..SessionsList::default()
+    });
+    let mut h = harness("sessions-optin-preview", &d);
+    open(&mut h);
+    h.settle();
+    sent(&mut h);
+    assert!(
+        h.bounds("sessions-preview-before").is_some(),
+        "says what it reads"
+    );
+    assert!(copy::preview_before(true).contains("켜짐"));
+    assert!(h.bounds("sessions-enable-no-preview").is_some());
+    click(&mut h, "sessions-enable-no-preview");
+    h.settle();
+    assert_eq!(
+        sent(&mut h),
+        vec![
+            req(
+                "sessions.settings",
+                json!({"enabled": true, "preview": false})
+            ),
+            req(
+                "sessions.scan",
+                json!({"enable": false, "include_hidden": false})
+            ),
+        ],
+        "previews off in the same change as the opt-in, then one scan"
+    );
+    assert!(!d.borrow().list.preview && d.borrow().list.enabled);
+    assert_eq!(flags(&mut h), IDLE);
+
+    // Previews already off: nothing to turn off first.
+    let d = Daemon::shared(SessionsList::default());
+    let mut h = harness("sessions-optin-nopreview", &d);
+    open(&mut h);
+    h.settle();
+    assert!(h.bounds("sessions-enable").is_some());
+    assert!(h.bounds("sessions-enable-no-preview").is_none());
+    assert_eq!(
+        copy::enable_name(false),
+        format!("{} — {}", s::ENABLE, s::PREVIEW_OFF)
+    );
+}
+
+/// A refused settings change stays on the page with a retry that sends the
+/// same change; a second change while one is in flight is not sent.
+#[test]
+fn refused_settings_show_inline_and_retry_the_same_change() {
+    let d = Daemon::shared(SessionsList {
+        preview: true,
+        ..SessionsList::default()
+    });
+    d.borrow_mut().fail = vec!["sessions.settings"];
+    let mut h = harness("sessions-settings-retry", &d);
+    open(&mut h);
+    h.settle();
+    sent(&mut h);
+    let ws = h.ws.downgrade();
+    h.cx.update(|_, cx| {
+        crate::sessions_ui::enable(&ws, Some(false), cx);
+        // A double click while the first is in flight.
+        crate::sessions_ui::enable(&ws, Some(false), cx);
+    });
+    assert!(h.cx.update(|_, cx| cx.global::<SessionsUi>().saving));
+    h.settle();
+    assert_eq!(
+        sent(&mut h),
+        vec![req(
+            "sessions.settings",
+            json!({"enabled": true, "preview": false})
+        )],
+        "one change, no scan after a refusal"
+    );
+    assert!(!h.cx.update(|_, cx| cx.global::<SessionsUi>().saving));
+    assert!(
+        h.bounds("sessions-settings-error").is_some(),
+        "stays in view"
+    );
+    assert!(!d.borrow().list.enabled, "nothing turned on");
+
+    d.borrow_mut().fail.clear();
+    click(&mut h, "sessions-settings-retry");
+    h.settle();
+    assert_eq!(
+        sent(&mut h),
+        vec![
+            req(
+                "sessions.settings",
+                json!({"enabled": true, "preview": false})
+            ),
+            req(
+                "sessions.scan",
+                json!({"enable": false, "include_hidden": false})
+            ),
+        ]
+    );
+    assert!(h.bounds("sessions-settings-error").is_none());
+    assert!(h.bounds("sessions-rescan").is_some(), "on now");
+}
+
+/// A resume is sent once: a second request for the same session while the
+/// first is in flight, or before its terminal is listed, is dropped, and
+/// the card says it is resuming until the workspace lists the terminal.
+#[test]
+fn a_pending_resume_is_not_sent_twice() {
+    let d = Daemon::shared(listed(vec![resumable()]));
+    let mut h = harness("sessions-resume-once", &d);
+    open(&mut h);
+    h.settle();
+    sent(&mut h);
+    let ws = h.ws.downgrade();
+    h.cx.update(|_, cx| {
+        crate::sessions_ui::resume(&ws, KEY.into(), "fix login".into(), cx);
+        crate::sessions_ui::resume(&ws, KEY.into(), "fix login".into(), cx);
+    });
+    h.settle();
+    assert_eq!(
+        sent(&mut h),
+        vec![
+            req("sessions.resume", json!({"session": KEY})),
+            req("sessions.list", json!({"include_hidden": false})),
+        ]
+    );
+    let pending = |h: &mut Harness| {
+        h.cx.update(|_, cx| crate::sessions_ui::snapshot(cx).resuming(KEY))
+    };
+    assert!(pending(&mut h), "terminal t9 not listed yet");
+    click(&mut h, &format!("session-{KEY}-resume"));
+    h.settle();
+    assert!(sent(&mut h).is_empty(), "the waiting button sends nothing");
+
+    h.backend
+        .terminals
+        .push(TestBackend::terminal("t9", "claude resume", None, "idle"));
+    h.backend.publish();
+    h.settle();
+    assert!(!pending(&mut h), "done once listed");
+    assert_eq!(h.focused_terminal().as_deref(), Some("t9"));
+
+    // A refused resume (podd: SessionRunning) ends the wait at once.
+    d.borrow_mut().fail = vec!["sessions.resume"];
+    h.cx.update(|_, cx| crate::sessions_ui::resume(&ws, KEY.into(), "fix login".into(), cx));
+    h.settle();
+    assert!(!pending(&mut h));
+}

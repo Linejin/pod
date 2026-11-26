@@ -1742,6 +1742,32 @@ impl Workspace {
         cx.notify();
     }
 
+    /// Show a project's agent history: its graph panel (as [`Self::open_project`])
+    /// with the history unfolded. The map, its relations and its zoom stay.
+    pub fn open_project_history(
+        &mut self,
+        project: ProjectKey,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_project(project, window, cx);
+        if let Some(p) = self.orch.graph_panel.as_ref().and_then(|w| w.upgrade()) {
+            p.update(cx, |p, cx| {
+                p.history_open = Some(true);
+                cx.notify();
+            });
+        }
+    }
+
+    /// The project an open graph shows (the agent tree's context).
+    pub(crate) fn open_graph_project(&self, cx: &App) -> Option<ProjectKey> {
+        self.orch
+            .graph_panel
+            .as_ref()
+            .and_then(|w| w.upgrade())
+            .map(|p| p.read(cx).project.clone())
+    }
+
     /// A repository row was selected in the sidebar: an open graph follows it
     /// (without taking focus). Must not touch the sidebar (it may be updating).
     pub(crate) fn follow_project_selection(&mut self, repo: &str, cx: &mut Context<Self>) {

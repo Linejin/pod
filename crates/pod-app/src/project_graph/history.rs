@@ -16,15 +16,16 @@
 //!
 //! A discovered session and a Pod agent terminal are one entry only when a
 //! record ties them: the session runs in that Pod terminal
-//! (`running.pod_terminal`), the terminal's task recorded the session's id
-//! (`TaskInfo.agent_session`), or the terminal was started with the session's
-//! id as one whole argument (a resume) by the same agent. Titles are never
-//! compared.
+//! (`running.pod_terminal`, preferred), the terminal's task recorded the
+//! session's id (`TaskInfo.agent_session`), or the terminal was started with
+//! the session's id as one whole argument (a resume) by the same agent.
+//! Titles are never compared. A session running in a listed Pod terminal
+//! that is no agent node belongs to that terminal's project and opens it.
 
 use pod_discover::matching::{is_within, norm_path};
 use podd::protocol::{CwdMatch, DiscoveredSession, SessionState, SessionsList};
 
-use super::model::{ProjectGraph, ProjectKey};
+use super::model::{ProjectGraph, ProjectKey, project_of_terminal};
 use crate::agent_kind::AgentKind;
 use crate::vm::{AgentState, Liveness, RepoVm, TaskVm, TerminalVm};
 
@@ -57,7 +58,8 @@ pub struct Entry {
     pub status: EntryStatus,
     /// Last activity (unix ms) the records show.
     pub last_ms: Option<u64>,
-    /// The Pod terminal: it can be opened (listed by podd).
+    /// The Pod terminal to open (listed by podd): the entry's own, or the
+    /// one podd says a discovered session runs in (`running.pod_terminal`).
     pub terminal: Option<String>,
     /// A Pod record exists for this entry.
     pub pod: bool,
@@ -214,15 +216,29 @@ pub fn build(
     if let Some(list) = sessions.filter(|l| l.enabled) {
         // Newest first in the list: an entry keeps the newest session tied to it.
         for s in &list.sessions {
-            // `entries[i]` is `graph.nodes[i]` until the sort below.
-            let at = (0..graph.nodes.len()).find(|&i| {
-                let n = &graph.nodes[i];
-                let term = terminals.iter().find(|t| t.id == n.id);
-                let task = n
-                    .task
-                    .as_deref()
-                    .and_then(|id| tasks.iter().find(|k| k.id == id));
-                entries[i].session.is_none() && tied(s, &n.id, term, task, &n.kind)
+            // The Pod terminal podd says the session runs in, when listed.
+            let pod_term = s
+                .running
+                .as_ref()
+                .and_then(|r| r.pod_terminal.as_deref())
+                .filter(|id| terminals.iter().any(|t| t.id == *id));
+            // `entries[i]` is `graph.nodes[i]` until the sort below. The
+            // terminal it runs in wins over one that only recorded or
+            // resumed it (that one may have ended).
+            let free = |i: usize| entries[i].session.is_none();
+            let running_at = pod_term
+                .and_then(|id| graph.index_of(id))
+                .filter(|&i| free(i));
+            let at = running_at.or_else(|| {
+                (0..graph.nodes.len()).find(|&i| {
+                    let n = &graph.nodes[i];
+                    let term = terminals.iter().find(|t| t.id == n.id);
+                    let task = n
+                        .task
+                        .as_deref()
+                        .and_then(|id| tasks.iter().find(|k| k.id == id));
+                    free(i) && tied(s, &n.id, term, task, &n.kind)
+                })
             });
             if let Some(i) = at {
                 let e = &mut entries[i];
@@ -230,13 +246,15 @@ pub fn build(
                 e.session = Some(s.clone());
                 continue;
             }
-            // Tied to a Pod terminal of another project: shown there only.
-            let elsewhere = s
-                .running
-                .as_ref()
-                .and_then(|r| r.pod_terminal.as_deref())
-                .is_some_and(|id| terminals.iter().any(|t| t.id == id));
-            if elsewhere || session_owner(s, repos, tasks).as_ref() != Some(key) {
+            // Running in a Pod terminal that is no agent node here: the
+            // terminal's project shows it (with 터미널 열기), another
+            // project's terminal keeps it there; a terminal no task record
+            // reaches leaves it to the folder.
+            let owner = match pod_term.and_then(|id| project_of_terminal(id, tasks, terminals)) {
+                Some(p) => Some(p),
+                None => session_owner(s, repos, tasks),
+            };
+            if owner.as_ref() != Some(key) {
                 continue;
             }
             entries.push(Entry {
@@ -250,7 +268,7 @@ pub fn build(
                     .and_then(|m| m.task.clone()),
                 status: EntryStatus::Discovered(s.state),
                 last_ms: s.last_ms.or(s.started_ms),
-                terminal: None,
+                terminal: pod_term.map(str::to_owned),
                 pod: false,
                 session: Some(s.clone()),
             });

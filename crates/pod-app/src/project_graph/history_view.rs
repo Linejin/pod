@@ -1,9 +1,11 @@
 //! The project agent history section under the graph: one recent-first
 //! list of the [`history`](super::history) entries with the discovery state
-//! (loading, unavailable, off with its opt-in button, not scanned yet) and the
-//! page's own actions (다시 찾기, hidden sessions, resume, open terminal).
-//! Every request goes through `sessions_ui`, so the page and this section
-//! share one list and one set of settings.
+//! (loading, unavailable, off with the saved first-prompt setting and its
+//! two opt-ins, not scanned yet), the page's own actions (다시 찾기, hidden
+//! sessions, first prompts, 끄기, resume, open terminal), a refused settings
+//! change with its retry, a pending resume and why an entry cannot be opened
+//! or resumed. Every request goes through `sessions_ui`, so the page and this
+//! section share one list, one set of settings and one pending state.
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -50,6 +52,37 @@ pub(crate) fn status_label(s: &EntryStatus) -> String {
     }
 }
 
+/// The status shown for an entry: a resume in flight says so (podd has not
+/// answered, or its terminal is not listed yet); else the record's status.
+pub(crate) fn shown_status(e: &Entry, sessions: &SessionsView) -> String {
+    let pending = e
+        .session
+        .as_ref()
+        .is_some_and(|s| sessions.resuming(&s.key));
+    if pending {
+        crate::sessions_ui::s::RESUMING.into()
+    } else {
+        status_label(&e.status)
+    }
+}
+
+/// Why an entry offers neither 터미널 열기 nor 재개, from podd's own hints
+/// (`running`, `pod_terminal`, the folder check): `None` when an action is
+/// there or nothing blocks one.
+pub(crate) fn blocked_note(e: &Entry) -> Option<String> {
+    let s = e.session.as_ref()?;
+    match &s.running {
+        Some(r) => match r.pod_terminal.as_deref() {
+            // 터미널 열기 offers the terminal it runs in.
+            Some(t) if e.terminal.as_deref() == Some(t) => None,
+            Some(t) => Some(copy::running_unlisted(t)),
+            None => Some(copy::RUNNING_ELSEWHERE.into()),
+        },
+        None if !s.cwd_exists => Some(crate::sessions_ui::s::NO_FOLDER.into()),
+        None => None,
+    }
+}
+
 /// Where the entry comes from: Pod's own record, or the agent's store only
 /// (with how the agent says it was started, when it records that).
 pub(crate) fn origin_label(e: &Entry) -> String {
@@ -82,8 +115,9 @@ pub(crate) fn facts_line(e: &Entry, task_title: Option<String>, now: u64) -> Str
     facts.join(" · ")
 }
 
-/// The section: folded, one line with the count and the unfold button (the
-/// map keeps its room); unfolded, the tools, the discovery state and the list.
+/// The section: folded, one line with the count, what the list holds and
+/// the unfold button (the map keeps its room); unfolded, the tools, the
+/// discovery state with its controls and the list.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn section(
     local: bool,
@@ -96,7 +130,8 @@ pub(crate) fn section(
     now: u64,
 ) -> AnyElement {
     let t = tokens();
-    let enabled = sessions.list.as_ref().is_some_and(|l| l.enabled);
+    let enabled = sessions.list.as_ref().map(|l| l.enabled);
+    let busy = sessions.scanning || sessions.saving;
     let toggle = Button::new("history-toggle")
         .label(if open {
             copy::HISTORY_FOLD
@@ -112,16 +147,31 @@ pub(crate) fn section(
                 cx.notify();
             });
         });
+    let pod = entries.iter().filter(|e| e.pod).count();
+    let summary = copy::history_summary(pod, entries.len() - pod, enabled);
     let heading = div()
         .flex_1()
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(tc(t.text_muted))
-        .child(copy::history_heading(entries.len()));
+        .min_w_0()
+        .flex()
+        .flex_wrap()
+        .gap_x_2()
+        .child(
+            div()
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(tc(t.text_muted))
+                .child(copy::history_heading(entries.len())),
+        )
+        .child(
+            div()
+                .qa_id(|| "history-summary".into())
+                .text_color(tc(t.text_muted))
+                .child(summary.clone()),
+        );
     let frame = div()
         .id("graph-history")
         .qa_id(|| "graph-history".into())
         .role(Role::Group)
-        .aria_label(copy::HISTORY)
+        .aria_label(format!("{} · {summary}", copy::HISTORY))
         .flex_shrink_0()
         .px_3()
         .py_2()
@@ -144,9 +194,12 @@ pub(crate) fn section(
             )
             .into_any_element();
     }
+    let page_ws = ws.clone();
     let mut tools = div().flex().flex_wrap().items_center().gap_1();
-    if enabled {
-        let (scan_ws, hidden_ws) = (ws.clone(), ws.clone());
+    if enabled == Some(true) {
+        let preview = sessions.list.as_ref().is_some_and(|l| l.preview);
+        let (scan_ws, hidden_ws, preview_ws, off_ws) =
+            (ws.clone(), ws.clone(), ws.clone(), ws.clone());
         tools = tools
             .child(
                 Button::new("history-rescan")
@@ -167,8 +220,40 @@ pub(crate) fn section(
                     .compact()
                     .qa_id(|| "history-hidden".into())
                     .on_click(move |_, _, cx| crate::sessions_ui::toggle_hidden(&hidden_ws, cx)),
+            )
+            // The page's own settings, mirrored here.
+            .child(
+                Button::new("history-preview")
+                    .label(crate::sessions_ui::preview_label(preview))
+                    .compact()
+                    .loading(sessions.saving)
+                    .accessibility_label(crate::sessions_ui::preview_name(preview))
+                    .qa_id(|| "history-preview".into())
+                    .on_click(move |_, _, cx| {
+                        crate::sessions_ui::set_preview(&preview_ws, !preview, cx)
+                    }),
+            )
+            .child(
+                Button::new("history-disable")
+                    .label(crate::sessions_ui::s::DISABLE)
+                    .compact()
+                    .loading(sessions.saving)
+                    .accessibility_label(crate::sessions_ui::s::DISABLE)
+                    .qa_id(|| "history-disable".into())
+                    .on_click(move |_, _, cx| crate::sessions_ui::disable(&off_ws, cx)),
             );
     }
+    tools = tools.child(
+        Button::new("history-open-page")
+            .label(crate::sessions_ui::s::OPEN_ALL)
+            .compact()
+            .qa_id(|| "history-open-page".into())
+            .on_click(move |_, window, cx| {
+                if let Some(w) = page_ws.upgrade() {
+                    w.update(cx, |w, cx| crate::sessions_ui::open_page(w, window, cx));
+                }
+            }),
+    );
     let state_line = discovery_line(sessions).map(|line| {
         let mut d = div()
             .id("history-discovery")
@@ -180,18 +265,40 @@ pub(crate) fn section(
             .items_center()
             .gap_2()
             .child(div().flex_1().min_w(px(120.)).child(line));
-        if sessions.list.as_ref().is_some_and(|l| !l.enabled) {
-            let on = ws.clone();
-            d = d.child(
-                Button::new("history-enable")
-                    .label(crate::sessions_ui::s::ENABLE)
-                    .primary()
-                    .compact()
-                    .loading(sessions.scanning)
-                    .accessibility_label(crate::sessions_ui::s::ENABLE)
-                    .qa_id(|| "history-enable".into())
-                    .on_click(move |_, _, cx| crate::sessions_ui::enable(&on, cx)),
-            );
+        if let Some(l) = sessions.list.as_ref().filter(|l| !l.enabled) {
+            // Before the opt-in: what the saved first-prompt setting does,
+            // and a way to turn it off in the same change.
+            let (on, bare) = (ws.clone(), ws.clone());
+            let preview = l.preview;
+            d = d
+                .child(
+                    div()
+                        .w_full()
+                        .qa_id(|| "history-preview-before".into())
+                        .child(crate::sessions_ui::preview_before(preview)),
+                )
+                .child(
+                    Button::new("history-enable")
+                        .label(crate::sessions_ui::s::ENABLE)
+                        .primary()
+                        .compact()
+                        .loading(busy)
+                        .accessibility_label(crate::sessions_ui::enable_name(preview))
+                        .qa_id(|| "history-enable".into())
+                        .on_click(move |_, _, cx| crate::sessions_ui::enable(&on, None, cx)),
+                )
+                .when(preview, |d| {
+                    d.child(
+                        Button::new("history-enable-no-preview")
+                            .label(crate::sessions_ui::s::ENABLE_NO_PREVIEW)
+                            .compact()
+                            .loading(busy)
+                            .qa_id(|| "history-enable-no-preview".into())
+                            .on_click(move |_, _, cx| {
+                                crate::sessions_ui::enable(&bare, Some(false), cx)
+                            }),
+                    )
+                });
         } else if sessions.list.is_none() && sessions.failed && !sessions.loading {
             let again = ws.clone();
             d = d.child(
@@ -222,11 +329,35 @@ pub(crate) fn section(
         }
         d
     });
+    // A refused settings change stays here with a retry (and its toast).
+    let error_line = sessions.settings_error.as_ref().map(|m| {
+        let again = ws.clone();
+        let text = crate::sessions_ui::settings_failed(m);
+        div()
+            .id("history-settings-error")
+            .qa_id(|| "history-settings-error".into())
+            .role(Role::Alert)
+            .aria_label(text.clone())
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap_2()
+            .text_color(tc(t.danger_fg))
+            .child(div().flex_1().min_w(px(120.)).child(text))
+            .child(
+                Button::new("history-settings-retry")
+                    .label(crate::sessions_ui::s::RETRY)
+                    .compact()
+                    .loading(sessions.saving)
+                    .qa_id(|| "history-settings-retry".into())
+                    .on_click(move |_, _, cx| crate::sessions_ui::retry_settings(&again, cx)),
+            )
+    });
     let empty = entries.is_empty();
     let rows: Vec<AnyElement> = entries
         .into_iter()
         .enumerate()
-        .map(|(i, e)| row(i, e, ws, task_title, now))
+        .map(|(i, e)| row(i, e, ws, sessions, task_title, now))
         .collect();
     frame
         .max_h(px(280.))
@@ -238,15 +369,16 @@ pub(crate) fn section(
                 .items_center()
                 .gap_2()
                 .child(heading)
-                .child(tools)
                 .child(toggle),
         )
+        .child(tools)
         .child(div().text_color(tc(t.text_muted)).child(if local {
             copy::HISTORY_HINT_LOCAL
         } else {
             copy::HISTORY_HINT
         }))
         .children(state_line)
+        .children(error_line)
         .when(empty, |d| {
             d.child(
                 div()
@@ -273,22 +405,33 @@ fn row(
     i: usize,
     e: Entry,
     ws: &WeakEntity<Workspace>,
+    sessions: &SessionsView,
     task_title: &dyn Fn(&str) -> Option<String>,
     now: u64,
 ) -> AnyElement {
     let t = tokens();
-    let status = status_label(&e.status);
+    let status = shown_status(&e, sessions);
+    let pending = e
+        .session
+        .as_ref()
+        .is_some_and(|s| sessions.resuming(&s.key));
+    let note = if pending { None } else { blocked_note(&e) };
     let facts = facts_line(&e, e.task.as_deref().and_then(task_title), now);
-    let name = format!("{} · {status} · {facts}", e.title);
+    let name = match &note {
+        Some(n) => format!("{} · {status} · {facts} · {n}", e.title),
+        None => format!("{} · {status} · {facts}", e.title),
+    };
     let qa = format!("history-entry:{}", e.id);
     let mut actions = div().flex().flex_shrink_0().gap_1();
     if let Some(id) = e.terminal.clone() {
         let open_ws = ws.clone();
+        let qa_open = e.id.clone();
         actions = actions.child(
             Button::new(("history-open", i))
                 .label(copy::OPEN_TERMINAL)
                 .compact()
                 .accessibility_label(copy::open_entry(&e.title))
+                .qa_id(move || format!("history-open:{qa_open}"))
                 .on_click(move |_, window, cx| {
                     if let Some(w) = open_ws.upgrade() {
                         w.update(cx, |w, cx| w.open_terminal(&id, false, window, cx));
@@ -305,6 +448,9 @@ fn row(
             Button::new(("history-resume", i))
                 .label(crate::sessions_ui::s::RESUME)
                 .compact()
+                // In flight until podd answers and the terminal is listed:
+                // inert, so a second click cannot start a second agent.
+                .loading(pending)
                 .accessibility_label(copy::resume_entry(&e.title))
                 .qa_id(move || format!("history-resume:{qa_key}"))
                 .on_click(move |_, _, cx| {
@@ -312,6 +458,7 @@ fn row(
                 }),
         );
     }
+    let qa_note = e.id.clone();
     div()
         .id(("history-entry", i))
         .qa_id(move || qa)
@@ -346,7 +493,13 @@ fn row(
                         )
                         .child(div().flex_shrink_0().child(status)),
                 )
-                .child(div().truncate().text_color(tc(t.text_muted)).child(facts)),
+                .child(div().truncate().text_color(tc(t.text_muted)).child(facts))
+                .children(note.map(|n| {
+                    div()
+                        .qa_id(move || format!("history-note:{qa_note}"))
+                        .text_color(tc(t.warning_fg))
+                        .child(n)
+                })),
         )
         .child(actions)
         .into_any_element()
