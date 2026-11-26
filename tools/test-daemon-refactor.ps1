@@ -84,7 +84,7 @@ if (-not $SkipBuild) {
   Push-Location $repo
   try {
     Wait-Resources
-    & cargo build -p podd --example fake-agent -p pod-hook -p pod-cli --bin pod --bin pod-hook @profileArgs
+    & cargo build -p podd --example fake-agent --example resume-agent -p pod-hook -p pod-cli --bin pod --bin pod-hook @profileArgs
     if ($LASTEXITCODE -ne 0) { throw 'building the fixture binaries failed' }
     Wait-Resources
     $testArgs = @('test', '-p', 'podd', '--no-run', '--message-format=json-render-diagnostics') + $profileArgs
@@ -115,7 +115,11 @@ if (-not $SkipBuild) {
 
 # --- 2. verify ---
 $missing = @()
-foreach ($rel in 'podd.exe', 'pod-holder.exe', 'pod.exe', 'pod-hook.exe', 'examples\fake-agent.exe') {
+$fixtures = @('podd.exe', 'pod-holder.exe', 'pod.exe', 'pod-hook.exe', 'examples\fake-agent.exe')
+if ($Test | Where-Object { $_ -in 'discovery', 'resume_lifecycle', 'sessions' }) {
+  $fixtures += 'examples\resume-agent.exe'
+}
+foreach ($rel in $fixtures) {
   $p = Join-Path $profileDir $rel
   if (Test-Path $p) { Write-Host ("[test-daemon-refactor] {0}  {1:yyyy-MM-dd HH:mm:ss}" -f $p, (Get-Item $p).LastWriteTime) }
   else { $missing += $p }
