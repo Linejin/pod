@@ -88,8 +88,7 @@ fn discovery_end_to_end() {
     let store = scratch.join("stores");
     stores(&store, &work);
     // Fake agent: prints its arguments, never a real Claude/Codex.
-    let fake = scratch.join("fake-claude.cmd");
-    std::fs::write(&fake, "@echo FAKE-RESUME %*\r\n").unwrap();
+    let fake = fixture_bin("examples/resume-agent.exe");
     let claude_dir = store.join("claude");
     let codex_dir = store.join("codex");
     let d = Daemon::start_env(
@@ -182,6 +181,36 @@ fn discovery_end_to_end() {
         }
     };
     assert_eq!(ev.running, 0);
+
+    // Same count, different content must refresh subscribers. A scan with
+    // genuinely identical content (including settings) must stay quiet.
+    c.call::<SessionsScan>(&SessionsScanParams::default())
+        .unwrap();
+    assert!(rx.recv_timeout(Duration::from_millis(250)).is_err());
+    let live_path = claude_dir
+        .join("projects/live")
+        .join(format!("{LIVE}.jsonl"));
+    let mut content = std::fs::read_to_string(&live_path).unwrap();
+    content.push_str(&format!("{{\"type\":\"ai-title\",\"aiTitle\":\"Changed title\",\"sessionId\":\"{LIVE}\",\"timestamp\":\"2099-01-01T00:00:00.000Z\"}}\n"));
+    std::fs::write(&live_path, content).unwrap();
+    let updated = c
+        .call::<SessionsScan>(&SessionsScanParams::default())
+        .unwrap();
+    let changed = updated.sessions.iter().find(|s| s.id == LIVE).unwrap();
+    assert_eq!(changed.title.as_deref(), Some("Changed title"));
+    assert_ne!(changed.last_ms, live.last_ms);
+    let event = rx
+        .recv_timeout(Duration::from_secs(10))
+        .expect("same-count metadata notification");
+    assert_eq!((event.count, event.running), (ev.count, ev.running));
+    c.call::<SessionsScan>(&SessionsScanParams::default())
+        .unwrap();
+    c.call::<SessionsSettings>(&SessionsSettingsParams {
+        enabled: Some(true),
+        preview: Some(true),
+    })
+    .unwrap();
+    assert!(rx.recv_timeout(Duration::from_millis(250)).is_err());
 
     // Register: unknown repository -> refused without add_repo, then registered.
     assert_eq!(
@@ -291,11 +320,14 @@ fn discovery_end_to_end() {
             .join(format!("{LIVE}.jsonl")),
     )
     .unwrap();
-    assert!(after.contains("Synthetic prompt for the live session") && after.lines().count() == 1);
+    assert!(
+        after.contains("Synthetic prompt for the live session")
+            && after.contains("Changed title")
+            && after.lines().count() == 2
+    );
 
-    // A session that ran at the root of a Pod task worktree resumes the way
-    // `task.resume` does: the task's agent terminal, session recorded on the
-    // task (source "discovery"). Fake `claude.cmd` on the task's PATH.
+    // Root cwd associates a separate historical session with the shell task,
+    // preserving its primary terminal and old history.
     git_ok(
         &repo,
         &[
@@ -310,25 +342,14 @@ fn discovery_end_to_end() {
             "init",
         ],
     );
-    let fake_dir = scratch.join("fake-bin");
-    std::fs::create_dir_all(&fake_dir).unwrap();
-    std::fs::write(
-        fake_dir.join("claude.cmd"),
-        "@echo TASK-RESUME %*\r\n@pause >nul\r\n",
-    )
-    .unwrap();
-    let path = format!(
-        "{};{}",
-        fake_dir.display(),
-        std::env::var("PATH").unwrap_or_default()
-    );
     let repo_name = c.call::<RepoList>(&Empty {}).unwrap().repos[0].name.clone();
     let task = c
         .call::<TaskCreate>(&TaskCreateParams {
             repo: repo_name.clone(),
             name: "disc".into(),
-            agent: Some(AgentSpec::Kind(AgentKind::Shell)),
-            env: std::collections::BTreeMap::from([("PATH".to_string(), path)]),
+            agent: Some(AgentSpec::Argv {
+                argv: vec![fake.display().to_string()],
+            }),
             ..Default::default()
         })
         .unwrap();
@@ -367,21 +388,28 @@ fn discovery_end_to_end() {
         .unwrap();
     assert_eq!(
         t.argv,
-        ["claude", "--resume", IN_TASK],
-        "same command as task.resume"
+        [
+            fake.display().to_string(),
+            "--resume".into(),
+            IN_TASK.into()
+        ],
+        "explicit fixture executable also at task root"
     );
-    wait_output(&mut c, &t.id, &format!("TASK-RESUME --resume {IN_TASK}"));
+    wait_output(&mut c, &t.id, &format!("FAKE-RESUME --resume {IN_TASK}"));
     let shown = c
         .call::<TaskShow>(&TaskRef {
             task: task.id.clone(),
         })
         .unwrap();
-    assert_eq!(shown.agent_terminal.as_deref(), Some(t.id.as_str()));
-    let rec = shown.agent_session.expect("session recorded on the task");
-    assert_eq!(
-        (rec.agent.as_str(), rec.id.as_str(), rec.source.as_str()),
-        ("claude", IN_TASK, "discovery")
+    assert_eq!(shown.agent_terminal, task.agent_terminal);
+    assert!(shown.agent_session.is_none());
+    assert!(
+        shown
+            .terminals
+            .iter()
+            .any(|old| old.id == task.terminals[0].id)
     );
+    assert!(shown.terminals.iter().any(|extra| extra.id == t.id));
 
     // Off: forgets what was read, keeps the user's choices.
     let l = c

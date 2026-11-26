@@ -41,9 +41,16 @@ impl TempRepo {
             ("user.email", "pod-test@example.invalid"),
             ("commit.gpgsign", "false"),
             ("core.autocrlf", "false"),
+            ("core.fsmonitor", "false"),
         ] {
             git_ok(&path, &["config", k, v]);
         }
+        let hooks = root.join("empty-hooks");
+        std::fs::create_dir(&hooks).unwrap();
+        git_ok(
+            &path,
+            &["config", "core.hooksPath", hooks.to_str().unwrap()],
+        );
         std::fs::write(path.join("README.md"), "hello\n").unwrap();
         git_ok(&path, &["add", "-A"]);
         git_ok(&path, &["commit", "-q", "-m", "init"]);
@@ -91,7 +98,9 @@ fn wait_task(c: &mut Client, task: &str, what: &str, ok: impl Fn(&TaskInfo) -> b
 }
 
 fn shell() -> AgentSpec {
-    AgentSpec::Kind(AgentKind::Shell)
+    AgentSpec::Argv {
+        argv: vec!["powershell".into(), "-NoLogo".into(), "-NoProfile".into()],
+    }
 }
 
 fn screen(c: &mut Client, t: &str) -> String {
@@ -624,7 +633,11 @@ fn kill_exited(c: &mut Client, t: &str) {
 fn s3_archive_remove_guards_and_resume() {
     let repo = TempRepo::new();
     repo.commit_config("[archive]\nscript = \"Write-Output ARCHIVE-RAN; exit 4\"\n");
-    let d = Daemon::start("sess-s3");
+    let resume_exe = fixture_bin("examples/resume-agent.exe");
+    let d = Daemon::start_env(
+        "sess-s3",
+        &[("POD_SESSIONS_CLAUDE_EXE", resume_exe.to_str().unwrap())],
+    );
     let mut c = d.client();
     add_repo(&mut c, &repo, "app");
 
@@ -853,7 +866,14 @@ fn s3_archive_remove_guards_and_resume() {
             ..Default::default()
         })
         .unwrap();
-    assert_eq!(r.argv, ["claude", "--resume", "sess-4b1d"]);
+    assert_eq!(
+        r.argv,
+        [
+            resume_exe.display().to_string(),
+            "--resume".into(),
+            "sess-4b1d".into()
+        ]
+    );
     assert_eq!(r.resumed_session.as_deref(), Some("sess-4b1d"));
     let new = r.terminal.unwrap().id;
     wait_output(&mut c, &new, "FAKE-ARGS=[--resume sess-4b1d]");
@@ -872,6 +892,14 @@ fn s3_archive_remove_guards_and_resume() {
         ..Default::default()
     });
     assert_eq!(rpc_code(e), codes::INVALID_PARAMS);
+    assert!(
+        screen(&mut c, &new).contains("FAKE-ARGS"),
+        "failed resume keeps scrollback"
+    );
+    assert_eq!(
+        show(&mut c, &t.id).agent_terminal.as_deref(),
+        Some(new.as_str())
+    );
     let _ = std::fs::remove_dir_all(&fake);
 }
 

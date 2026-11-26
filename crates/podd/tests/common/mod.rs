@@ -69,6 +69,15 @@ impl Daemon {
         env: &[(&str, &str)],
     ) -> Self {
         let child = Command::new(env!("CARGO_BIN_EXE_podd"))
+            // Child-only fixture homes. Never inherit provider credentials or
+            // app configuration when a test starts a real daemon.
+            .env("LOCALAPPDATA", state_dir.join("profile/local"))
+            .env("APPDATA", state_dir.join("profile/roaming"))
+            .env("POD_APP_CONFIG_DIR", state_dir.join("profile/app"))
+            .env("CLAUDE_CONFIG_DIR", state_dir.join("profile/claude"))
+            .env("CODEX_HOME", state_dir.join("profile/codex"))
+            .env("ORCA_CLAUDE_CONFIG_DIR", state_dir.join("profile/claude"))
+            .env("ORCA_CODEX_HOME", state_dir.join("profile/codex"))
             // Session discovery (docs/18): never the user's real agent stores
             // or processes; tests that need stores pass their own dirs.
             .env(
@@ -119,6 +128,21 @@ impl Daemon {
         }) {
             panic!("podd did not start listening on {}: {e}", d.pipe);
         }
+        let status = d
+            .client()
+            .call::<ServerStatus>(&Empty {})
+            .expect("fixture status");
+        assert_eq!(status.pid, d.child.id());
+        assert_eq!(status.pipe, d.pipe);
+        assert_eq!(PathBuf::from(status.state_dir), d.state_dir);
+        assert!(std::path::Path::new(env!("CARGO_BIN_EXE_podd")).is_absolute());
+        eprintln!(
+            "verified fixture pid={} exe={} pipe={} state={}",
+            d.child.id(),
+            env!("CARGO_BIN_EXE_podd"),
+            d.pipe,
+            d.state_dir.display()
+        );
         d
     }
 

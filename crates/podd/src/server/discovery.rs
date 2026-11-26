@@ -119,8 +119,8 @@ struct State {
     running: Vec<RunningAgent>,
     scanned_ms: Option<u64>,
     truncated: bool,
-    /// What the last event announced (count, running), to publish on change only.
-    announced: Option<(bool, usize, usize)>,
+    /// Last announced content; scan time alone is not a content change.
+    announced: Option<Value>,
     /// `sessions.json` differs from `stored` (a write failed).
     settings_dirty: bool,
     /// The cache files differ from memory: to be written (on) or deleted
@@ -137,6 +137,31 @@ fn state() -> &'static Mutex<State> {
 fn scan_lock() -> &'static tokio::sync::Mutex<()> {
     static L: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
     L.get_or_init(Default::default)
+}
+
+/// Both resume entry points serialize check, launch and identity publication.
+/// Lock order: resume, then task_ops. Scans need neither lock.
+pub(super) fn resume_lock() -> &'static tokio::sync::Mutex<()> {
+    static L: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+    L.get_or_init(Default::default)
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(super) struct ResumeIdentity {
+    agent: String,
+    session: String,
+    created_ms: u64,
+    pid: Option<u32>,
+    argv: Vec<String>,
+}
+
+impl ResumeIdentity {
+    fn matches(&self, info: &TerminalInfo) -> bool {
+        info.state == TerminalState::Running
+            && self.created_ms == info.created_ms
+            && self.pid == info.pid
+            && self.argv == info.argv
+    }
 }
 
 /// `private`: the file may hold session summaries; an unreadable one is
@@ -389,7 +414,7 @@ fn resolve(found: &[Found], s: &str) -> Result<(Agent, String), RpcError> {
 }
 
 /// The resume program for an agent (`POD_SESSIONS_<AGENT>_EXE` for tests).
-fn resume_exe(agent: Agent) -> Option<String> {
+pub(super) fn resume_exe(agent: Agent) -> Option<String> {
     let var = match agent {
         Agent::Claude => "POD_SESSIONS_CLAUDE_EXE",
         Agent::Codex => "POD_SESSIONS_CODEX_EXE",
@@ -398,6 +423,107 @@ fn resume_exe(agent: Agent) -> Option<String> {
 }
 
 impl Daemon {
+    /// Persist only identities of commands this daemon actually launched.
+    pub(super) fn remember_resume(
+        &self,
+        info: &TerminalInfo,
+        agent: &str,
+        session: &str,
+    ) -> Result<(), RpcError> {
+        let mut reg = self.registry.lock().unwrap();
+        let before = reg.resumed_sessions.clone();
+        reg.resumed_sessions.insert(
+            info.id.clone(),
+            ResumeIdentity {
+                agent: agent.into(),
+                session: session.into(),
+                created_ms: info.created_ms,
+                pid: info.pid,
+                argv: info.argv.clone(),
+            },
+        );
+        if let Err(e) = self.save_registry(&mut reg) {
+            reg.resumed_sessions = before;
+            return Err(e);
+        }
+        Ok(())
+    }
+
+    fn owned_running(&self) -> Vec<(String, String, SessionRunning)> {
+        let terms = self.list();
+        let reg = self.registry.lock().unwrap();
+        let mut running = Vec::new();
+        for t in terms.iter().filter(|t| t.state == TerminalState::Running) {
+            let identity = reg
+                .tasks
+                .iter()
+                .find_map(|task| {
+                    let s = task.agent_session.as_ref()?;
+                    (task.agent_terminal_id() == Some(t.id.as_str())
+                        && s.source == "hook"
+                        && s.captured_ms >= t.created_ms)
+                        .then(|| (s.agent.clone(), s.id.clone()))
+                })
+                .or_else(|| {
+                    reg.resumed_sessions
+                        .get(&t.id)
+                        .filter(|s| s.matches(t))
+                        .map(|s| (s.agent.clone(), s.session.clone()))
+                });
+            if let (Some((agent, session)), Some(pid)) = (identity, t.pid) {
+                running.push((
+                    agent,
+                    session,
+                    SessionRunning {
+                        pid,
+                        pod_terminal: Some(t.id.clone()),
+                        guessed: false,
+                    },
+                ));
+            }
+        }
+        running
+    }
+
+    pub(super) fn check_resume_running(&self, agent: &str, id: &str) -> Result<(), RpcError> {
+        let owned = self.owned_running();
+        let running = owned
+            .iter()
+            .find(|(a, s, _)| a == agent && s == id)
+            .map(|(_, _, r)| r.clone())
+            .or_else(|| {
+                state()
+                    .lock()
+                    .unwrap()
+                    .running
+                    .iter()
+                    .find(|r| {
+                        r.agent.is_some_and(|a| a.as_str() == agent)
+                            && r.session_id.as_deref() == Some(id)
+                    })
+                    .map(|r| SessionRunning {
+                        pid: r.pid,
+                        pod_terminal: r.pod_terminal.clone(),
+                        guessed: r.guessed,
+                    })
+            });
+        if let Some(r) = running {
+            let mut e = RpcError::new(
+                sessions_codes::SESSION_RUNNING,
+                match &r.pod_terminal {
+                    Some(t) => format!("{agent}:{id} is running in Pod terminal {t}"),
+                    None => format!(
+                        "{agent}:{id} is running in another app's terminal (pid {}); resume it after it ends",
+                        r.pid
+                    ),
+                },
+            );
+            e.data = Some(serde_json::json!({"pid": r.pid, "pod_terminal": r.pod_terminal}));
+            return Err(e);
+        }
+        Ok(())
+    }
+
     /// Repositories and task worktrees for cwd matching.
     fn match_inputs(&self) -> MatchInputs {
         let (repos, tasks): MatchInputs = {
@@ -432,15 +558,30 @@ impl Daemon {
         repos: &[(String, String)],
         tasks: &[(String, String, String)],
         cwds: &mut CwdCache,
+        owned: &[(String, String, SessionRunning)],
     ) -> DiscoveredSession {
         let key = session_key(f.agent, &f.meta.id);
         let matched = match_session_cwd(&f.meta.cwd, repos, tasks, cwds);
-        let running = st.running.iter().find(|r| {
-            r.agent == Some(f.agent) && r.session_id.as_deref() == Some(f.meta.id.as_str())
-        });
+        let running = owned
+            .iter()
+            .find(|(a, id, _)| a == f.agent.as_str() && id == &f.meta.id)
+            .map(|(_, _, r)| r.clone())
+            .or_else(|| {
+                st.running
+                    .iter()
+                    .find(|r| {
+                        r.agent == Some(f.agent)
+                            && r.session_id.as_deref() == Some(f.meta.id.as_str())
+                    })
+                    .map(|r| SessionRunning {
+                        pid: r.pid,
+                        pod_terminal: r.pod_terminal.clone(),
+                        guessed: r.guessed,
+                    })
+            });
         let cwd_exists = Path::new(&f.meta.cwd).is_dir();
         let last = pod_discover::last_activity(f);
-        let state = match running {
+        let state = match &running {
             Some(r) if r.pod_terminal.is_some() => SessionState::RunningPod,
             Some(_) => SessionState::RunningOther,
             None if !cwd_exists || now().saturating_sub(last) > STALE_AFTER_MS => {
@@ -466,11 +607,7 @@ impl Daemon {
             last_ms: Some(last),
             messages: f.meta.messages,
             state,
-            running: running.map(|r| SessionRunning {
-                pid: r.pid,
-                pod_terminal: r.pod_terminal.clone(),
-                guessed: r.guessed,
-            }),
+            running,
             matched,
             link: st.stored.links.get(&key).cloned(),
             hidden: st.stored.hidden.contains(&key),
@@ -487,6 +624,7 @@ impl Daemon {
 
     fn sessions_view(&self, include_hidden: bool) -> SessionsList {
         let (repos, tasks) = self.match_inputs();
+        let owned = self.owned_running();
         let st = state().lock().unwrap();
         if !st.stored.enabled {
             return SessionsList {
@@ -499,7 +637,7 @@ impl Daemon {
         let all: Vec<DiscoveredSession> = st
             .found
             .iter()
-            .map(|f| Self::session_view(&st, f, &repos, &tasks, &mut cwds))
+            .map(|f| Self::session_view(&st, f, &repos, &tasks, &mut cwds, &owned))
             .collect();
         let hidden = all.iter().filter(|s| s.hidden).count();
         let sessions = all
@@ -535,6 +673,7 @@ impl Daemon {
 
     fn one_view(&self, agent: Agent, id: &str) -> Result<DiscoveredSession, RpcError> {
         let (repos, tasks) = self.match_inputs();
+        let owned = self.owned_running();
         let st = state().lock().unwrap();
         let f = st
             .found
@@ -547,22 +686,39 @@ impl Daemon {
             &repos,
             &tasks,
             &mut CwdCache::new(),
+            &owned,
         ))
     }
 
     /// Publish `sessions.changed` when the list or settings changed.
-    fn sessions_announce(&self, force: bool) {
-        let (enabled, count, running) = {
+    pub(super) fn sessions_announce(&self) {
+        let mut view = self.sessions_view(true);
+        view.scanned_ms = None;
+        view.sessions.sort_by(|a, b| a.key.cmp(&b.key));
+        view.unknown_running.sort_by_key(|r| r.pid);
+        let enabled = view.enabled;
+        let count = view.sessions.len();
+        let owned = self.owned_running();
+        let running = if enabled {
             let st = state().lock().unwrap();
-            (
-                st.stored.enabled,
-                st.found.len(),
-                st.running.iter().filter(|r| r.session_id.is_some()).count(),
-            )
+            // Keep counting identified processes even when their history is not
+            // in the bounded scan; add owned resumes only once during scan lag.
+            st.running.iter().filter(|r| r.session_id.is_some()).count()
+                + owned
+                    .iter()
+                    .filter(|(agent, id, _)| {
+                        !st.running.iter().any(|r| {
+                            r.agent.is_some_and(|a| a.as_str() == agent)
+                                && r.session_id.as_deref() == Some(id.as_str())
+                        })
+                    })
+                    .count()
+        } else {
+            0
         };
-        let now = (enabled, count, running);
+        let now = serde_json::json!({"view": view, "running": running});
         let mut st = state().lock().unwrap();
-        if force || st.announced != Some(now) {
+        if st.announced.as_ref() != Some(&now) {
             st.announced = Some(now);
             drop(st);
             publish_sessions(SessionsChangedEvent {
@@ -654,7 +810,7 @@ impl Daemon {
                 log(&format!("sessions: after the scan: {}", e.message));
             }
         }
-        self.sessions_announce(false);
+        self.sessions_announce();
     }
 
     /// Applies at once in memory (off forgets everything read); the disk
@@ -748,7 +904,7 @@ impl Daemon {
             st.persist()?;
         }
         log(&format!("sessions: registered {}", view.key));
-        self.sessions_announce(true);
+        self.sessions_announce();
         self.one_view(agent, &id)
     }
 
@@ -756,22 +912,10 @@ impl Daemon {
         self: Arc<Self>,
         p: SessionsResumeParams,
     ) -> Result<TerminalInfo, RpcError> {
+        let _resume = resume_lock().lock().await;
         let (agent, id) = resolve(&state().lock().unwrap().found, &p.session)?;
         let view = self.one_view(agent, &id)?;
-        if let Some(r) = &view.running {
-            let mut e = RpcError::new(
-                sessions_codes::SESSION_RUNNING,
-                match &r.pod_terminal {
-                    Some(t) => format!("{} is running in Pod terminal {t}", view.key),
-                    None => format!(
-                        "{} is running in another app's terminal (pid {}); resume it after it ends",
-                        view.key, r.pid
-                    ),
-                },
-            );
-            e.data = Some(serde_json::json!({ "pid": r.pid, "pod_terminal": r.pod_terminal }));
-            return Err(e);
-        }
+        self.check_resume_running(agent.as_str(), &id)?;
         if !view.cwd_exists {
             return Err(RpcError::new(
                 orch_codes::INVALID_STATE,
@@ -786,26 +930,30 @@ impl Daemon {
             .or_else(|| view.matched.task.clone())
             .and_then(|t| self.task_record(&t).ok());
         let info = match task {
-            // The session ran at the root of a Pod task worktree: that is the
-            // task's own agent session, so resume it the way `task.resume`
-            // does (agent terminal, recorded `agent_session`, Codex trust for
-            // the Pod worktree).
-            Some(rec) if crate::git::same_path(Path::new(&rec.worktree), Path::new(&view.cwd)) => {
+            // Root alone does not establish primary-agent identity. Keep the
+            // managed case, but add other historical sessions as extra terminals.
+            Some(rec)
+                if crate::git::same_path(Path::new(&rec.worktree), Path::new(&view.cwd))
+                    && rec.agent_session.as_ref().map_or_else(
+                        || rec.agent.to_string() == agent.as_str(),
+                        |s| s.agent == agent.as_str() && s.id == id,
+                    )
+                    && !self.list().iter().any(|t| {
+                        rec.agent_terminal_id() == Some(t.id.as_str())
+                            && t.state == TerminalState::Running
+                    }) =>
+            {
                 let r = self
-                    .task_resume(TaskResumeParams {
-                        task: rec.id.clone(),
-                        session: Some(id.clone()),
-                        agent: Some(agent.as_str().into()),
-                        ..Default::default()
-                    })
+                    .task_resume_locked(
+                        TaskResumeParams {
+                            task: rec.id.clone(),
+                            session: Some(id.clone()),
+                            agent: Some(agent.as_str().into()),
+                            ..Default::default()
+                        },
+                        "discovery",
+                    )
                     .await?;
-                self.update_task(&rec.id, |t| match t.agent_session.as_mut() {
-                    Some(s) if s.id == id => {
-                        s.source = "discovery".into();
-                        true
-                    }
-                    _ => false,
-                });
                 r.terminal.ok_or_else(|| {
                     RpcError::new(codes::INTERNAL_ERROR, "task.resume started no terminal")
                 })?
@@ -818,17 +966,29 @@ impl Daemon {
                 let argv =
                     pod_discover::resume::resume_argv(agent, &id, resume_exe(agent).as_deref())
                         .map_err(|m| RpcError::new(codes::INVALID_PARAMS, m))?;
-                self.run_in_task(RunParams {
-                    argv,
-                    cwd: Some(view.cwd.clone()),
-                    name: p.name,
-                    task: task.map(|t| t.id),
-                    ..Default::default()
-                })
-                .await?
+                let info = self
+                    .run_in_task(RunParams {
+                        argv,
+                        cwd: Some(view.cwd.clone()),
+                        name: p.name,
+                        task: task.map(|t| t.id),
+                        ..Default::default()
+                    })
+                    .await?;
+                if let Err(e) = self.remember_resume(&info, agent.as_str(), &id) {
+                    let _ = self
+                        .rm(RmParams {
+                            target: TerminalRef::id(&info.id),
+                            force: true,
+                        })
+                        .await;
+                    return Err(e);
+                }
+                info
             }
         };
         log(&format!("sessions: resumed {} in {}", view.key, info.id));
+        self.sessions_announce();
         // Pick the new process up soon (it now runs inside Pod).
         let d = Arc::downgrade(&self);
         tokio::spawn(async move {
@@ -853,7 +1013,7 @@ impl Daemon {
             st.settings_dirty = true;
             st.persist()?;
         }
-        self.sessions_announce(true);
+        self.sessions_announce();
         self.one_view(agent, &id)
     }
 }
@@ -954,7 +1114,7 @@ pub(super) async fn dispatch(
             let was = state().lock().unwrap().stored.enabled;
             let turning_on = p.enabled == Some(true) && !was;
             let saved = daemon.sessions_settings(p);
-            daemon.sessions_announce(true);
+            daemon.sessions_announce();
             saved?;
             if turning_on {
                 let d = daemon.clone();

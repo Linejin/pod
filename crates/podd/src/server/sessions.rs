@@ -357,7 +357,7 @@ pub fn resume_argv(agent: &str, session: &str, worktree: &Path) -> Result<Vec<St
             format!("invalid session id {session:?}"),
         ));
     }
-    let (kind, argv) = match agent {
+    let (kind, mut argv) = match agent {
         "claude" => (
             AgentKind::Claude,
             vec!["claude".into(), "--resume".into(), session.to_string()],
@@ -373,6 +373,14 @@ pub fn resume_argv(agent: &str, session: &str, worktree: &Path) -> Result<Vec<St
             ));
         }
     };
+    let provider = match kind {
+        AgentKind::Claude => pod_discover::Agent::Claude,
+        AgentKind::Codex => pod_discover::Agent::Codex,
+        _ => unreachable!(),
+    };
+    if let Some(exe) = super::discovery::resume_exe(provider) {
+        argv[0] = exe;
+    }
     Ok(super::agent_launch::task_agent_argv(
         &AgentSpec::Kind(kind),
         argv,
