@@ -13,6 +13,7 @@ use gpui_kit::*;
 
 use crate::layout_mode::{LayoutMode, LayoutModule};
 use crate::layouts::kit::{self, LayoutFrame, LayoutHost, LayoutRenderer, Slot, UiIntent};
+use crate::qa_marks::QaId;
 
 /// The layout module (registered in [`crate::layout_mode::LayoutRegistry::new`]).
 pub struct Workbench;
@@ -108,10 +109,30 @@ fn empty_state(state: EmptyState, host: &dyn LayoutHost) -> Div {
             crate::chrome::loading_placeholder(crate::strings::CONNECTING_TO_YOUR_WORKSPACE)
                 .into_any_element()
         }
-        EmptyState::NoRepository => Button::new("empty-repo")
-            .label(crate::strings::OPEN_REPOSITORY)
-            .primary()
-            .on_click(intent(UiIntent::OpenRepository))
+        // Nothing yet: an existing folder (used as is) is the primary action;
+        // registering a Git checkout (a worktree per task) is the second, and
+        // each says which it is (QA 2026-11-26: a plain folder hit a Git-only dialog).
+        EmptyState::NoRepository => div()
+            .flex()
+            .gap_2()
+            .justify_center()
+            .child(
+                div().qa_id(|| "empty-open-folder".into()).child(
+                    Button::new("empty-folder")
+                        .label(crate::strings::OPEN_EXISTING_FOLDER)
+                        .tooltip(crate::strings::OPEN_EXISTING_FOLDER_DETAIL)
+                        .primary()
+                        .on_click(intent(UiIntent::OpenFolder)),
+                ),
+            )
+            .child(
+                div().qa_id(|| "empty-open-repo".into()).child(
+                    Button::new("empty-repo")
+                        .label(crate::strings::REGISTER_GIT_REPOSITORY)
+                        .tooltip(crate::strings::REGISTER_A_LOCAL_GIT_REPOSITORY)
+                        .on_click(intent(UiIntent::OpenRepository)),
+                ),
+            )
             .into_any_element(),
         EmptyState::NoTask | EmptyState::PickTask => Button::new("empty-task")
             .label(crate::strings::NEW_TASK)
@@ -137,7 +158,9 @@ fn empty_state(state: EmptyState, host: &dyn LayoutHost) -> Div {
         )
 }
 
-/// What the empty workspace says, with exactly one action (docs/10 §D4.6).
+/// What the empty workspace says, with one primary action (docs/10 §D4.6).
+/// With nothing registered a second, plain button registers a Git checkout,
+/// so the existing-folder and Git routes are told apart before choosing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum EmptyState {
     Connecting,

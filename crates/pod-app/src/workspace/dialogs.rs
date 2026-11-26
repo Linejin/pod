@@ -12,10 +12,55 @@ use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use podd::protocol::{AgentKind, codes};
 
+use crate::qa_marks::QaId;
 use crate::source::{Program, RunSpec, TaskSpec};
 
 use super::Workspace;
 use super::notifications::ToastKind;
+
+/// "찾아보기…": the system folder picker fills `input` (a typed path works
+/// as well). A picker error is shown in `error`; cancelling changes nothing.
+pub(crate) fn browse_button(
+    id: &'static str,
+    prompt: &'static str,
+    disabled: bool,
+    input: Entity<InputState>,
+    error: Rc<RefCell<String>>,
+) -> Button {
+    Button::new(id)
+        .label(crate::strings::BROWSE)
+        .disabled(disabled)
+        .on_click(move |_, window, cx| {
+            let paths = cx.prompt_for_paths(PathPromptOptions {
+                files: false,
+                directories: true,
+                multiple: false,
+                prompt: Some(prompt.into()),
+            });
+            let input = input.clone();
+            let error = error.clone();
+            window
+                .spawn(cx, async move |cx| match paths.await {
+                    Ok(Ok(Some(paths))) => {
+                        if let Some(path) = paths.first() {
+                            let value = path.display().to_string();
+                            let _ = cx.update(|window, cx| {
+                                input.update(cx, |i, cx| i.set_value(value, window, cx));
+                                input.focus_handle(cx).focus(window, cx);
+                            });
+                        }
+                    }
+                    Ok(Err(e)) => {
+                        let _ = cx.update(|window, _| {
+                            *error.borrow_mut() = e.to_string();
+                            window.refresh();
+                        });
+                    }
+                    _ => {}
+                })
+                .detach();
+        })
+}
 
 impl Workspace {
     pub(super) fn confirm_kill(&mut self, id: String, window: &mut Window, cx: &mut Context<Self>) {
@@ -224,13 +269,47 @@ impl Workspace {
         });
     }
 
-    /// New Task: repo, name, base, agent, optional prompt -> `task.create`,
-    /// then open the task's agent terminal.
+    /// New Task (Ctrl+N, sidebar `+ 작업`): an existing folder used as is
+    /// (`task.createLocal`) or a Git task in its own worktree (`task.create`),
+    /// then the task's first terminal opens. With no repository registered it
+    /// starts on the folder tab (docs/08 §9).
     pub fn open_new_task_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_task_form(None, None, window, cx);
+    }
+
+    /// "기존 폴더 열기": the New Task dialog on its folder tab, `folder`
+    /// filled in (e.g. after a failed Git registration of that path).
+    pub(crate) fn open_folder_dialog(
+        &mut self,
+        folder: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.open_task_form(Some(true), folder, window, cx);
+    }
+
+    pub(super) fn open_task_form(
+        &mut self,
+        start_local: Option<bool>,
+        start_folder: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        use super::task_entry::{TaskForm, create_label, starts_local, task_request};
         let busy = Rc::new(Cell::new(false));
         let error = Rc::new(RefCell::new(String::new()));
-        let local = Rc::new(Cell::new(false));
-        let folder = cx.new(|cx| InputState::new(window, cx).placeholder("기존 로컬 폴더 경로"));
+        // A Git registration that failed: offer that path as a folder task.
+        let recover = Rc::new(RefCell::new(None::<String>));
+        let local = Rc::new(Cell::new(
+            start_local.unwrap_or_else(|| starts_local(self.repos.len(), self.caps)),
+        ));
+        let folder = cx.new(|cx| {
+            let i = InputState::new(window, cx).placeholder(crate::strings::EXISTING_FOLDER_PATH);
+            match start_folder {
+                Some(f) => i.default_value(f),
+                None => i,
+            }
+        });
         let repos = self.repos.clone();
         let repo = Rc::new(RefCell::new(repos.first().map(|r| r.name.clone())));
         let agent = Rc::new(Cell::new(AgentKind::Shell));
@@ -250,8 +329,7 @@ impl Workspace {
         });
         let ws = cx.entity().downgrade();
         let submit: crate::chrome::Submit = {
-            let local = local.clone();
-            let folder = folder.clone();
+            let (local, folder, recover) = (local.clone(), folder.clone(), recover.clone());
             let (busy, error, repo, agent) =
                 (busy.clone(), error.clone(), repo.clone(), agent.clone());
             let (repo_path, name, base, prompt) = (
@@ -260,6 +338,7 @@ impl Workspace {
                 base.clone(),
                 prompt.clone(),
             );
+            let ws = ws.clone();
             Rc::new(move |window: &mut Window, cx: &mut App| {
                 if busy.get() {
                     return;
@@ -268,51 +347,35 @@ impl Workspace {
                     let v = e.read(cx).value().trim().to_string();
                     (!v.is_empty()).then_some(v)
                 };
-                let Some(task_name) = text(&name, cx) else {
-                    *error.borrow_mut() = crate::strings::ENTER_A_TASK_NAME.into();
-                    window.refresh();
+                let Some(caps) = ws.upgrade().map(|w| w.read(cx).caps) else {
                     return;
                 };
-                let new_repo_path = text(&repo_path, cx);
-                let repo_name = repo.borrow().clone();
-                let local_path = if local.get() { text(&folder, cx) } else { None };
-                if local.get() && local_path.is_none() {
-                    *error.borrow_mut() = "기존 로컬 폴더 경로를 입력하세요.".into();
-                    window.refresh();
-                    return;
+                let form = TaskForm {
+                    local: local.get(),
+                    folder: text(&folder, cx),
+                    repo: repo.borrow().clone(),
+                    repo_path: text(&repo_path, cx),
+                    name: text(&name, cx),
+                    base: text(&base, cx),
+                    agent: Some(agent.get()),
+                    prompt: text(&prompt, cx),
+                };
+                match task_request(form, caps) {
+                    Err(e) => {
+                        *error.borrow_mut() = e.into();
+                        window.refresh();
+                    }
+                    Ok((add, spec)) => {
+                        busy.set(true);
+                        error.borrow_mut().clear();
+                        recover.borrow_mut().take();
+                        window.refresh();
+                        let (busy, error, recover) = (busy.clone(), error.clone(), recover.clone());
+                        let _ = ws.update(cx, |w, cx| {
+                            w.create_task(add, spec, busy, error, recover, window, cx)
+                        });
+                    }
                 }
-                if !local.get() && repo_name.is_none() && new_repo_path.is_none() {
-                    *error.borrow_mut() =
-                        crate::strings::CHOOSE_A_REPOSITORY_OR_ENTER_ITS_PATH.into();
-                    window.refresh();
-                    return;
-                }
-                let kind = agent.get();
-                let spec = TaskSpec {
-                    local_path,
-                    repo: repo_name.clone().unwrap_or_default(),
-                    name: task_name,
-                    base: if local.get() { None } else { text(&base, cx) },
-                    agent: kind,
-                    prompt: if kind == AgentKind::Shell {
-                        None
-                    } else {
-                        text(&prompt, cx)
-                    },
-                    cols: None,
-                    rows: None,
-                };
-                busy.set(true);
-                error.borrow_mut().clear();
-                window.refresh();
-                let add = if !local.get() && repo_name.is_none() {
-                    new_repo_path
-                } else {
-                    None
-                };
-                let _ = ws.update(cx, |w, cx| {
-                    w.create_task(add, spec, busy.clone(), error.clone(), window, cx)
-                });
             })
         };
         // Enter in any text field creates, like the button (keyboard-only flow).
@@ -321,33 +384,57 @@ impl Workspace {
         }
         let first = Cell::new(true);
         window.open_dialog(cx, move |dialog: Dialog, window, cx| {
-            if first.replace(false) {
-                name.focus_handle(cx).focus(window, cx);
-            }
-            let label = |s: &'static str| {
-                div()
-                    .text_xs()
-                    .text_color(rgb(crate::theme::tokens().text_muted))
-                    .child(s)
-            };
             let is_local = local.get();
+            if first.replace(false) {
+                if is_local {
+                    folder.focus_handle(cx).focus(window, cx);
+                } else {
+                    name.focus_handle(cx).focus(window, cx);
+                }
+            }
+            let local_ok = ws.upgrade().is_some_and(|w| w.read(cx).caps.local_tasks);
+            let tk = crate::theme::tokens();
+            let label = |s: &'static str| div().text_xs().text_color(rgb(tk.text_muted)).child(s);
+            let help = |s: &'static str| div().text_xs().text_color(rgb(tk.text_muted)).child(s);
             let selected_repo = repo.borrow().clone();
             let mode = crate::theme::mode();
-            let mut kinds = pod_ui::radio_group("task-kind", "작업 종류", mode).self_start();
-            for (key, label, value) in [("task-git", "Git 작업", false), ("task-local", "로컬 폴더", true)] {
-                let (local, error, folder, name, busy) = (local.clone(), error.clone(), folder.clone(), name.clone(), busy.clone());
-                kinds = kinds.child(pod_ui::segment(key, label, None, is_local == value, mode, move |window, cx| {
-                    if busy.get() { return; }
-                    local.set(value);
-                    error.borrow_mut().clear();
-                    if value { folder.focus_handle(cx).focus(window, cx); }
-                    else { name.focus_handle(cx).focus(window, cx); }
-                    window.refresh();
-                }));
+            let mut kinds =
+                pod_ui::radio_group("task-kind", crate::strings::TASK_KIND, mode).self_start();
+            for (key, text, value) in [
+                ("task-git", crate::strings::TASK_KIND_GIT, false),
+                ("task-local", crate::strings::TASK_KIND_LOCAL, true),
+            ] {
+                let (local, error, folder, name, busy) = (
+                    local.clone(),
+                    error.clone(),
+                    folder.clone(),
+                    name.clone(),
+                    busy.clone(),
+                );
+                kinds = kinds.child(pod_ui::segment(
+                    key,
+                    text,
+                    None,
+                    is_local == value,
+                    mode,
+                    move |window, cx| {
+                        if busy.get() {
+                            return;
+                        }
+                        local.set(value);
+                        error.borrow_mut().clear();
+                        if value {
+                            folder.focus_handle(cx).focus(window, cx);
+                        } else {
+                            name.focus_handle(cx).focus(window, cx);
+                        }
+                        window.refresh();
+                    },
+                ));
             }
             let folder_pick = folder.clone();
             let folder_error = error.clone();
-            // Choices are radio segments (docs/10 §D4.6); the one filled button is 만들기.
+            // Choices are radio segments (docs/10 §D4.6); the one filled button creates.
             let mut repo_row =
                 pod_ui::radio_group("repo-group", crate::strings::REPOSITORY, mode).self_start();
             for (i, r) in repos.iter().enumerate() {
@@ -410,6 +497,9 @@ impl Workspace {
                     },
                 ));
             }
+            // After a failed Git registration: use that path as a folder task.
+            let recover_path = recover.borrow().clone().filter(|_| !is_local && local_ok);
+            let blocked = is_local && !local_ok;
             dialog
                 .title(crate::strings::NEW_TASK)
                 .w(px(560.))
@@ -420,57 +510,113 @@ impl Workspace {
                         .gap_3()
                         .child(
                             div()
-                                .text_color(rgb(crate::theme::tokens().danger_fg))
+                                .qa_id(|| "task-error".into())
+                                .text_color(rgb(tk.danger_fg))
                                 .child(error.borrow().clone()),
                         )
-                        .child(kinds)
-                        .when(is_local, |d| d.child(
-                            div().flex().flex_col().gap_1()
-                                .child(label("기존 로컬 폴더"))
-                                .child(div().flex().gap_2()
-                                    .child(div().flex_1().child(Input::new(&folder)))
-                                    .child(Button::new("task-folder-browse").label("찾아보기…").disabled(busy.get())
+                        .when_some(recover_path, |d, path| {
+                            let (local, folder, error, recover) = (
+                                local.clone(),
+                                folder.clone(),
+                                error.clone(),
+                                recover.clone(),
+                            );
+                            d.child(
+                                div().qa_id(|| "task-switch-local".into()).child(
+                                    Button::new("task-switch-local")
+                                        .label(crate::strings::SWITCH_TO_LOCAL_FOLDER)
                                         .on_click(move |_, window, cx| {
-                                            let paths = cx.prompt_for_paths(PathPromptOptions {
-                                                files: false, directories: true, multiple: false,
-                                                prompt: Some("기존 로컬 폴더".into()),
+                                            local.set(true);
+                                            error.borrow_mut().clear();
+                                            recover.borrow_mut().take();
+                                            folder.update(cx, |i, cx| {
+                                                i.set_value(path.clone(), window, cx)
                                             });
-                                            let input = folder_pick.clone();
-                                            let error = folder_error.clone();
-                                            window.spawn(cx, async move |cx| {
-                                                match paths.await {
-                                                    Ok(Ok(Some(paths))) => if let Some(path) = paths.first() {
-                                                        let value = path.display().to_string();
-                                                        let _ = cx.update(|window, cx| {
-                                                            input.update(cx, |i, cx| i.set_value(value, window, cx));
-                                                            input.focus_handle(cx).focus(window, cx);
-                                                        });
-                                                    },
-                                                    Ok(Err(e)) => { let _ = cx.update(|window, _| {
-                                                        *error.borrow_mut() = e.to_string(); window.refresh();
-                                                    }); },
-                                                    _ => {},
-                                                }
-                                            }).detach();
-                                        })))
-                                .child(div().text_xs().text_color(rgb(crate::theme::tokens().text_muted))
-                                    .child("폴더를 그대로 사용합니다. 작업을 제거해도 폴더와 파일은 보존됩니다."))
-                        ))
-                        .when(!is_local, |d| d.child(
-                            div().flex().flex_col().gap_1()
-                                .child(label(crate::strings::REPOSITORY)).child(repo_row)))
-                        .when(!is_local && selected_repo.is_none(), |d| d.child(Input::new(&repo_path)))
+                                            folder.focus_handle(cx).focus(window, cx);
+                                            window.refresh();
+                                        }),
+                                ),
+                            )
+                        })
+                        .child(kinds)
+                        .child(help(if is_local {
+                            crate::strings::LOCAL_TASK_HELP
+                        } else {
+                            crate::strings::GIT_TASK_HELP
+                        }))
+                        .when(blocked, |d| {
+                            d.child(
+                                div()
+                                    .qa_id(|| "task-local-unsupported".into())
+                                    .flex()
+                                    .flex_col()
+                                    .gap_1()
+                                    .text_sm()
+                                    .child(
+                                        div()
+                                            .text_color(rgb(tk.warning_fg))
+                                            .child(crate::strings::LOCAL_TASKS_UNAVAILABLE),
+                                    )
+                                    .child(crate::strings::LOCAL_TASKS_NEED_A_NEWER_PODD),
+                            )
+                        })
+                        .when(is_local, |d| {
+                            d.child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap_1()
+                                    .child(label(crate::strings::EXISTING_FOLDER))
+                                    .child(
+                                        div()
+                                            .flex()
+                                            .gap_2()
+                                            .child(div().flex_1().child(Input::new(&folder)))
+                                            .child(browse_button(
+                                                "task-folder-browse",
+                                                crate::strings::EXISTING_FOLDER,
+                                                busy.get(),
+                                                folder_pick,
+                                                folder_error,
+                                            )),
+                                    ),
+                            )
+                        })
+                        .when(!is_local, |d| {
+                            d.child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap_1()
+                                    .child(label(crate::strings::REPOSITORY))
+                                    .child(repo_row),
+                            )
+                        })
+                        .when(!is_local && selected_repo.is_none(), |d| {
+                            d.child(Input::new(&repo_path))
+                        })
                         .child(
                             div()
                                 .flex()
                                 .flex_col()
                                 .gap_1()
-                                .child(label(crate::strings::NAME))
+                                .child(label(if is_local {
+                                    crate::strings::LOCAL_TASK_NAME
+                                } else {
+                                    crate::strings::NAME
+                                }))
                                 .child(Input::new(&name)),
                         )
-                        .when(!is_local, |d| d.child(
-                            div().flex().flex_col().gap_1()
-                                .child(label(crate::strings::BASE)).child(Input::new(&base))))
+                        .when(!is_local, |d| {
+                            d.child(
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap_1()
+                                    .child(label(crate::strings::BASE))
+                                    .child(Input::new(&base)),
+                            )
+                        })
                         .child(
                             div()
                                 .flex()
@@ -502,29 +648,33 @@ impl Workspace {
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         )
                         .child(
-                            Button::new("task-create")
-                                .label(if busy.get() {
-                                    crate::strings::CREATING
-                                } else {
-                                    crate::strings::CREATE
-                                })
-                                .disabled(busy.get())
-                                .primary()
-                                .on_click({
-                                    let submit = submit.clone();
-                                    move |_, window, cx| submit(window, cx)
-                                }),
+                            div().qa_id(|| "task-create".into()).child(
+                                Button::new("task-create")
+                                    .label(if busy.get() {
+                                        crate::strings::CREATING
+                                    } else {
+                                        create_label(selected_agent)
+                                    })
+                                    .disabled(busy.get() || blocked)
+                                    .primary()
+                                    .on_click({
+                                        let submit = submit.clone();
+                                        move |_, window, cx| submit(window, cx)
+                                    }),
+                            ),
                         ),
                 )
         });
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn create_task(
         &mut self,
         add_repo: Option<String>,
         mut spec: TaskSpec,
         busy: Rc<Cell<bool>>,
         error: Rc<RefCell<String>>,
+        recover: Rc<RefCell<Option<String>>>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -536,7 +686,11 @@ impl Workspace {
                     Ok(Ok(r)) => spec.repo = r.name,
                     Ok(Err(e)) => {
                         busy.set(false);
-                        *error.borrow_mut() = fail(e);
+                        // A plain folder is not a Git repository: say so and
+                        // offer the folder tab with this path (no Git fallback).
+                        *error.borrow_mut() =
+                            format!("{} {}", crate::strings::REPO_ADD_FAILED_TRY_LOCAL, fail(e));
+                        *recover.borrow_mut() = Some(path);
                         let _ = this.update_in(cx, |_, window, _| window.refresh());
                         return;
                     }
@@ -548,7 +702,8 @@ impl Workspace {
                     }
                 }
             }
-            let title = if spec.local_path.is_some() { format!("로컬 폴더 · {}", spec.name) }
+            let local = spec.local_path.is_some();
+            let title = if local { format!("로컬 폴더 · {}", spec.name) }
                 else { format!("{}/{}", spec.repo, spec.name) };
             let result = source.create_task(spec).await;
             busy.set(false);
@@ -563,6 +718,14 @@ impl Workspace {
                             w.tasks.push(task);
                             w.open_terminal(&t, false, window, cx);
                         }
+                    }
+                    Ok(Err(e)) if local => {
+                        // An older podd without task.createLocal: explain and
+                        // turn the folder tab off; never retry as a Git task.
+                        if e.code == Some(codes::METHOD_NOT_FOUND) {
+                            w.caps.local_tasks = false;
+                        }
+                        *error.borrow_mut() = crate::tr!(COULD_NOT_CREATE_TASK_TITLE; title; super::task_entry::local_create_error(&e));
                     }
                     Ok(Err(e)) => {
                         *error.borrow_mut() = crate::tr!(COULD_NOT_CREATE_TASK_TITLE; title; fail(e));
@@ -654,10 +817,11 @@ impl Workspace {
                             }))
                         })
                         .child(Button::new("task-close").label(crate::strings::CLOSE).on_click(|_, window, cx| window.close_dialog(cx)))
-                        .child(Button::new("task-remove").label(crate::strings::REMOVE_TASK).danger().on_click(move |_, window, cx| {
+                        // The ellipsis is honest: this opens a confirmation, it does not remove.
+                        .child(div().qa_id(|| "task-remove".into()).child(Button::new("task-remove").label(crate::strings::REMOVE_TASK).danger().on_click(move |_, window, cx| {
                             window.close_dialog(cx);
                             let _ = ws_rm.update(cx, |w, cx| w.request_remove_task(id_rm.clone(), del_cell.get(), window, cx));
-                        })),
+                        }))),
                 )
         });
     }
@@ -739,7 +903,12 @@ impl Workspace {
         });
     }
 
-    /// Task removal from the details dialog: unsaved editor files ask first.
+    /// "작업 삭제…" (details dialog, task context menu): always asks first.
+    /// The confirmation names the terminals it stops, what happens to the
+    /// folder (a local folder is kept; a Git worktree is deleted, its branch
+    /// kept unless chosen) and any unsaved editor files. Cancelling sends
+    /// nothing: task, terminals, files and edits stay as they are. Confirming
+    /// with unsaved files discards those edits (as "저장하지 않고 삭제" did).
     pub(crate) fn request_remove_task(
         &mut self,
         id: String,
@@ -747,6 +916,9 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let Some(task) = self.task(&id).cloned() else {
+            return;
+        };
         let dirty: Vec<String> = self
             .editor_of(&id, cx)
             .map(|e| {
@@ -759,45 +931,72 @@ impl Workspace {
                     .collect()
             })
             .unwrap_or_default();
-        if dirty.is_empty() {
-            self.remove_task(id, false, delete_branch, window, cx);
-            return;
-        }
+        let running: Vec<String> = task
+            .terminals
+            .iter()
+            .filter(|t| self.terminal(t).is_some_and(|t| t.is_running()))
+            .cloned()
+            .collect();
+        let lines = super::task_entry::removal_lines(&task, &running, &dirty, delete_branch);
+        let unsaved = !dirty.is_empty();
         let ws = cx.entity().downgrade();
-        let body = crate::tr!(REMOVE_TASK_UNSAVED_BODY; ; id, dirty.len(), dirty.join(", "));
         window.open_dialog(cx, move |dialog: Dialog, _, _| {
             let (ws_ok, id_ok) = (ws.clone(), id.clone());
             dialog
-                .title(crate::strings::UNSAVED_FILES_TITLE)
-                .w(px(520.))
-                .child(div().text_sm().child(body.clone()))
+                .title(crate::strings::REMOVE_TASK_CONFIRM_TITLE)
+                .w(px(560.))
+                .child(
+                    div()
+                        .qa_id(|| "remove-task-summary".into())
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .text_sm()
+                        .child(
+                            div()
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child(task.title.clone()),
+                        )
+                        .children(lines.iter().map(|l| div().child(l.clone()))),
+                )
                 .footer(
                     div()
                         .flex()
                         .justify_end()
                         .gap_2()
                         .child(
-                            Button::new("rm-unsaved-cancel")
-                                .label(crate::strings::KEEP_TASK)
-                                .on_click(|_, window, cx| window.close_dialog(cx)),
+                            div().qa_id(|| "remove-task-cancel".into()).child(
+                                Button::new("remove-task-cancel")
+                                    .label(crate::strings::KEEP_TASK)
+                                    .on_click(|_, window, cx| window.close_dialog(cx)),
+                            ),
                         )
                         .child(
-                            Button::new("rm-unsaved-ok")
-                                .label(crate::strings::REMOVE_WITHOUT_SAVING)
-                                .danger()
-                                .on_click(move |_, window, cx| {
-                                    window.close_dialog(cx);
-                                    let _ = ws_ok.update(cx, |w, cx| {
-                                        w.removal_confirmed.insert(id_ok.clone());
-                                        w.remove_task(
-                                            id_ok.clone(),
-                                            false,
-                                            delete_branch,
-                                            window,
-                                            cx,
-                                        )
-                                    });
-                                }),
+                            div().qa_id(|| "remove-task-ok".into()).child(
+                                Button::new("remove-task-ok")
+                                    .label(if unsaved {
+                                        crate::strings::REMOVE_WITHOUT_SAVING
+                                    } else {
+                                        crate::strings::REMOVE_TASK_CONFIRM
+                                    })
+                                    .danger()
+                                    .on_click(move |_, window, cx| {
+                                        window.close_dialog(cx);
+                                        let _ = ws_ok.update(cx, |w, cx| {
+                                            if unsaved {
+                                                // task.removing then closes the editor without saving.
+                                                w.removal_confirmed.insert(id_ok.clone());
+                                            }
+                                            w.remove_task(
+                                                id_ok.clone(),
+                                                false,
+                                                delete_branch,
+                                                window,
+                                                cx,
+                                            )
+                                        });
+                                    }),
+                            ),
                         ),
                 )
         });

@@ -657,6 +657,7 @@ impl Render for Sidebar {
                                     total,
                                     tooltip,
                                 } = TaskRow::new(task, &w.terminals, &tk);
+                                let local = task.is_some_and(|k| k.local);
                                 let _ = mode;
                                 div()
                                     .id(SharedString::from(format!("task-label-{id}")))
@@ -755,25 +756,39 @@ impl Render for Sidebar {
                                         move |menu, _, _| {
                                             let reopen_ws = ws.clone();
                                             let reopen_id = id.clone();
-                                            let (a, b, c, f) =
-                                                (ws.clone(), ws.clone(), ws.clone(), ws.clone());
-                                            let (ia, ib, ic, ifl) =
-                                                (id.clone(), id.clone(), id.clone(), id.clone());
-                                            menu.item(
-                                                PopupMenuItem::new("작업 다시 열기").on_click(
-                                                    move |_, window, cx| {
-                                                        let _ = reopen_ws.update(cx, |w, cx| {
-                                                            w.reopen_task(
-                                                                reopen_id.clone(),
-                                                                window,
-                                                                cx,
-                                                            )
-                                                        });
-                                                    },
-                                                ),
-                                            )
-                                            .item(
-                                                PopupMenuItem::new(crate::strings::TASK_DETAILS)
+                                            let (a, b, c, f, r) = (
+                                                ws.clone(),
+                                                ws.clone(),
+                                                ws.clone(),
+                                                ws.clone(),
+                                                ws.clone(),
+                                            );
+                                            let (ia, ib, ic, ifl, ir) = (
+                                                id.clone(),
+                                                id.clone(),
+                                                id.clone(),
+                                                id.clone(),
+                                                id.clone(),
+                                            );
+                                            let menu = menu
+                                                .item(
+                                                    PopupMenuItem::new("작업 다시 열기").on_click(
+                                                        move |_, window, cx| {
+                                                            let _ =
+                                                                reopen_ws.update(cx, |w, cx| {
+                                                                    w.reopen_task(
+                                                                        reopen_id.clone(),
+                                                                        window,
+                                                                        cx,
+                                                                    )
+                                                                });
+                                                        },
+                                                    ),
+                                                )
+                                                .item(
+                                                    PopupMenuItem::new(
+                                                        crate::strings::TASK_DETAILS,
+                                                    )
                                                     .on_click(move |_, window, cx| {
                                                         let _ = a.update(cx, |w, cx| {
                                                             w.open_task_dialog(
@@ -783,16 +798,23 @@ impl Render for Sidebar {
                                                             )
                                                         });
                                                     }),
-                                            )
-                                            .item(
-                                                PopupMenuItem::new(crate::strings::REVIEW_CHANGES)
+                                                );
+                                            // Review is a Git diff: a local folder task has none.
+                                            let menu = if local {
+                                                menu
+                                            } else {
+                                                menu.item(
+                                                    PopupMenuItem::new(
+                                                        crate::strings::REVIEW_CHANGES,
+                                                    )
                                                     .on_click(move |_, window, cx| {
                                                         let _ = b.update(cx, |w, cx| {
                                                             w.open_review(&ib, window, cx)
                                                         });
                                                     }),
-                                            )
-                                            .item(
+                                                )
+                                            };
+                                            menu.item(
                                                 PopupMenuItem::new(crate::strings::OPEN_FILES)
                                                     .on_click(move |_, window, cx| {
                                                         let _ = f.update(cx, |w, cx| {
@@ -811,6 +833,20 @@ impl Render for Sidebar {
                                                         w.task_terminal(ic.clone(), window, cx)
                                                     });
                                                 }),
+                                            )
+                                            // Asks first (what is stopped, what is kept).
+                                            .item(
+                                                PopupMenuItem::new(crate::strings::REMOVE_TASK)
+                                                    .on_click(move |_, window, cx| {
+                                                        let _ = r.update(cx, |w, cx| {
+                                                            w.request_remove_task(
+                                                                ir.clone(),
+                                                                false,
+                                                                window,
+                                                                cx,
+                                                            )
+                                                        });
+                                                    }),
                                             )
                                         }
                                     })

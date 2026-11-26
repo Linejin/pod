@@ -36,6 +36,8 @@ impl PoddSource {
             terminals: Vec::new(),
             worktrees: HashMap::new(),
             rpc: None,
+            local_unsupported: false,
+            repo_add_error: None,
             next: 1,
         };
         (
@@ -73,6 +75,10 @@ pub(crate) struct TestBackend {
     /// Extra request answers (e.g. `task.pr.*` in the PR tests); `None` falls through.
     #[allow(clippy::type_complexity)]
     pub rpc: Option<Box<dyn FnMut(&str, &Value) -> Option<Result<Value, SourceError>>>>,
+    /// Answer `task.createLocal` with "method not found" (an older podd).
+    pub local_unsupported: bool,
+    /// Refuse `repo.add` with this message (e.g. "is not a git repository").
+    pub repo_add_error: Option<String>,
     next: u32,
 }
 
@@ -117,6 +123,7 @@ impl TestBackend {
             review: true,
             orch: true,
             rename: true,
+            local_tasks: true,
         }));
         self.publish();
     }
@@ -155,6 +162,13 @@ impl TestBackend {
             match cmd {
                 Cmd::RepoAdd(path, name, r) => {
                     self.calls.push(format!("repo.add {path}"));
+                    if let Some(message) = self.repo_add_error.clone() {
+                        let _ = r.send(Err(SourceError {
+                            code: Some(codes::INVALID_PARAMS),
+                            message,
+                        }));
+                        continue;
+                    }
                     let name = name.unwrap_or_else(|| {
                         path.trim_end_matches(['/', '\\'])
                             .rsplit(['/', '\\'])
@@ -170,6 +184,39 @@ impl TestBackend {
                     self.repos.retain(|x| x.name != repo.name);
                     self.repos.push(repo.clone());
                     let _ = r.send(Ok(repo));
+                    self.publish();
+                }
+                Cmd::TaskCreate(spec, r) if spec.local_path.is_some() => {
+                    let path = spec.local_path.clone().unwrap_or_default();
+                    self.calls.push(format!(
+                        "task.createLocal {path} {} {:?}",
+                        spec.name, spec.agent
+                    ));
+                    if self.local_unsupported {
+                        // An older podd with the same protocol number.
+                        let _ = r.send(Err(SourceError {
+                            code: Some(codes::METHOD_NOT_FOUND),
+                            message: "unknown method task.createLocal".into(),
+                        }));
+                        continue;
+                    }
+                    let term = format!("t{}", self.next);
+                    self.next += 1;
+                    let id = format!("@local/{}", spec.name);
+                    let mut task = TaskVm::from_json(&json!({
+                        "id": id, "name": spec.name, "agent": "shell", "kind": "local",
+                        "worktree": path, "worktree_exists": true, "terminals": [term],
+                    }))
+                    .expect("local test task");
+                    task.title = spec.name.clone();
+                    self.terminals.push(Self::terminal(
+                        &term,
+                        &format!("{} shell", spec.name),
+                        Some(&id),
+                        "idle",
+                    ));
+                    self.tasks.push(task.clone());
+                    let _ = r.send(Ok(task));
                     self.publish();
                 }
                 Cmd::TaskCreate(spec, r) => {

@@ -182,7 +182,6 @@ fn constants_keep_their_bytes() {
         ("AGENT", super::AGENT),
         ("PROMPT", super::PROMPT),
         ("CREATING", super::CREATING),
-        ("CREATE", super::CREATE),
         ("ENTER_A_TASK_NAME", super::ENTER_A_TASK_NAME),
         (
             "CHOOSE_A_REPOSITORY_OR_ENTER_ITS_PATH",
@@ -678,7 +677,7 @@ fn constants_keep_their_bytes() {
     .into_iter()
     .map(|(key, text)| (key, text.to_string()))
     .collect();
-    check("constants", &rows, 370, CONSTANTS_PIN);
+    check("constants", &rows, 369, CONSTANTS_PIN);
 }
 
 #[test]
@@ -1172,7 +1171,9 @@ fn toolkit_catalog_keeps_its_bytes() {
 }
 
 // Local folder tasks share a task-name placeholder without a Git branch hint.
-const CONSTANTS_PIN: u64 = 14915272903821492385;
+// 2026-11-26: the empty screen and Git registration name the existing-folder and Git
+// routes apart; the New Task button names what it starts (CREATE removed).
+const CONSTANTS_PIN: u64 = 9429958308126799146;
 const TEMPLATES_PIN: u64 = 2279962709339007975;
 const LABELS_PIN: u64 = 5616529307963690001;
 const TOOLKIT_PIN: u64 = 17072704162408452631;

@@ -261,8 +261,12 @@ pub(crate) enum UiIntent {
     },
     /// The new-task dialog.
     NewTask,
-    /// The open-repository dialog (the workbench's empty state).
+    /// The open-repository dialog (the workbench's empty state): register a
+    /// Git checkout, tasks get their own worktrees.
     OpenRepository,
+    /// The New Task dialog on its existing-folder tab (the workbench's empty
+    /// state): the folder is used as is, no Git work.
+    OpenFolder,
     /// The gates (approval) inbox.
     OpenGates,
     /// The agent tree.

@@ -78,6 +78,7 @@ fn static_palette_ids_and_text_are_fixed() {
             "open-browser",
             "save-all",
             "open-repo",
+            "open-folder",
             "terminal",
             "settings",
             "machines",
@@ -110,6 +111,15 @@ fn static_palette_ids_and_text_are_fixed() {
         ("키보드 단축키 도움말", "단축키 · Keyboard shortcuts")
     );
     assert_eq!(text("new-task"), (crate::strings::NEW_TASK, "Ctrl+N"));
+    // The Git route keeps its id and label; the folder route is its own command.
+    assert_eq!(text("open-repo").0, crate::strings::OPEN_REPOSITORY);
+    assert_eq!(
+        text("open-folder"),
+        (
+            "기존 폴더 열기",
+            "폴더를 그대로 사용 · Git 초기화·브랜치·worktree 없음"
+        )
+    );
     assert_eq!(
         text("terminal"),
         (crate::strings::NEW_TERMINAL, "Ctrl+Shift+T")

@@ -116,6 +116,26 @@ fn probe(client: &mut Client, method: &str) -> Result<bool, ClientError> {
     }
 }
 
+/// The optional features of the daemon behind `client`, probed on every
+/// (re)connect. `task.createLocal` is probed by name: an older podd that
+/// reports the same protocol number lacks it. Its probe sends `{}`, which
+/// fails parameter decoding before any task, folder or Git work runs.
+pub(super) fn probe_caps(client: &mut Client, protocol: u32) -> Result<Capabilities, ClientError> {
+    let tasks = probe(client, "task.list")?;
+    Ok(Capabilities {
+        tasks,
+        rename: probe(client, "terminal.rename")?,
+        // Protocol v4 = live agent status (docs/07 §8). An older daemon
+        // simply has no status UI.
+        status: protocol >= 4,
+        // Protocol v5 = review comments and delivery (docs/11).
+        review: protocol >= 5,
+        // Protocol v6 = async group.check + gate expiry (P5 UI).
+        orch: protocol >= 6,
+        local_tasks: tasks && probe(client, p::TaskCreateLocal::NAME)?,
+    })
+}
+
 pub(super) struct Control {
     pipe: String,
     rx: std_mpsc::Receiver<Cmd>,
@@ -192,17 +212,7 @@ impl Control {
         // Same as the `pod` CLI: start podd (detached) when its pipe is absent.
         let mut c = Client::connect_or_start(&self.pipe, None)?;
         let status = c.call::<p::ServerStatus>(&p::Empty {})?;
-        let caps = Capabilities {
-            tasks: probe(&mut c, "task.list")?,
-            rename: probe(&mut c, "terminal.rename")?,
-            // Protocol v4 = live agent status (docs/07 §8). An older daemon
-            // simply has no status UI.
-            status: status.protocol >= 4,
-            // Protocol v5 = review comments and delivery (docs/11).
-            review: status.protocol >= 5,
-            // Protocol v6 = async group.check + gate expiry (P5 UI).
-            orch: status.protocol >= 6,
-        };
+        let caps = probe_caps(&mut c, status.protocol)?;
         self.client = Some(c);
         self.caps = caps;
         self.last_terminals = None;
