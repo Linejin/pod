@@ -85,7 +85,9 @@ pub fn match_cwd(cwd: &str, repos: &[RepoPath], tasks: &[TaskPath]) -> CwdMatch 
     let repo = repos
         .iter()
         .filter(|r| is_within(cwd, r.path))
-        .max_by_key(|r| norm_path(r.path).len());
+        // At equal depth a registered checkout beats a linked root (a
+        // worktree the user registered as its own repository).
+        .max_by_key(|r| (norm_path(r.path).len(), !r.linked));
     CwdMatch {
         repo: repo.map(|r| r.name.to_string()),
         task: None,
@@ -211,6 +213,30 @@ mod tests {
         let outer = match_cwd(r"C:\x\other", &repos, &[]);
         assert_eq!(outer.repo.as_deref(), Some("outer"));
         assert!(outer.worktree.is_none());
+    }
+
+    #[test]
+    fn registered_checkout_beats_equal_linked_root() {
+        for order in [false, true] {
+            let mut repos = vec![
+                RepoPath {
+                    name: "pod",
+                    path: r"C:\orca\ws\pod-feat",
+                    linked: true,
+                },
+                RepoPath {
+                    name: "feat",
+                    path: r"c:\ORCA\ws\pod-feat\",
+                    linked: false,
+                },
+            ];
+            if order {
+                repos.reverse();
+            }
+            let m = match_cwd(r"C:\orca\ws\pod-feat\x", &repos, &[]);
+            assert_eq!(m.repo.as_deref(), Some("feat"));
+            assert!(m.worktree.is_none());
+        }
     }
 
     #[test]
