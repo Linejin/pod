@@ -28,9 +28,8 @@
   - 실제 두 장치 Tailscale: 장치가 없어 BLOCKED.
   - 실제 Codex: 사용자 결정으로 실행하지 않았다.
   - 가짜 공급자와 루프백 결과를 실제 계정이나 원격 장치 결과로 확대해 해석하지 않는다.
-- 진행 중:
-  - Orca 등 다른 도구가 만든 linked worktree의 세션을 프로젝트 기록에 연결하는 작업. [설계](superpowers/specs/2026-11-26-linked-worktree-sessions-design.md), [계획](superpowers/plans/2026-11-26-linked-worktree-sessions.md), 워커 브랜치 `feat/linked-worktree-sessions`.
-  - B22의 원인 확인.
+- Orca 등 다른 도구가 만든 linked worktree의 세션을 프로젝트 기록에 연결하는 작업은 `16712ff`로 통합했다. [아래 기록](#2026-11-26-linked-worktree-세션-연결)
+- B22의 원인 확인은 워커 브랜치 `fix/webview-visible`에서 진행 중이다.
   - 다른 공급자 홈과 앱 전용 저장소 읽기는 이 PC에서 필요한 근거가 없어 보류했다. Orca의 Claude 세션은 공용 기록 폴더에 있었다.
 - 최종 제품 변경은 설치 패키지나 서명 배포물로 다시 만들기 전이다. 초기 QA의 격리 예외, 남은 테스트 디렉터리, 워커 증거 경로는 [첫 사용 흐름 검증 기록](27-feature-validation-results.md#2026-11-26-첫-사용-흐름-windows-ui-검증)에 남겨 두었다.
 - 작업을 이어갈 때 `git status --short --branch`와 `git log -1 --oneline`으로 현재 브랜치를 먼저 확인한다. 새 기능은 사용자가 화면에서 예상하는 흐름과 통과 기준을 먼저 적고, 기능 지침을 읽은 뒤 별도 Orca worktree에서 작업한다. [기능 구현 전 검토](../CONTRIBUTING.md#기능-구현-전-검토), [첫 사용 회귀 절차](26-feature-validation.md#첫-사용-흐름-회귀-검증)
@@ -43,6 +42,38 @@
 - 요구사항: [개선 과제와 기능 로드맵](24-improvements.md).
 - `main`/`master`에는 병합하지 않는다. 원격 브랜치 갱신·PR·릴리스도 이번 작업에 포함하지 않는다.
 - 워커는 통합 브랜치의 초기 문서 커밋을 기준으로 별도 브랜치와 worktree에서 작업한다. 결과는 검토 후 통합 브랜치에만 반영한다.
+
+## 2026-11-26 linked worktree 세션 연결
+
+**문제:** 사용자는 Orca에서 연 Claude 세션을 Pod 프로젝트 기록에서 찾지 못했다. 그 세션은 공용 `~/.claude`에 정상 기록돼 있었다. 다만 작업 경로가 등록 저장소 `C:\mincoding\pod\pod` 밖에 있는 linked worktree(`orca\workspaces\pod\*`)였고, Pod는 경로 접두사로만 소속을 정했다.
+
+**설계와 범위:** [설계](superpowers/specs/2026-11-26-linked-worktree-sessions-design.md)와 [계획](superpowers/plans/2026-11-26-linked-worktree-sessions.md)에 사용자가 고른 방식과 보류 범위를 남겼다. 처음 요청한 다른 공급자 홈과 앱 전용 저장소 읽기는 근거가 없어 보류했다.
+
+**작업과 통합:** Orca 워커가 `c36c979`에서 브랜치 `feat/linked-worktree-sessions`로 작업했다. 원본 `8bef195`…`0ead55a`를 `16712ff`로 통합했다.
+
+**바뀐 동작:**
+- 세션 찾기가 켜져 있을 때만 데몬이 등록 저장소의 `.git/worktrees/*/gitdir`을 읽는다. 그 linked worktree 루트를 저장소의 추가 루트로 판정한다.
+- 판정 결과에 선택 필드 `match.worktree`를 더했다.
+- 앱 기록은 그 루트를 자기 깊이로 비교하고, 기록 행에 worktree 폴더 이름을 보인다.
+- 기존 규칙은 유지한다: 명시 연결, Pod 작업 우선, 같은 깊이에서는 등록 체크아웃 우선.
+
+**검증 (워커 보고):** 모든 명령이 종료 코드 0이었다.
+
+| 범위 | 결과 |
+|---|---|
+| `pod-discover` | 24+13+5 통과 |
+| `podd --test discovery` | 3 통과 |
+| `libs_wire_snapshots` | 5 통과 |
+| `protocol_wire` | 11 통과 |
+| `pod-app project_graph` | 56 통과 |
+| `pod-app sessions_ui` | 16 통과 |
+| clippy `-D warnings`, 문서 검사 | 통과 |
+
+- `pod-cli sessions`는 해당 시험이 0개였다. CLI 코드는 바뀌지 않았고, 실제 실행 출력은 `-> lw-repo (match)`였다.
+- 실제 창: 격리 릴리스 앱에서 저장소 밖 worktree의 가짜 세션만 기록에 보였고, 행이 `c0ffee00 · lw-feat · qa-branch-label`로 끝났다. 재개는 원래 worktree cwd에서 실행됐다.
+- golden은 선택 필드만 수동으로 반영했다. 기존 golden 차이(agent.chat 등)는 따로 정리해야 한다.
+- 증거: `feat-linked-worktree-sessions/target/qa/linked-worktree/report.md`
+- `development`의 병합 결과는 브랜치 코드와 같다(사이 커밋은 문서만). 그래서 시험을 다시 실행하지 않았다.
 
 ## 2026-11-26 첫 사용 흐름 수정 통합
 
