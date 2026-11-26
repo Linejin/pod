@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 작업·워크스페이스 | [Git·로컬 폴더 작업과 앱 화면](workspaces/README.md) | [AGENTS](workspaces/AGENTS.md) | TASK01–09, UI01–08, LOCAL01 |
 | 터미널·에이전트 상태 | [터미널, 채팅과 상태 감지](terminals/README.md) | [AGENTS](terminals/AGENTS.md) | TERM01–09, STATE01–04, CHAT01 |
-| 프로젝트 그래프·A2A | [그래프와 외부 피어](project-graph/README.md) | [AGENTS](project-graph/AGENTS.md) | GRAPH01, A2A01–02 |
+| 프로젝트 그래프·A2A | [그래프와 외부 피어](project-graph/README.md) | [AGENTS](project-graph/AGENTS.md) | GRAPH01–02, A2A01–02 |
 | 편집기·브라우저 | [파일, LSP, 웹 탭](editor/README.md) | [AGENTS](editor/AGENTS.md) | EDIT01–08, LSP01–05, BROWSER01 |
 | 리뷰·PR | [diff, 의견, GitHub PR](review/README.md) | [AGENTS](review/AGENTS.md) | REVIEW01–04, PR01–03 |
 | 오케스트레이션 | [그룹, Gate, Run과 워커](orchestration/README.md) | [AGENTS](orchestration/AGENTS.md) | GROUP01–03, GATE01–02, ORCH01–14 |

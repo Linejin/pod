@@ -208,7 +208,7 @@ A는 상태·저장·프로토콜·입력 바이트 자동 검사, U는 GPUI와 
 
 ### 후속 기능 검증 계획
 
-GRAPH01, A2A01, A2A02의 반복 절차와 실행 명령은 [프로젝트 그래프·A2A 검증](features/project-graph/validation.md)에 있다.
+GRAPH01–02, A2A01–02의 반복 절차와 실행 명령은 [프로젝트 그래프·A2A 검증](features/project-graph/validation.md)에 있다. GRAPH02는 DISC01–03의 발견 설정과 재개 계약을 프로젝트 화면에서 확인한다.
 
 | ID | 기능 | 절차와 통과 기준 |
 |---|---|---|

@@ -386,7 +386,7 @@ cargo deny check        → advisories ok, bans ok, licenses ok, sources ok
 
 #### 프로젝트 에이전트 그래프 (`project_graph.rs`, 2026-11-24)
 
-저장소별 그래프의 열기·탐색과 표시 기준은 [프로젝트 에이전트 그래프 사용법](features/project-graph/README.md#프로젝트-에이전트-그래프)에 있다.
+Git 저장소와 로컬 폴더에서 [프로젝트 에이전트 그래프](features/project-graph/README.md#프로젝트-에이전트-그래프)를 열 수 있다. 같은 패널의 [에이전트 기록](features/project-graph/README.md#프로젝트-에이전트-기록)은 Pod 기록과 세션 찾기에서 확인한 Claude Code·Codex 기록을 해당 프로젝트별로 보여 준다.
 
 #### 외부 A2A 피어 (`project_a2a.rs`, 2026-11-24)
 

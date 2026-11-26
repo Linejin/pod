@@ -1,8 +1,22 @@
 # 기능 검증과 수정 실행 결과
 
-현재 통합 브랜치 `development` · 최초 감사 `2026-11-18-01`의 통합 소스 `2405f2f58f3cbedb29b35c4a421b9f02c7a550ab` · 최근 기록 2026-11-25
+현재 통합 브랜치 `development` · 최초 감사 `2026-11-18-01`의 통합 소스 `2405f2f58f3cbedb29b35c4a421b9f02c7a550ab` · 최근 기록 2026-11-26
 
 [기능 목록과 검증 계획](26-feature-validation.md)의 91개 기능을 기준으로 자동 검사, 실제 UI, 도구 및 패키징 경로를 검증했다. 재현된 결함은 전용 worker branch에서 수정하고 통합 branch에서 확인했다. 당시 기능별 판정과 범위 제한은 [11월 18일 기록](validation/2026-11-18/results.json)에 보존한다.
+
+## 2026-11-26 프로젝트 에이전트 기록 검증
+
+Windows의 별도 worker worktree에서 `fd8a635`를 검사했다. 로컬 폴더 진입, 프로젝트 전환과 경로 격리, 종료된 Pod 기록, 외부 Claude Code·Codex 기록과 중복 제거, 세션 찾기 켜기, 변경 이벤트는 [GRAPH02](features/project-graph/validation.md)의 fixture로 검증했다.
+
+| 검사 | 결과 |
+|---|---|
+| `cargo test --locked -p pod-app` | 533개 통과, 기본 제외 5개. 기록 모델·헤드리스 UI 9개 포함. |
+| `cargo test --locked -p pod-app project_graph` | 47개 통과, 기본 제외 1개. |
+| `cargo test --locked -p pod-discover` | 36개 통과. |
+| `tools/test-daemon-refactor.ps1 -Test discovery,sessions` | 발견·재개 통합 시험 통과. |
+| `cargo fmt --check`, `cargo check --locked -p pod-app`, `cargo clippy --locked -p pod-app --tests`, `tools/check-docs.ps1` | 통과. |
+
+실제 Windows 창의 마우스·키보드 조작과 실제 사용자 기록의 재개는 미실행이다. 외부 기록의 지원 범위는 [세션 찾기 가이드](18-session-discovery.md#2-출처-관측한-로컬-형식-2026-11-기준)에 있다.
 
 ## 2026-11-25 development 통합 검증
 

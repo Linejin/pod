@@ -30,6 +30,10 @@ Execution and integration records belong in `docs/25-improvement-execution.md`.
   evidence, and remaining risks. The coordinator updates the affected central
   docs at integration.
 
+## Before implementing a feature
+
+Use the [feature scope review](CONTRIBUTING.md#기능-구현-전-검토) before editing code or dispatching a worker. Record the user's expected workflow, the adjacent behavior you considered, what this change covers, and what you are deferring with reasons. Carry the decisions into the Task or existing design notes, the acceptance checks, and the completion review.
+
 ## Feature documentation
 
 Before editing product code, open the [feature index](docs/features/README.md)
