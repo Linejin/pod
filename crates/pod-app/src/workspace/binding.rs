@@ -70,6 +70,8 @@ impl Workspace {
                         );
                     }
                     (ConnState::Reconnecting { .. }, ConnState::Connected { pid, .. }) => {
+                        // Discovered sessions may have changed while away.
+                        crate::sessions_ui::changed(self, cx);
                         self.raise_toast(
                             ToastKind::Success,
                             crate::strings::PODD_RECONNECTED,
@@ -141,6 +143,7 @@ impl Workspace {
             SourceEvent::OrchChanged(_) | SourceEvent::OrchMail(_) | SourceEvent::OrchResync => {
                 crate::orch_ui::on_event(self, ev, window, cx)
             }
+            SourceEvent::SessionsChanged => crate::sessions_ui::changed(self, cx),
             SourceEvent::Status { id, status } => {
                 if let Some(t) = self.terminals.iter_mut().find(|t| t.id == id) {
                     let old = std::mem::replace(&mut t.status, status.clone());

@@ -176,18 +176,25 @@ pub fn build_tree_panel(
     panel_handle(panel)
 }
 
-/// `PanelRegistry` builder for the persisted project agent graph (`{"repo": name}`).
+/// `PanelRegistry` builder for the persisted project agent graph
+/// (`{"repo": name}`, or `{"local": path}` for a local folder).
 pub fn build_graph_panel(
     ctx: PanelBuildContext,
     window: &mut Window,
     cx: &mut App,
 ) -> Arc<dyn gpui_kit::component::dock::BasePanelView> {
-    let repo = layout::leaf_field(ctx.state(), "repo")
-        .unwrap_or_default()
-        .to_string();
+    use crate::project_graph::model::ProjectKey;
+    let project = match layout::leaf_field(ctx.state(), "local").filter(|p| !p.trim().is_empty()) {
+        Some(path) => ProjectKey::local(path),
+        None => ProjectKey::Repo(
+            layout::leaf_field(ctx.state(), "repo")
+                .unwrap_or_default()
+                .to_string(),
+        ),
+    };
     let g = cx.global::<AppGlobals>();
     let (ws, restore) = (g.workspace.clone(), g.restore.clone());
-    let panel = cx.new(|cx| crate::project_graph::ProjectGraphPanel::new(ws, repo, cx));
+    let panel = cx.new(|cx| crate::project_graph::ProjectGraphPanel::new(ws, project, cx));
     panel.update(cx, |p, cx| p.forward_focus(window, cx));
     restore
         .borrow_mut()

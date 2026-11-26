@@ -240,6 +240,7 @@ fn event_json(e: &SourceEvent) -> Value {
         SourceEvent::OrchChanged(c) => json!({"orch_changed": to(c)}),
         SourceEvent::OrchMail(m) => json!({"orch_mail": to(m)}),
         SourceEvent::OrchResync => json!("orch_resync"),
+        SourceEvent::SessionsChanged => json!("sessions_changed"),
     }
 }
 

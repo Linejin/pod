@@ -2,13 +2,23 @@
 //! repository, the parent/child links podd recorded between them and their
 //! work status, drawn as a graph in one dock panel.
 //!
-//! Opened from the "에이전트 그래프" action of a sidebar repository row; one
-//! panel follows the repository chosen last. It reads the workspace's task and
-//! terminal snapshot on every render and is repainted by the same source events
-//! as the agent tree ([`Workspace::orch_data_changed`]): no polling, no RPC.
+//! Opened from the "에이전트 그래프" action of a sidebar repository row or
+//! local folder task row ([`model::ProjectKey`]); one panel follows the
+//! project chosen last. Below the map, the project's agent history
+//! ([`history`]) lists Pod's own agent terminals, including exited ones, with
+//! the discovered Claude Code / Codex sessions of the project's folders
+//! (docs/18, read through `sessions.list`). The graph reads the workspace's
+//! task and terminal snapshot on every render and is repainted by the same
+//! source events as the agent tree ([`Workspace::orch_data_changed`]): no
+//! polling, no RPC. The history re-reads the shared `sessions.list` only when
+//! the panel opens, on `sessions.changed` and after a reconnect.
 //! The data side (membership, edges, layout) is [`model`].
 
 pub mod copy;
+pub mod history;
+#[cfg(test)]
+mod history_tests;
+pub(crate) mod history_view;
 pub(crate) mod map;
 pub mod model;
 #[cfg(test)]
@@ -24,7 +34,6 @@ use gpui_kit::base::dock::{Panel, PanelEvent, PanelInfo, PanelState};
 use gpui_kit::component::dock::{DockPlacement, PanelId, panel_handle};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
-use serde_json::json;
 
 use gpui_kit::base::motion::{self, Easing, Transition};
 
@@ -32,7 +41,7 @@ use crate::orch::{mode, tc, tokens};
 use crate::qa_marks::QaId;
 use crate::workspace::Workspace;
 use map::{MapGeom, NodeFrame};
-use model::{EdgeKind, ProjectGraph};
+use model::{EdgeKind, ProjectGraph, ProjectKey};
 use view::View;
 
 pub const PROJECT_GRAPH_PANEL_NAME: &str = "PodProjectAgentGraph";
@@ -88,17 +97,27 @@ impl Viewport {
     }
 }
 
-/// The graph of `repo` from the workspace's current snapshot.
+/// The graph of the repository `repo` from the workspace's current snapshot.
+#[cfg(test)]
 pub fn snapshot(ws: &Workspace, repo: &str) -> ProjectGraph {
-    let registered = ws.repos.iter().any(|r| r.name == repo);
+    snapshot_for(ws, &ProjectKey::Repo(repo.to_string()))
+}
+
+/// The graph of a project (repository or local folder) from the
+/// workspace's current snapshot.
+pub fn snapshot_for(ws: &Workspace, key: &ProjectKey) -> ProjectGraph {
+    let registered = key
+        .repo()
+        .is_some_and(|repo| ws.repos.iter().any(|r| r.name == repo));
     let label = |t: &crate::vm::TerminalVm| ws.label_of(t);
-    model::build(repo, registered, &ws.tasks, &ws.terminals, &label)
+    model::build_for(key, registered, &ws.tasks, &ws.terminals, &label)
 }
 
 pub struct ProjectGraphPanel {
     workspace: WeakEntity<Workspace>,
-    /// The repository shown (its `RepoVm.name` / `TaskVm.repo`).
-    pub(crate) repo: String,
+    /// The project shown: a repository (its `RepoVm.name` / `TaskVm.repo`)
+    /// or a local folder (its normalized path).
+    pub(crate) project: ProjectKey,
     /// The panel's handle (tracked by the dock's tab group: not a tab stop).
     focus: FocusHandle,
     /// The graph: the tab stop with arrow-key navigation.
@@ -140,13 +159,20 @@ pub struct ProjectGraphPanel {
     pub(crate) a2a: Option<Entity<crate::project_a2a::A2aSection>>,
     /// The header's A2A toggle (a tab stop before the graph).
     pub(crate) a2a_toggle: FocusHandle,
+    /// The agent history is unfolded: `None` follows the default (open only
+    /// while the map has no agent, so the live graph keeps its room).
+    pub(crate) history_open: Option<bool>,
 }
 
 impl ProjectGraphPanel {
-    pub fn new(workspace: WeakEntity<Workspace>, repo: String, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        workspace: WeakEntity<Workspace>,
+        project: ProjectKey,
+        cx: &mut Context<Self>,
+    ) -> Self {
         Self {
             workspace,
-            repo,
+            project,
             focus: cx.focus_handle(),
             graph_focus: cx.focus_handle().tab_stop(true),
             _forward_focus: None,
@@ -167,6 +193,16 @@ impl ProjectGraphPanel {
             reveal_pending: false,
             a2a: None,
             a2a_toggle: cx.focus_handle().tab_stop(true),
+            history_open: None,
+        }
+    }
+
+    /// The project's display name (repository, or local folder name).
+    fn label(&self, cx: &App) -> String {
+        match (&self.project, self.workspace.upgrade()) {
+            (ProjectKey::Local(_), Some(ws)) => self.project.label(&ws.read(cx).tasks),
+            (ProjectKey::Local(p), None) => p.clone(),
+            (ProjectKey::Repo(r), _) => r.clone(),
         }
     }
 
@@ -286,20 +322,21 @@ impl ProjectGraphPanel {
         }
     }
 
-    /// Show another repository (keeps the panel and its place in the dock).
-    /// `true` when the repository changed: the saved layout is then stale and
-    /// the caller must persist it. Nothing subscribes to the panel's own
-    /// `PanelEvent`s: the workspace saves on the dock's `DockEvent`s only, and a
-    /// retarget changes no dock structure.
-    pub fn set_repo(&mut self, repo: &str, cx: &mut Context<Self>) -> bool {
-        let changed = self.repo != repo;
+    /// Show another project, a repository or a local folder (keeps the panel
+    /// and its place in the dock). `true` when the project changed: the saved
+    /// layout is then stale and the caller must persist it. Nothing subscribes
+    /// to the panel's own `PanelEvent`s: the workspace saves on the dock's
+    /// `DockEvent`s only, and a retarget changes no dock structure.
+    pub fn set_project(&mut self, project: ProjectKey, cx: &mut Context<Self>) -> bool {
+        let changed = self.project != project;
         if changed {
-            self.repo = repo.to_string();
+            self.project = project;
             self.selected = None;
             self.expanded = None;
             self.notice = None;
             self.view = View::default();
             self.drag = None;
+            self.history_open = None;
             cx.emit(PanelEvent::LayoutChanged);
             self.show_a2a_viewer(cx);
         }
@@ -309,6 +346,10 @@ impl ProjectGraphPanel {
 
     /// Shows or hides the external A2A peer section of this project.
     pub(crate) fn toggle_a2a(&mut self, cx: &mut Context<Self>) {
+        // External peers are configured per registered repository.
+        if self.project.is_local() && self.a2a.is_none() {
+            return;
+        }
         if let Some(s) = self.a2a.take() {
             s.update(cx, |s, cx| s.set_viewer(None, cx));
         } else if let Some(ws) = self.workspace.upgrade() {
@@ -321,8 +362,8 @@ impl ProjectGraphPanel {
     fn show_a2a_viewer(&mut self, cx: &mut Context<Self>) {
         if let Some(s) = self.a2a.clone() {
             let me = cx.entity().downgrade();
-            let repo = self.repo.clone();
-            s.update(cx, |s, cx| s.set_viewer(Some((me, repo)), cx));
+            let viewer = self.project.repo().map(|repo| (me, repo.to_string()));
+            s.update(cx, |s, cx| s.set_viewer(viewer, cx));
         }
     }
 
@@ -414,7 +455,7 @@ impl Panel for ProjectGraphPanel {
 
     fn dump(&self, _cx: &App) -> PanelState {
         let mut s = PanelState::new(PROJECT_GRAPH_PANEL_NAME);
-        s.info = PanelInfo::panel(json!({ "repo": self.repo }));
+        s.info = PanelInfo::panel(self.project.state());
         s
     }
 
@@ -429,12 +470,12 @@ impl Panel for ProjectGraphPanel {
 }
 
 impl gpui_kit::component::dock::Panel for ProjectGraphPanel {
-    fn tab_name(&self, _: &App) -> Option<SharedString> {
-        Some(copy::tab_name(&self.repo).into())
+    fn tab_name(&self, cx: &App) -> Option<SharedString> {
+        Some(copy::tab_name(&self.label(cx)).into())
     }
 
-    fn title(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div().child(copy::tab_name(&self.repo))
+    fn title(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        div().child(copy::tab_name(&self.label(cx)))
     }
 
     fn inner_padding(&self, _: &App) -> bool {
@@ -1135,9 +1176,36 @@ impl Render for ProjectGraphPanel {
         };
         let (g, cards, conn, status_cap) = {
             let w = ws.read(cx);
-            let g = snapshot(w, &self.repo);
+            let g = snapshot_for(w, &self.project);
             let cards = cards(&g, w);
             (g, cards, w.conn.clone(), w.caps.status)
+        };
+        // The history reads the discovered sessions the app already keeps
+        // (`sessions.list`); a panel restored before anything read them asks once.
+        crate::sessions_ui::ensure_loaded(&self.workspace, cx);
+        crate::sessions_ui::open_resumed_terminal(&self.workspace, window, cx);
+        let history = {
+            let sessions = crate::sessions_ui::snapshot(cx);
+            let w = ws.read(cx);
+            let entries = history::build(
+                &self.project,
+                &g,
+                &w.repos,
+                &w.tasks,
+                &w.terminals,
+                sessions.list.as_ref(),
+            );
+            let title = |id: &str| w.task(id).map(|k| k.title.clone());
+            history_view::section(
+                self.project.is_local(),
+                self.history_open.unwrap_or(g.nodes.is_empty()),
+                cx.entity().downgrade(),
+                entries,
+                &sessions,
+                &self.workspace,
+                &title,
+                crate::orch::now_ms(),
+            )
         };
         let selected = self.selected.as_deref().and_then(|id| g.index_of(id));
         // A node that left the graph cannot stay open.
@@ -1176,7 +1244,11 @@ impl Render for ProjectGraphPanel {
                     .items_center()
                     .gap_2()
                     .child(pod_ui::icon_sized(
-                        pod_ui::Icon::FolderGit2,
+                        if self.project.is_local() {
+                            pod_ui::Icon::FolderOpen
+                        } else {
+                            pod_ui::Icon::FolderGit2
+                        },
                         14.,
                         t.text_muted,
                     ))
@@ -1186,7 +1258,7 @@ impl Render for ProjectGraphPanel {
                             .min_w_0()
                             .truncate()
                             .font_weight(FontWeight::SEMIBOLD)
-                            .child(self.repo.clone()),
+                            .child(g.repo.clone()),
                     )
                     .child(
                         div()
@@ -1195,11 +1267,13 @@ impl Render for ProjectGraphPanel {
                             .text_color(tc(t.text_muted))
                             .child(copy::summary(g.tasks, g.nodes.len(), g.edges.len())),
                     )
-                    .child(crate::project_a2a::toggle(
-                        self.a2a.is_some(),
-                        &self.a2a_toggle,
-                        me.clone(),
-                    )),
+                    .when(!self.project.is_local(), |d| {
+                        d.child(crate::project_a2a::toggle(
+                            self.a2a.is_some(),
+                            &self.a2a_toggle,
+                            me.clone(),
+                        ))
+                    }),
             )
             .child(
                 div()
@@ -1397,7 +1471,7 @@ impl Render for ProjectGraphPanel {
                 .track_focus(&self.graph_focus)
                 .tab_index(0)
                 .role(Role::Tree)
-                .aria_label(copy::graph_label(&self.repo, g.nodes.len(), g.edges.len()))
+                .aria_label(copy::graph_label(&g.repo, g.nodes.len(), g.edges.len()))
                 .focus_visible(|s| pod_ui::focus_style(s, m))
                 .relative()
                 .flex_1()
@@ -1594,6 +1668,7 @@ impl Render for ProjectGraphPanel {
             .children(banners)
             .child(body)
             .when(!g.nodes.is_empty(), |d| d.child(connections))
+            .child(history)
             .when_some(self.a2a.clone(), |d, s| d.child(s));
         let (viewport, measure_me) = (self.viewport.clone(), me.clone());
         div()
@@ -1623,8 +1698,21 @@ impl Workspace {
     /// Show the agent graph of `repo`: focus the open panel (now showing
     /// `repo`), else open it in the right dock.
     pub fn open_project_graph(&mut self, repo: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.open_project(ProjectKey::Repo(repo.to_string()), window, cx)
+    }
+
+    /// Show the agent graph and history of a project (a repository or a
+    /// local folder): focus the open panel (now showing it), else open it
+    /// in the right dock. Re-reads the discovered sessions for the history.
+    pub fn open_project(
+        &mut self,
+        project: ProjectKey,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        crate::sessions_ui::reload(self, cx);
         if let Some(p) = self.orch.graph_panel.as_ref().and_then(|w| w.upgrade()) {
-            if p.update(cx, |p, cx| p.set_repo(repo, cx)) {
+            if p.update(cx, |p, cx| p.set_project(project, cx)) {
                 self.schedule_save(cx);
             }
             let pid = PanelId::from(p.entity_id());
@@ -1635,7 +1723,7 @@ impl Workspace {
             return;
         }
         let ws = cx.entity().downgrade();
-        let panel = cx.new(|cx| ProjectGraphPanel::new(ws, repo.to_string(), cx));
+        let panel = cx.new(|cx| ProjectGraphPanel::new(ws, project, cx));
         panel.update(cx, |p, cx| p.forward_focus(window, cx));
         self.orch.graph_panel = Some(panel.downgrade());
         let focus = panel.read(cx).focus_handle(cx);
@@ -1657,11 +1745,24 @@ impl Workspace {
     /// A repository row was selected in the sidebar: an open graph follows it
     /// (without taking focus). Must not touch the sidebar (it may be updating).
     pub(crate) fn follow_project_selection(&mut self, repo: &str, cx: &mut Context<Self>) {
+        self.follow_project(ProjectKey::Repo(repo.to_string()), cx)
+    }
+
+    /// [`Self::follow_project_selection`] for any project (a local folder row too).
+    pub(crate) fn follow_project(&mut self, project: ProjectKey, cx: &mut Context<Self>) {
         if let Some(p) = self.orch.graph_panel.as_ref().and_then(|w| w.upgrade())
-            && p.update(cx, |p, cx| p.set_repo(repo, cx))
+            && p.update(cx, |p, cx| p.set_project(project, cx))
         {
             self.schedule_save(cx);
         }
+    }
+
+    /// Is the project graph panel open (its history follows `sessions.changed`)?
+    pub(crate) fn project_graph_open(&self) -> bool {
+        self.orch
+            .graph_panel
+            .as_ref()
+            .is_some_and(|w| w.upgrade().is_some())
     }
 
     /// The open graph panel.

@@ -150,8 +150,11 @@ fn keep_leaf(state: &PanelState, alive: &Alive) -> bool {
         GATES_PANEL_NAME => alive.orch,
         EDITOR_PANEL_NAME => has(&alive.worktrees, "task"),
         TREE_PANEL_NAME | "PodSettings" | "PodInspector" => true,
-        // Kept with its repository name; the panel shows "not registered" if it is gone.
-        PROJECT_GRAPH_PANEL_NAME => leaf_field(state, "repo").is_some_and(|r| !r.trim().is_empty()),
+        // Kept with its repository name (or local folder path); the panel shows
+        // "not registered" if it is gone.
+        PROJECT_GRAPH_PANEL_NAME => ["repo", "local"]
+            .iter()
+            .any(|k| leaf_field(state, k).is_some_and(|r| !r.trim().is_empty())),
         _ => false,
     }
 }

@@ -103,7 +103,11 @@ fn panel(h: &mut Harness) -> Option<(String, EntityId, Option<String>)> {
     h.cx.update(|_, cx| {
         ws.read(cx).project_graph_panel().map(|p| {
             let r = p.read(cx);
-            (r.repo.clone(), p.entity_id(), r.selected.clone())
+            (
+                r.project.repo().unwrap_or_default().to_string(),
+                p.entity_id(),
+                r.selected.clone(),
+            )
         })
     })
 }

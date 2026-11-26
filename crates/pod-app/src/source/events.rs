@@ -240,7 +240,8 @@ pub(super) fn lifecycle_action(n: &p::Notification) -> Lifecycle {
 }
 
 /// Orchestration notifications on the status stream (gates, group checks,
-/// review deliveries) as [`SourceEvent`]s; `None` for anything else.
+/// review deliveries) and `sessions.changed` as [`SourceEvent`]s; `None` for
+/// anything else.
 pub(super) fn orch_event(n: &p::Notification) -> Option<SourceEvent> {
     match n.method.as_str() {
         p::NOTIFY_GATE_CHANGED => {
@@ -264,6 +265,7 @@ pub(super) fn orch_event(n: &p::Notification) -> Option<SourceEvent> {
             let e: p::ModChangedEvent = serde_json::from_value(n.params.clone()).ok()?;
             Some(SourceEvent::ModChanged(Box::new(e.info)))
         }
+        p::NOTIFY_SESSIONS_CHANGED => Some(SourceEvent::SessionsChanged),
         p::NOTIFY_ORCH_CHANGED => Some(SourceEvent::OrchChanged(Box::new(
             serde_json::from_value(n.params.clone()).ok()?,
         ))),

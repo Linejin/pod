@@ -31,6 +31,8 @@ Pod 밖에서 시작한 Claude Code·Codex 세션(지난 세션과 지금 도는
 | Claude Code (`CLAUDE_CONFIG_DIR`, 기본 `%USERPROFILE%\.claude`) | `projects\<인코딩된 cwd>\<세션 UUID>.jsonl`. 줄마다 JSON. `sessionId`·`cwd`·`gitBranch`·`version`·`timestamp`, `type:"user"`의 첫 사용자 메시지, `message.model`, `type:"ai-title"`/`"summary"`(제목). 하위 폴더(서브에이전트 기록)는 보지 않는다 | `sessions\<pid>.json`(`pid`·`sessionId`·`cwd`). pid가 살아 있고 프로세스 이름이 맞을 때만 믿는다 |
 | Codex CLI (`CODEX_HOME`, 기본 `%USERPROFILE%\.codex`) | `sessions\YYYY\MM\DD\rollout-*.jsonl`. 첫 줄 `session_meta`(id·cwd·timestamp·cli_version·git.branch·source), `turn_context.model`, 첫 `user_message`. 제목은 `session_index.jsonl`(`id`·`thread_name`) | 명령줄에 `resume <UUID>`가 있으면 그 세션. 없으면 같은 cwd에서 프로세스 시작 뒤 수정된 가장 최근 세션(추정, `guessed`) |
 
+**다른 앱이 연 세션(2026-11-26 확인)**: 출처는 공급자의 기록 폴더이지 세션을 띄운 앱이 아니다. Orca, VS Code 확장, 다른 터미널이 Claude Code나 Codex를 실행해도 같은 홈(`CLAUDE_CONFIG_DIR`/`CODEX_HOME`, 없으면 기본 폴더)에 기록하면 그대로 보이고, 시작 방식은 `origin`(Claude entrypoint, Codex `source`)에 남는다. 이 PC의 Orca 작업자 터미널은 `ORCA_CLAUDE_CONFIG_DIR`가 기본 `.claude`를, `CODEX_HOME`·`ORCA_CODEX_HOME`이 기본 `.codex`를 가리켰다(코디네이터가 메타데이터만 확인). podd는 **자기 프로세스의** 환경 변수로 공급자마다 홈 하나만 읽으므로, 다른 홈을 쓰는 호스트의 세션은 podd를 그 `CLAUDE_CONFIG_DIR`/`CODEX_HOME`으로 실행해야 보인다. 앱 고유의 기록은 출처가 아니며 읽지 않는다: Orca는 `%APPDATA%\orca` 아래에 `terminal-history`(작업 공간 경로별), `agent-session-runtimes`(세션별 JSON), `claude-agent-view`, `agent-model-catalog.db`, `codex-runtime-home` 등을 둔다(파일 이름·개수만 확인, 내용은 읽지 않음). 확인 시점의 `codex-runtime-home`에는 JSONL 기록이 없어 Codex 세션은 기본 `.codex\sessions`에 남는 것으로 보였다. Claude 데스크톱 채팅, Gemini CLI·Aider·OpenCode, 다른 IDE의 자체 에이전트 기록도 범위 밖이다.
+
 시험용으로 `POD_DISCOVER_CLAUDE_DIR`·`POD_DISCOVER_CODEX_DIR`가 위치를 덮어쓰고, `POD_DISCOVER_PROCESSES=off`가 프로세스 스캔을 끈다.
 
 **실행 중인 프로세스**: Toolhelp 스냅샷으로 pid·부모·실행 파일 이름을 얻고, 후보(`claude.exe`, `codex.exe`, 명령줄이 에이전트인 `node.exe`)만 명령줄(`NtQueryInformationProcess`)과 cwd(PEB 읽기, 같은 사용자 프로세스만)를 읽는다. `codex app-server`·`mcp` 같은 비대화형 하위 명령은 뺀다. 같은 에이전트의 부모·자식 프로세스(셰임 → 실제 바이너리)는 가장 바깥 하나로 합친다. 실행 파일 이름이 같은 데스크톱 앱(Store 설치 `WindowsApps` 경로, Electron 보조 프로세스의 `--type=`)은 세션이 아니다. 부모 pid가 자식보다 늦게 만들어졌으면 재사용된 pid로 보고 사슬을 끊는다.
@@ -86,3 +88,5 @@ CLI: `pod sessions list [--all] [--json]`, `pod sessions scan [--enable]`, `pod 
 ## 7. 앱
 
 명령 팔레트 "발견된 세션"이 가운데 독에 페이지를 연다(`sessions_ui.rs`, 기존 pod-ui 컴포넌트와 토큰만 사용). 꺼져 있으면 설명과 "세션 찾기 켜기", 켜져 있으면 미리보기 토글·다시 찾기·세션 카드(제목/미리보기, 에이전트·cwd·브랜치·마지막 활동·메시지 수, 상태 칩, 연결된 작업)와 "이 세션 재개"·"작업으로 등록"(또는 "저장소 등록")·"숨기기". 다른 터미널에서 실행 중이면 버튼 대신 "다른 앱의 터미널에서 실행 중입니다. 그 세션이 끝나면 여기서 재개할 수 있습니다."를 보여 준다. 버튼마다 접근성 이름(세션 제목 포함)을 붙인다.
+
+프로젝트 그래프의 **에이전트 기록**(2026-11-26)은 같은 `sessions.list` 결과와 설정을 쓰는 두 번째 화면이다. 그 프로젝트(저장소 또는 정규화한 로컬 폴더 경로)에 속한 세션만 Pod 자신의 에이전트 기록과 함께 최근 순으로 보이고, 꺼져 있으면 같은 **세션 찾기 켜기**를 보인다. 앱은 `sessions.changed`와 재연결 때 이 페이지나 그래프가 열려 있으면 목록을 다시 읽는다. 소속·중복 제거 규칙은 [프로젝트 그래프](features/project-graph/README.md#프로젝트-에이전트-기록)에 있다.

@@ -40,12 +40,103 @@ pub(crate) struct SessionsUi {
     /// A resumed terminal to open once the workspace lists it.
     pub pending_open: Option<String>,
     pub panel: Option<WeakEntity<SessionsPanel>>,
+    /// A first read was queued by [`ensure_loaded`] and has not started.
+    pub queued: bool,
 }
 
 impl Global for SessionsUi {}
 
 fn state(cx: &mut App) -> &mut SessionsUi {
     cx.default_global::<SessionsUi>()
+}
+
+/// What another view (the project agent history) reads of the page state.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct SessionsView {
+    pub list: Option<SessionsList>,
+    pub loading: bool,
+    pub scanning: bool,
+    pub failed: bool,
+    pub show_hidden: bool,
+}
+
+pub(crate) fn snapshot(cx: &App) -> SessionsView {
+    cx.try_global::<SessionsUi>()
+        .map(|s| SessionsView {
+            list: s.list.clone(),
+            loading: s.loading,
+            scanning: s.scanning,
+            failed: s.failed,
+            show_hidden: s.show_hidden,
+        })
+        .unwrap_or_default()
+}
+
+/// Re-read `sessions.list` (one read at a time, as on the page).
+pub(crate) fn reload(ws: &mut Workspace, cx: &mut Context<Workspace>) {
+    state(cx).queued = false;
+    controller::refresh(ws, cx);
+}
+
+/// `sessions.changed` or a reconnect: re-read when a view shows the list.
+pub(crate) fn changed(ws: &mut Workspace, cx: &mut Context<Workspace>) {
+    if page_open(cx) || ws.project_graph_open() {
+        reload(ws, cx);
+    }
+}
+
+/// Read the list once if nothing has (a view restored with the layout).
+/// A failed read is not repeated here; the view offers a retry.
+pub(crate) fn ensure_loaded(ws: &WeakEntity<Workspace>, cx: &mut App) {
+    let st = state(cx);
+    if st.list.is_some() || st.loading || st.failed || st.queued {
+        return;
+    }
+    st.queued = true;
+    let ws = ws.clone();
+    cx.defer(move |cx| {
+        if let Some(w) = ws.upgrade() {
+            w.update(cx, |w, cx| {
+                if std::mem::take(&mut state(cx).queued) {
+                    controller::refresh(w, cx);
+                }
+            });
+        }
+    });
+}
+
+/// Turn discovery on (the explicit opt-in), then scan once, as the page does.
+pub(crate) fn enable(ws: &WeakEntity<Workspace>, cx: &mut App) {
+    controller::settings(
+        ws,
+        podd::protocol::SessionsSettingsParams {
+            enabled: Some(true),
+            preview: None,
+        },
+        cx,
+    );
+}
+
+/// 다시 찾기: scan the stores again.
+pub(crate) fn rescan(ws: &WeakEntity<Workspace>, cx: &mut App) {
+    controller::scan(ws, false, cx);
+}
+
+/// Show or hide hidden sessions (shared with the page).
+pub(crate) fn toggle_hidden(ws: &WeakEntity<Workspace>, cx: &mut App) {
+    controller::toggle_hidden(ws, cx);
+}
+
+/// `sessions.resume` (podd refuses a running session); the new terminal
+/// opens once the workspace lists it.
+pub(crate) fn resume(ws: &WeakEntity<Workspace>, key: String, title: String, cx: &mut App) {
+    controller::resume(ws, key, title, cx);
+}
+
+/// Open a resumed terminal once the workspace lists it (any view showing
+/// the list calls this while it renders).
+pub(crate) fn open_resumed_terminal(ws: &WeakEntity<Workspace>, window: &mut Window, cx: &mut App) {
+    controller::open_resumed(ws, window, cx);
 }
 
 /// Is the page open (the workspace's empty state must not cover it)?

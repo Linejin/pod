@@ -148,6 +148,10 @@ pub struct TaskVm {
     pub prompt: Option<String>,
     /// Last known pull request (v10 `TaskInfo.pr`, docs/15).
     pub pr: Option<podd::protocol::TaskPr>,
+    /// The agent's own conversation id podd recorded for this task
+    /// (`TaskInfo.agent_session`): ties the task's agent terminal to a
+    /// discovered session in the project history.
+    pub agent_session: Option<podd::protocol::AgentSession>,
 }
 
 /// A registered repository (`repo.list`).
