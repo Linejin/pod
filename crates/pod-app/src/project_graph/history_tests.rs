@@ -1063,3 +1063,137 @@ fn history_resume_is_pending_once_and_open_reaches_the_running_terminal() {
     assert!(!pending(&mut h));
     assert_eq!(h.focused_terminal().as_deref(), Some("t9"));
 }
+
+/// A session in a linked Git worktree of a registered repository outside its
+/// folder (an Orca worktree): podd's match names the repository and the
+/// worktree root.
+fn linked_session(id: &str, cwd: &str, repo: &str, root: &str) -> DiscoveredSession {
+    let mut s = session(DiscoveredAgent::Claude, id, cwd, 10);
+    s.matched = CwdMatch {
+        repo: Some(repo.into()),
+        task: None,
+        worktree: Some(root.into()),
+    };
+    s
+}
+
+#[test]
+fn linked_worktree_session_belongs_to_repo() {
+    let repos = [repo("pod", r"C:\src\pod"), repo("orca", r"C:\orca\other")];
+    let s = linked_session(
+        "lw",
+        r"C:\orca\ws\pod-feat\src",
+        "pod",
+        r"C:\orca\ws\pod-feat",
+    );
+    assert_eq!(
+        session_owner(&s, &repos, &[]),
+        Some(ProjectKey::Repo("pod".into()))
+    );
+    let list = listed(vec![s]);
+    let pod = history(
+        &ProjectKey::Repo("pod".into()),
+        &repos,
+        &[],
+        &[],
+        Some(&list),
+    );
+    assert_eq!(ids(&pod), ["session:claude:lw"]);
+    let orca = history(
+        &ProjectKey::Repo("orca".into()),
+        &repos,
+        &[],
+        &[],
+        Some(&list),
+    );
+    assert!(orca.is_empty());
+}
+
+/// The linked root competes at its own depth: inside a registered local
+/// folder, the deeper worktree root wins; a session beside it stays local.
+#[test]
+fn linked_worktree_inside_local_folder_goes_to_repo() {
+    let repos = [repo("pod", r"C:\src\pod")];
+    let tasks = [local_task("@local/orca", r"C:\orca", &[])];
+    let s = linked_session(
+        "lw",
+        r"c:\ORCA\ws\pod-feat\src",
+        "pod",
+        r"C:\orca\ws\pod-feat",
+    );
+    assert_eq!(
+        session_owner(&s, &repos, &tasks),
+        Some(ProjectKey::Repo("pod".into()))
+    );
+    // A prefix sibling of the worktree root is the local folder's.
+    let beside = linked_session(
+        "beside",
+        r"C:\orca\ws\pod-feat-old",
+        "pod",
+        r"C:\orca\ws\pod-feat",
+    );
+    assert_eq!(
+        session_owner(&beside, &repos, &tasks),
+        Some(ProjectKey::local(r"C:\orca"))
+    );
+    let list = listed(vec![s, beside]);
+    let local = history(
+        &ProjectKey::local(r"C:\orca"),
+        &repos,
+        &tasks,
+        &[],
+        Some(&list),
+    );
+    assert_eq!(ids(&local), ["session:claude:beside"]);
+}
+
+/// A match naming a repository the app does not list owns nothing.
+#[test]
+fn unknown_repo_linked_match_is_ignored() {
+    let tasks = [local_task("@local/orca", r"C:\orca", &[])];
+    let s = linked_session(
+        "ghost",
+        r"C:\orca\ws\ghost-feat\src",
+        "ghost",
+        r"C:\orca\ws\ghost-feat",
+    );
+    assert_eq!(
+        session_owner(&s, &[], &tasks),
+        Some(ProjectKey::local(r"C:\orca")),
+        "the folder that holds it, not the unknown repository"
+    );
+    assert_eq!(session_owner(&s, &[], &[]), None);
+}
+
+/// The facts line names the worktree folder, then the branch.
+#[test]
+fn facts_line_shows_worktree_folder() {
+    let repos = [repo("pod", r"C:\src\pod")];
+    let mut s = linked_session(
+        "lw",
+        r"C:\orca\ws\pod-feat\src",
+        "pod",
+        r"C:\orca\ws\pod-feat\",
+    );
+    s.branch = Some("feat/x".into());
+    let list = listed(vec![s]);
+    let h = history(
+        &ProjectKey::Repo("pod".into()),
+        &repos,
+        &[],
+        &[],
+        Some(&list),
+    );
+    let line = history_view::facts_line(&h[0], None, 20);
+    assert!(line.ends_with(" · pod-feat · feat/x"), "{line}");
+    // Without a linked worktree nothing is added.
+    let plain = listed(vec![session(DiscoveredAgent::Claude, "p", r"C:\src\pod", 10)]);
+    let h = history(
+        &ProjectKey::Repo("pod".into()),
+        &repos,
+        &[],
+        &[],
+        Some(&plain),
+    );
+    assert!(!history_view::facts_line(&h[0], None, 20).contains("pod-feat"));
+}

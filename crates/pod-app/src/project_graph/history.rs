@@ -8,9 +8,12 @@
 //! 1. its explicit link (`sessions.register`) to a task or repository podd
 //!    still lists;
 //! 2. the deepest project root holding its `cwd`, compared by path component
-//!    ([`is_within`]): registered repository checkouts, Git task worktrees and
-//!    local task folders. A nested repository or worktree owns its own
-//!    sessions; `C:\src\app-old` is not inside `C:\src\app`;
+//!    ([`is_within`]): registered repository checkouts, Git task worktrees,
+//!    local task folders and the linked Git worktree root podd matched
+//!    (`match.worktree`, e.g. an Orca worktree outside the checkout; only for
+//!    a repository the app knows, at its own depth like any other root). A
+//!    nested repository or worktree owns its own sessions; `C:\src\app-old`
+//!    is not inside `C:\src\app`;
 //! 3. podd's own cwd match (`match`), which also knows 8.3 / case spellings
 //!    of the same folder.
 //!
@@ -95,7 +98,13 @@ pub fn session_owner(
     if let Some(key) = s.link.as_ref().and_then(|l| by_record(l, repos, tasks)) {
         return key;
     }
-    if let Some(key) = by_path(&s.cwd, repos, tasks) {
+    let linked = s
+        .matched
+        .worktree
+        .as_deref()
+        .zip(s.matched.repo.as_deref())
+        .filter(|(_, r)| known_repo(r, repos, tasks));
+    if let Some(key) = by_path(&s.cwd, repos, tasks, linked) {
         return Some(key);
     }
     by_record(&s.matched, repos, tasks).flatten()
@@ -113,16 +122,26 @@ fn by_record(m: &CwdMatch, repos: &[RepoVm], tasks: &[TaskVm]) -> Option<Option<
         return Some(ProjectKey::of_task(k));
     }
     let r = m.repo.as_deref()?;
-    let known = repos.iter().any(|x| x.name == r)
+    known_repo(r, repos, tasks).then(|| Some(ProjectKey::Repo(r.to_string())))
+}
+
+/// `r` is a Git repository the app knows (listed, or named by a Git task).
+fn known_repo(r: &str, repos: &[RepoVm], tasks: &[TaskVm]) -> bool {
+    repos.iter().any(|x| x.name == r)
         || tasks
             .iter()
-            .any(|k| !k.local && k.repo.as_deref() == Some(r));
-    known.then(|| Some(ProjectKey::Repo(r.to_string())))
+            .any(|k| !k.local && k.repo.as_deref() == Some(r))
 }
 
 /// The deepest project root holding `cwd` (a task beats a repository at
-/// the same depth, like podd's match).
-fn by_path(cwd: &str, repos: &[RepoVm], tasks: &[TaskVm]) -> Option<ProjectKey> {
+/// the same depth, like podd's match). `linked` is `(root, repository)` of
+/// the linked worktree podd matched: one more root of that repository.
+fn by_path(
+    cwd: &str,
+    repos: &[RepoVm],
+    tasks: &[TaskVm],
+    linked: Option<(&str, &str)>,
+) -> Option<ProjectKey> {
     if cwd.trim().is_empty() {
         return None;
     }
@@ -134,7 +153,11 @@ fn by_path(cwd: &str, repos: &[RepoVm], tasks: &[TaskVm]) -> Option<ProjectKey> 
         let w = k.worktree.as_deref().filter(|w| !w.trim().is_empty())?;
         Some((w, true, ProjectKey::of_task(k)?))
     });
+    let linked_root = linked
+        .filter(|(root, _)| !root.trim().is_empty())
+        .map(|(root, r)| (root, false, ProjectKey::Repo(r.to_string())));
     repo_roots
+        .chain(linked_root)
         .chain(task_roots)
         .filter(|(root, _, _)| is_within(cwd, root))
         .max_by_key(|(root, task, _)| (norm_path(root).len(), *task))
