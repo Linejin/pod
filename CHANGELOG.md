@@ -13,6 +13,7 @@ Pod 릴리스마다 사용자에게 보이는 변경을 짧게 적는다. 버전
 - Ctrl+N과 `pod task new --local PATH NAME`에서 Git 없는 로컬 폴더 작업을 만들고 복원·제거할 수 있다. 제거와 실패 롤백은 원본 폴더·파일을 보존한다. [사용법](docs/08-tasks.md#9-로컬-폴더-작업-2026-11-25)
 - 새 원격 머신의 기본 경로를 Tailscale로 변경했다. 설정에서 기기를 선택하거나 MagicDNS 이름/IP를 입력하고, CLI의 `machine peers`, `machine add`, `machine set-target`, `--machine`으로 같은 검증 경로를 쓴다. 기존 SSH 프로필은 자동 전환하지 않는다. 실제 두 장치 tailnet 연결은 미검증이다. [사용법](docs/17-remote.md#tailscale-기본-연결-2026-11-25)
 - 에이전트 터미널에 실험적 CLI / 채팅 전환을 추가한다. 확인된 로컬 Codex 세션만 대화와 후속 입력을 제공하고, 확인 불가·미지원·승인 대기는 CLI로 안내한다. [지원 및 검증 범위](docs/usage/agent-cli-chat.md)
+- 편집기 브라우저 도크에 웹페이지가 보이지 않고 앱 배경만 표시되던 문제를 고쳤다. [편집기 브라우저](docs/13-editor-and-lsp.md#편집기-브라우저)
 - 명령 팔레트에서 웹 브라우저를 열어 로컬 개발 서버와 웹페이지를 편집기 도크에서 볼 수 있다. [사용법](docs/13-editor-and-lsp.md#편집기-브라우저)
 - 프로젝트 에이전트 관계 지도에서 원형 노드를 제자리에서 상세 카드로 펼치고 **터미널 열기**로 이동한다. 지도는 드래그로 이동하고 Ctrl+휠, 확대·축소, **맞춤**으로 탐색한다. [사용법](docs/features/project-graph/README.md#프로젝트-에이전트-그래프)
 - 프로젝트 그래프에 **에이전트 기록**을 추가했다. 종료된 Pod 에이전트와, 세션 찾기를 켜면 Orca·VS Code 등 Pod 밖에서 같은 Claude Code·Codex 기록 폴더에 남긴 그 프로젝트 폴더의 세션을 최근 순으로 보고 재개한다. 로컬 폴더 작업 행에도 **에이전트 그래프** 버튼이 생겼고, 로컬 폴더는 정규화한 경로로 구분한다. [사용법](docs/features/project-graph/README.md#프로젝트-에이전트-기록)

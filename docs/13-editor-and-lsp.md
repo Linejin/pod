@@ -8,7 +8,7 @@
 2. 주소 표시줄에 `localhost:3000`, `127.0.0.1:3000` 또는 전체 HTTP(S) 주소를 입력하고 **Enter** 또는 **이동**을 누른다. 스킴을 생략한 루프백 주소는 HTTP, 일반 호스트는 HTTPS를 사용한다. 명시한 HTTP(S)는 그대로 유지한다. 로컬 개발 서버는 작업 터미널에서 먼저 실행한다.
 3. 도구 모음에서 **뒤로**, **앞으로**, **새로고침**을 사용할 수 있다. 키보드로 웹페이지에 들어갈 때는 **페이지 포커스**를 선택한다. 웹페이지에서 **Ctrl+L**을 누르거나 명령을 다시 실행하면 주소 표시줄에 포커스가 간다.
 
-Windows에 설치된 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)을 사용한다. 연결할 수 있는 주소는 HTTP·HTTPS이며, 다른 스킴과 사용자 이름·비밀번호가 들어간 주소는 거부한다. 페이지 링크는 브라우저 탭 안에서 이동한다. 페이지가 요청한 새 창과 다운로드는 차단된다. 개발 서버가 제공하는 자동 새로고침은 해당 웹페이지에서 동작한다.
+Windows에 설치된 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)을 사용한다. 웹페이지는 Pod 창의 자식 창으로 표시된다. GPUI의 기본 DirectComposition 표면이 맨 위에 합성되어 자식 창을 가리므로, Pod는 시작할 때 `GPUI_DISABLE_DIRECT_COMPOSITION=1`을 설정해 창 swap chain으로 그린다(B22). 사용자가 이 환경 변수를 직접 지정하면 그 값을 따르며, `0` 등으로 DirectComposition을 켜면 페이지가 도크 배경에 가려진다. 연결할 수 있는 주소는 HTTP·HTTPS이며, 다른 스킴과 사용자 이름·비밀번호가 들어간 주소는 거부한다. 페이지 링크는 브라우저 탭 안에서 이동한다. 페이지가 요청한 새 창과 다운로드는 차단된다. 개발 서버가 제공하는 자동 새로고침은 해당 웹페이지에서 동작한다.
 
 브라우저 탭의 도크 위치는 Pod를 재시작할 때 복원된다. 주소·방문 기록은 레이아웃에 저장하지 않으며, 복원만으로 웹뷰를 시작하거나 페이지에 접속하지 않는다. 빈 주소 표시줄에 원하는 주소를 입력하고 **Enter** 또는 **이동**을 눌러 계속한다. 페이지 기억 옵션은 아직 없다. 웹뷰의 기존 쿠키·캐시는 Pod 앱 설정 폴더의 `browser-profile`에 별도로 저장된다. [검증 절차](26-feature-validation.md#편집기-브라우저-검증) · [개인정보 안내](../PRIVACY.md)
 

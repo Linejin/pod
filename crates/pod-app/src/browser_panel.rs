@@ -37,6 +37,19 @@ pub(crate) struct BrowserPanel {
     _subscriptions: [Subscription; 2],
 }
 
+/// GPUI's switch for its Windows renderer (gpui-pre-windows 0.3.11).
+pub(crate) const DIRECT_COMPOSITION_ENV: &str = "GPUI_DISABLE_DIRECT_COMPOSITION";
+
+/// By default GPUI renders through a DirectComposition target created with
+/// `topmost = TRUE`, so the app's visual is composed above every child HWND
+/// and covers the WebView2 page with the dock background (B22/D1). The
+/// HWND swap chain lets DWM draw the child window above the GPUI surface.
+/// Pod uses no transparent or blurred window background, so nothing else
+/// depends on composition. An explicit user value is left unchanged.
+pub(crate) fn child_window_renderer(current: Option<std::ffi::OsString>) -> Option<&'static str> {
+    current.is_none().then_some("1")
+}
+
 /// Only web addresses are passed to the renderer, including redirects.
 fn http_address(input: &str) -> Option<url::Url> {
     let input = input.trim();
@@ -694,6 +707,16 @@ mod tests {
             "restore never starts WebView2"
         );
         crate::layout::set_test_config_dir(None);
+    }
+
+    #[test]
+    fn child_window_renderer_disables_topmost_composition_unless_user_chose() {
+        use super::{DIRECT_COMPOSITION_ENV, child_window_renderer};
+        // GPUI reads exactly this name and treats "1" as disabled.
+        assert_eq!(DIRECT_COMPOSITION_ENV, "GPUI_DISABLE_DIRECT_COMPOSITION");
+        assert_eq!(child_window_renderer(None), Some("1"));
+        assert_eq!(child_window_renderer(Some("0".into())), None);
+        assert_eq!(child_window_renderer(Some("true".into())), None);
     }
 
     #[test]
