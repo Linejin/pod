@@ -93,7 +93,17 @@ pub(crate) fn origin_label(e: &Entry) -> String {
     }
 }
 
-/// The facts line of an entry: agent, origin, last activity, task, session.
+/// The last component of a folder path (`C:\orca\ws\pod-feat\` -> `pod-feat`).
+fn folder_name(path: &str) -> Option<&str> {
+    path.trim()
+        .trim_end_matches(['\\', '/'])
+        .rsplit(['\\', '/'])
+        .next()
+        .filter(|n| !n.is_empty() && !n.ends_with(':'))
+}
+
+/// The facts line of an entry: agent, origin, last activity, task, session,
+/// the linked worktree folder podd matched, branch.
 pub(crate) fn facts_line(e: &Entry, task_title: Option<String>, now: u64) -> String {
     let mut facts = vec![
         e.kind.name(),
@@ -108,6 +118,9 @@ pub(crate) fn facts_line(e: &Entry, task_title: Option<String>, now: u64) -> Str
             s.agent.label(),
             s.id.get(..8).unwrap_or(&s.id),
         ));
+        if let Some(w) = s.matched.worktree.as_deref().and_then(folder_name) {
+            facts.push(w.to_string());
+        }
         if let Some(b) = &s.branch {
             facts.push(b.clone());
         }

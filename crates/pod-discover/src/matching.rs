@@ -38,6 +38,10 @@ pub struct CwdMatch {
     pub repo: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub task: Option<String>,
+    /// The linked Git worktree root (as given) that holds the cwd, when that
+    /// root won and no task matched. Optional on the wire: older daemons omit it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worktree: Option<String>,
 }
 
 impl CwdMatch {
@@ -46,9 +50,12 @@ impl CwdMatch {
     }
 }
 
+/// One root of a registered repository. A repository's linked Git worktrees
+/// are separate entries with the same `name` and `linked: true`.
 pub struct RepoPath<'a> {
     pub name: &'a str,
     pub path: &'a str,
+    pub linked: bool,
 }
 
 pub struct TaskPath<'a> {
@@ -58,7 +65,8 @@ pub struct TaskPath<'a> {
 }
 
 /// The task whose worktree holds `cwd` (deepest wins) with its repository,
-/// else the repository whose checkout holds it (deepest wins).
+/// else the repository whose checkout or linked worktree root holds it
+/// (deepest root wins; a linked winner is reported in `worktree`).
 pub fn match_cwd(cwd: &str, repos: &[RepoPath], tasks: &[TaskPath]) -> CwdMatch {
     if cwd.trim().is_empty() {
         return CwdMatch::default();
@@ -71,15 +79,19 @@ pub fn match_cwd(cwd: &str, repos: &[RepoPath], tasks: &[TaskPath]) -> CwdMatch 
         return CwdMatch {
             repo: Some(t.repo.to_string()),
             task: Some(t.id.to_string()),
+            worktree: None,
         };
     }
     let repo = repos
         .iter()
         .filter(|r| is_within(cwd, r.path))
-        .max_by_key(|r| norm_path(r.path).len());
+        // At equal depth a registered checkout beats a linked root (a
+        // worktree the user registered as its own repository).
+        .max_by_key(|r| (norm_path(r.path).len(), !r.linked));
     CwdMatch {
         repo: repo.map(|r| r.name.to_string()),
         task: None,
+        worktree: repo.filter(|r| r.linked).map(|r| r.path.to_string()),
     }
 }
 
@@ -111,10 +123,12 @@ mod tests {
             RepoPath {
                 name: "pod",
                 path: r"C:\src\pod",
+                linked: false,
             },
             RepoPath {
                 name: "inner",
                 path: r"C:\src\pod\vendor\inner",
+                linked: false,
             },
         ];
         let tasks = [TaskPath {
@@ -126,7 +140,8 @@ mod tests {
             match_cwd(r"c:\users\me\pod\worktrees\pod\feat\crates", &repos, &tasks),
             CwdMatch {
                 repo: Some("pod".into()),
-                task: Some("pod/feat".into())
+                task: Some("pod/feat".into()),
+                worktree: None,
             }
         );
         assert_eq!(
@@ -141,5 +156,115 @@ mod tests {
         );
         assert!(match_cwd(r"D:\elsewhere", &repos, &tasks).is_empty());
         assert!(match_cwd("", &repos, &tasks).is_empty());
+    }
+
+    fn linked_fixture() -> [RepoPath<'static>; 2] {
+        [
+            RepoPath {
+                name: "pod",
+                path: r"C:\src\pod",
+                linked: false,
+            },
+            RepoPath {
+                name: "pod",
+                path: r"C:\orca\ws\pod-feat",
+                linked: true,
+            },
+        ]
+    }
+
+    #[test]
+    fn linked_root_matches_its_repo() {
+        let m = match_cwd(r"c:\orca\ws\pod-feat\crates", &linked_fixture(), &[]);
+        assert_eq!(m.repo.as_deref(), Some("pod"));
+        assert_eq!(m.worktree.as_deref(), Some(r"C:\orca\ws\pod-feat"));
+        assert!(m.task.is_none());
+        // The main checkout is not a linked root.
+        let main = match_cwd(r"C:\src\pod\crates", &linked_fixture(), &[]);
+        assert_eq!(main.repo.as_deref(), Some("pod"));
+        assert!(main.worktree.is_none());
+    }
+
+    #[test]
+    fn linked_root_respects_prefix_boundary() {
+        assert!(match_cwd(r"C:\orca\ws\pod-feat-old", &linked_fixture(), &[]).is_empty());
+        assert!(match_cwd(r"C:\orca\ws\pod-feat-old\x", &linked_fixture(), &[])
+            .worktree
+            .is_none());
+    }
+
+    #[test]
+    fn deeper_linked_root_beats_outer_repo() {
+        let repos = [
+            RepoPath {
+                name: "outer",
+                path: r"C:\x",
+                linked: false,
+            },
+            RepoPath {
+                name: "inner",
+                path: r"C:\x\wt",
+                linked: true,
+            },
+        ];
+        let m = match_cwd(r"C:\x\wt\a", &repos, &[]);
+        assert_eq!(m.repo.as_deref(), Some("inner"));
+        assert_eq!(m.worktree.as_deref(), Some(r"C:\x\wt"));
+        let outer = match_cwd(r"C:\x\other", &repos, &[]);
+        assert_eq!(outer.repo.as_deref(), Some("outer"));
+        assert!(outer.worktree.is_none());
+    }
+
+    #[test]
+    fn registered_checkout_beats_equal_linked_root() {
+        for order in [false, true] {
+            let mut repos = vec![
+                RepoPath {
+                    name: "pod",
+                    path: r"C:\orca\ws\pod-feat",
+                    linked: true,
+                },
+                RepoPath {
+                    name: "feat",
+                    path: r"c:\ORCA\ws\pod-feat\",
+                    linked: false,
+                },
+            ];
+            if order {
+                repos.reverse();
+            }
+            let m = match_cwd(r"C:\orca\ws\pod-feat\x", &repos, &[]);
+            assert_eq!(m.repo.as_deref(), Some("feat"));
+            assert!(m.worktree.is_none());
+        }
+    }
+
+    #[test]
+    fn task_beats_linked_root() {
+        let tasks = [TaskPath {
+            id: "pod/feat",
+            repo: "pod",
+            worktree: r"C:\orca\ws\pod-feat",
+        }];
+        assert_eq!(
+            match_cwd(r"C:\orca\ws\pod-feat\src", &linked_fixture(), &tasks),
+            CwdMatch {
+                repo: Some("pod".into()),
+                task: Some("pod/feat".into()),
+                worktree: None,
+            }
+        );
+    }
+
+    #[test]
+    fn worktree_field_is_optional_on_the_wire() {
+        let old: CwdMatch = serde_json::from_str(r#"{"repo":"pod"}"#).unwrap();
+        assert!(old.worktree.is_none());
+        let json = serde_json::to_string(&CwdMatch {
+            repo: Some("pod".into()),
+            ..CwdMatch::default()
+        })
+        .unwrap();
+        assert_eq!(json, r#"{"repo":"pod"}"#);
     }
 }

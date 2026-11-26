@@ -32,9 +32,33 @@ use super::status::{lifecycle_subscribers, publish_sessions};
 use super::{Daemon, log, params, to_value};
 use crate::protocol::*;
 
-/// `(name, path)` of repositories and `(id, repo, worktree)` of tasks, paths
-/// [`crate::git::normalize`]d.
-type MatchInputs = (Vec<(String, String)>, Vec<(String, String, String)>);
+mod worktrees;
+
+/// `(name, path, linked)` of repository roots and `(id, repo, worktree)` of
+/// tasks, paths [`crate::git::normalize`]d. `linked` roots are a registered
+/// repository's linked Git worktrees ([`add_linked_roots`]).
+type MatchInputs = (Vec<(String, String, bool)>, TaskInputs);
+
+/// `(id, repo, worktree)` of tasks.
+type TaskInputs = Vec<(String, String, String)>;
+
+/// Adds each registered repository's linked worktree roots as extra roots of
+/// that repository (docs/18 §4). While discovery is off nothing is read.
+fn add_linked_roots(enabled: bool, repos: &mut Vec<(String, String, bool)>) {
+    if !enabled {
+        return;
+    }
+    let linked: Vec<(String, String, bool)> = repos
+        .iter()
+        .filter(|(_, _, linked)| !linked)
+        .flat_map(|(n, p, _)| {
+            worktrees::linked_worktree_roots(Path::new(p))
+                .into_iter()
+                .map(move |r| (n.clone(), r, true))
+        })
+        .collect();
+    repos.extend(linked);
+}
 
 /// Session cwds normalized once per view: a cwd recorded in another
 /// spelling (8.3 short name, letter case) still matches the registered paths.
@@ -50,7 +74,7 @@ fn normalized(p: &str) -> String {
 /// normalized spelling (`repos`/`tasks` from [`Daemon::match_inputs`]).
 fn match_session_cwd(
     cwd: &str,
-    repos: &[(String, String)],
+    repos: &[(String, String, bool)],
     tasks: &[(String, String, String)],
     cwds: &mut CwdCache,
 ) -> CwdMatch {
@@ -59,7 +83,11 @@ fn match_session_cwd(
     }
     let rp: Vec<RepoPath> = repos
         .iter()
-        .map(|(n, p)| RepoPath { name: n, path: p })
+        .map(|(n, p, linked)| RepoPath {
+            name: n,
+            path: p,
+            linked: *linked,
+        })
         .collect();
     let tp: Vec<TaskPath> = tasks
         .iter()
@@ -526,7 +554,7 @@ impl Daemon {
 
     /// Repositories and task worktrees for cwd matching.
     fn match_inputs(&self) -> MatchInputs {
-        let (repos, tasks): MatchInputs = {
+        let (repos, tasks): (Vec<(String, String)>, TaskInputs) = {
             let reg = self.registry.lock().unwrap();
             (
                 reg.repos
@@ -542,7 +570,7 @@ impl Daemon {
         (
             repos
                 .into_iter()
-                .map(|(n, p)| (n, normalized(&p)))
+                .map(|(n, p)| (n, normalized(&p), false))
                 .collect(),
             tasks
                 .into_iter()
@@ -555,7 +583,7 @@ impl Daemon {
     fn session_view(
         st: &State,
         f: &Found,
-        repos: &[(String, String)],
+        repos: &[(String, String, bool)],
         tasks: &[(String, String, String)],
         cwds: &mut CwdCache,
         owned: &[(String, String, SessionRunning)],
@@ -623,7 +651,8 @@ impl Daemon {
     }
 
     fn sessions_view(&self, include_hidden: bool) -> SessionsList {
-        let (repos, tasks) = self.match_inputs();
+        let (mut repos, tasks) = self.match_inputs();
+        add_linked_roots(state().lock().unwrap().stored.enabled, &mut repos);
         let owned = self.owned_running();
         let st = state().lock().unwrap();
         if !st.stored.enabled {
@@ -672,7 +701,8 @@ impl Daemon {
     }
 
     fn one_view(&self, agent: Agent, id: &str) -> Result<DiscoveredSession, RpcError> {
-        let (repos, tasks) = self.match_inputs();
+        let (mut repos, tasks) = self.match_inputs();
+        add_linked_roots(state().lock().unwrap().stored.enabled, &mut repos);
         let owned = self.owned_running();
         let st = state().lock().unwrap();
         let f = st
@@ -854,6 +884,7 @@ impl Daemon {
             CwdMatch {
                 repo: Some(rec.repo),
                 task: Some(rec.id),
+                worktree: None,
             }
         } else if !view.matched.is_empty() {
             view.matched.clone()
@@ -884,6 +915,7 @@ impl Daemon {
                 CwdMatch {
                     repo: Some(info.name),
                     task: None,
+                    worktree: None,
                 }
             } else {
                 again
@@ -1185,6 +1217,24 @@ impl Drop for Background {
 mod tests {
     use super::*;
 
+    /// Linked worktree roots are read only after the `enabled` check: off
+    /// reads nothing, on reads each registered (non-linked) repository once.
+    #[test]
+    fn linked_roots_are_read_only_while_on() {
+        let reads = || worktrees::READS.with(|r| r.get());
+        let mut repos = vec![
+            ("a".to_string(), r"C:\no\such\a".to_string(), false),
+            ("b".to_string(), r"C:\no\such\b".to_string(), false),
+        ];
+        let before = reads();
+        add_linked_roots(false, &mut repos);
+        assert_eq!(reads(), before, "nothing read while off");
+        assert_eq!(repos.len(), 2);
+        add_linked_roots(true, &mut repos);
+        assert_eq!(reads(), before + 2);
+        assert_eq!(repos.len(), 2, "no worktrees: no extra roots");
+    }
+
     #[test]
     fn repo_names_are_valid_and_unique() {
         assert_eq!(
@@ -1222,7 +1272,7 @@ mod tests {
         let s = |p: &Path| p.display().to_string();
         let mut cwds = CwdCache::new();
         // Registered long (as Pod records them now), cwd short.
-        let repos = vec![("demo".to_string(), normalized(&s(&repo)))];
+        let repos = vec![("demo".to_string(), normalized(&s(&repo)), false)];
         let tasks = vec![(
             "demo/t".to_string(),
             "demo".to_string(),
@@ -1233,7 +1283,7 @@ mod tests {
         let m = match_session_cwd(&s(&short_wt), &repos, &tasks, &mut cwds);
         assert_eq!(m.task.as_deref(), Some("demo/t"));
         // Registered short (older state), cwd long.
-        let repos = vec![("demo".to_string(), normalized(&s(&short_repo)))];
+        let repos = vec![("demo".to_string(), normalized(&s(&short_repo)), false)];
         let m = match_session_cwd(&s(&repo.join("sub")), &repos, &[], &mut cwds);
         assert_eq!(m.repo.as_deref(), Some("demo"));
         let _ = std::fs::remove_dir_all(&t);
@@ -1303,6 +1353,7 @@ mod tests {
             CwdMatch {
                 repo: Some("demo".into()),
                 task: Some("demo/t".into()),
+                worktree: None,
             },
         );
         s.links.insert("codex:bbbb".into(), CwdMatch::default());

@@ -103,6 +103,7 @@ fn actions_follow_state() {
     y.matched = CwdMatch {
         repo: Some("pod".into()),
         task: None,
+        worktree: None,
     };
     assert_eq!(
         actions(&y),
@@ -121,6 +122,7 @@ fn actions_follow_state() {
     z.link = Some(CwdMatch {
         repo: Some("pod".into()),
         task: None,
+        worktree: None,
     });
     assert_eq!(
         actions(&z),
@@ -181,6 +183,7 @@ fn in_pod() -> DiscoveredSession {
     x.link = Some(CwdMatch {
         repo: Some("demo".into()),
         task: None,
+        worktree: None,
     });
     x
 }
@@ -199,6 +202,7 @@ fn elsewhere() -> DiscoveredSession {
     x.matched = CwdMatch {
         repo: Some("demo".into()),
         task: None,
+        worktree: None,
     };
     x
 }
@@ -266,6 +270,7 @@ impl Daemon {
                 x.link = Some(CwdMatch {
                     repo: Some("demo".into()),
                     task: None,
+                    worktree: None,
                 });
                 return Ok(serde_json::to_value(&*x).unwrap());
             }
@@ -760,11 +765,13 @@ fn card_and_page_lines() {
     x.matched = CwdMatch {
         repo: Some("pod".into()),
         task: None,
+        worktree: None,
     };
     assert_eq!(link_line(&x), "일치: pod");
     x.link = Some(CwdMatch {
         repo: Some("pod".into()),
         task: Some("pod/fix".into()),
+        worktree: None,
     });
     assert_eq!(link_line(&x), "연결됨: pod/fix");
     x.link = Some(CwdMatch::default());
