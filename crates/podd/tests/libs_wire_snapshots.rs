@@ -4384,12 +4384,12 @@ const GOLDEN_SCHEMA: &str = r##"{
     "orch.limits.set": "430b2164a22fe8e6",
     "orch.wait": "0b918337e39e23c4",
     "orch.commit": "8ff70de39fa185cf",
-    "sessions.list": "6495fe6e774e1ee9",
-    "sessions.scan": "d47a751c74ef7992",
-    "sessions.settings": "eca8346ea7aee7a0",
-    "sessions.register": "d5ea89c561e57154",
+    "sessions.list": "3861db1a3b727fe1",
+    "sessions.scan": "11da8c66e2d34d6a",
+    "sessions.settings": "d4fe16fda0434b18",
+    "sessions.register": "79925106b58a4cac",
     "sessions.resume": "c269399d3ee85ad6",
-    "sessions.hide": "b8cf53878ba15c1b"
+    "sessions.hide": "ce03e206e64dd7b3"
   },
   "notifications": {
     "task.pr.changed": "5013c88a15cb9576",

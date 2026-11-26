@@ -566,3 +566,179 @@ fn discovery_off_and_preview_off_report_disk_failures() {
     drop(d);
     let _ = std::fs::remove_dir_all(&scratch);
 }
+
+/// Writes a fresh Claude session `id` whose cwd is `cwd`.
+fn write_session(claude_dir: &Path, id: &str, cwd: &Path) {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let line = format!(
+        r#"{{"type":"user","sessionId":"{id}","cwd":{},"gitBranch":"feat","timestamp":"{}","message":{{"role":"user","content":"Synthetic linked worktree prompt"}}}}"#,
+        json_str(&cwd.display().to_string()),
+        rfc3339(now)
+    );
+    let dir = claude_dir.join("projects").join("live");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(format!("{id}.jsonl")), format!("{line}\n")).unwrap();
+}
+
+fn commit_empty(repo: &Path) {
+    git_ok(
+        repo,
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "init",
+        ],
+    );
+}
+
+/// A session in a linked Git worktree of a registered repository, even one
+/// outside the repository's folder (an Orca worktree), belongs to that
+/// repository and names the worktree root. Prefix-only paths, Pod task
+/// worktrees and repositories whose worktree list cannot be read keep their
+/// results.
+#[test]
+fn discovery_links_sessions_in_linked_worktrees() {
+    const FEAT: &str = "88888888-2222-4333-8444-555555555555";
+    const FEAT_OLD: &str = "99999999-2222-4333-8444-555555555555";
+    const IN_TASK: &str = "aaaaaaaa-2222-4333-8444-555555555555";
+    let scratch = std::env::temp_dir().join(unique("sessions-linked"));
+    let repo = scratch.join("repo");
+    std::fs::create_dir_all(&repo).unwrap();
+    git_ok(&repo, &["init", "-q", "-b", "main"]);
+    commit_empty(&repo);
+    let outside = scratch.join("outside");
+    std::fs::create_dir_all(&outside).unwrap();
+    let feat = outside.join("feat");
+    git_ok(
+        &repo,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            "-b",
+            "feat",
+            feat.to_str().unwrap(),
+        ],
+    );
+    std::fs::create_dir_all(feat.join("sub")).unwrap();
+    let feat_old = outside.join("feat-old");
+    std::fs::create_dir_all(&feat_old).unwrap();
+    // A second repository whose worktree list cannot be read.
+    let other = scratch.join("other");
+    std::fs::create_dir_all(&other).unwrap();
+    git_ok(&other, &["init", "-q", "-b", "main"]);
+    commit_empty(&other);
+    std::fs::write(other.join(".git").join("worktrees"), "not a folder").unwrap();
+
+    let store = scratch.join("stores");
+    stores(&store, &other.join("x"));
+    let claude_dir = store.join("claude");
+    let codex_dir = store.join("codex");
+    write_session(&claude_dir, FEAT, &feat.join("sub"));
+    write_session(&claude_dir, FEAT_OLD, &feat_old);
+    let fake = fixture_bin("examples/resume-agent.exe");
+    let d = Daemon::start_env(
+        "sessions-linked",
+        &[
+            ("POD_DISCOVER_CLAUDE_DIR", claude_dir.to_str().unwrap()),
+            ("POD_DISCOVER_CODEX_DIR", codex_dir.to_str().unwrap()),
+            ("POD_SESSIONS_CLAUDE_EXE", fake.to_str().unwrap()),
+        ],
+    );
+    let mut c = d.client();
+    for (path, name) in [(&repo, "repo"), (&other, "other")] {
+        c.call::<RepoAdd>(&RepoAddParams {
+            path: path.display().to_string(),
+            name: Some(name.into()),
+        })
+        .unwrap();
+    }
+    // Off: nothing listed.
+    let l = c
+        .call::<SessionsListMethod>(&SessionsListParams::default())
+        .unwrap();
+    assert!(!l.enabled && l.sessions.is_empty());
+
+    let l = c
+        .call::<SessionsScan>(&SessionsScanParams {
+            enable: true,
+            include_hidden: false,
+        })
+        .unwrap();
+    let find = |l: &SessionsList, id: &str| {
+        l.sessions
+            .iter()
+            .find(|s| s.id == id)
+            .unwrap_or_else(|| panic!("{id} listed"))
+            .clone()
+    };
+    let s = find(&l, FEAT);
+    assert_eq!(s.matched.repo.as_deref(), Some("repo"), "{:?}", s.matched);
+    assert!(s.matched.task.is_none());
+    let wt = s.matched.worktree.as_deref().expect("worktree root");
+    assert!(PathBuf::from(wt).ends_with("feat"), "{wt}");
+    assert!(s.cwd_exists);
+    let old = find(&l, FEAT_OLD);
+    assert!(old.matched.is_empty(), "prefix only: {:?}", old.matched);
+    assert!(old.matched.worktree.is_none());
+    // The other repository still matches its own checkout.
+    let live = find(&l, LIVE);
+    assert_eq!(live.matched.repo.as_deref(), Some("other"));
+    assert!(live.matched.worktree.is_none());
+
+    // A Pod task worktree (also a linked worktree) still matches the task.
+    let task = c
+        .call::<TaskCreate>(&TaskCreateParams {
+            repo: "repo".into(),
+            name: "linked".into(),
+            agent: Some(AgentSpec::Argv {
+                argv: vec![fake.display().to_string()],
+            }),
+            ..Default::default()
+        })
+        .unwrap();
+    for t in &task.terminals {
+        let _ = c.call::<TerminalKill>(&TerminalRef::id(&t.id));
+    }
+    write_session(&claude_dir, IN_TASK, Path::new(&task.worktree));
+    let l = c
+        .call::<SessionsScan>(&SessionsScanParams::default())
+        .unwrap();
+    let in_task = find(&l, IN_TASK);
+    assert_eq!(in_task.matched.task.as_deref(), Some(task.id.as_str()));
+    assert_eq!(in_task.matched.repo.as_deref(), Some("repo"));
+    assert!(in_task.matched.worktree.is_none(), "{:?}", in_task.matched);
+
+    // The worktree folder is deleted but not pruned: still attributed, and
+    // the session reports that its folder is gone.
+    std::fs::remove_dir_all(&feat).unwrap();
+    let l = c
+        .call::<SessionsScan>(&SessionsScanParams::default())
+        .unwrap();
+    let s = find(&l, FEAT);
+    assert_eq!(s.matched.repo.as_deref(), Some("repo"));
+    assert!(s.matched.worktree.is_some());
+    assert!(!s.cwd_exists);
+
+    // Off again: nothing listed.
+    let l = c
+        .call::<SessionsSettings>(&SessionsSettingsParams {
+            enabled: Some(false),
+            preview: None,
+        })
+        .unwrap();
+    assert!(!l.enabled && l.sessions.is_empty());
+
+    drop(c);
+    drop(d);
+    let _ = std::fs::remove_dir_all(&scratch);
+}
