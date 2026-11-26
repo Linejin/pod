@@ -372,6 +372,14 @@ fn install(cx: &mut App) {
 
 fn main() {
     #[cfg(windows)]
+    if let Some(value) = browser_panel::child_window_renderer(std::env::var_os(
+        browser_panel::DIRECT_COMPOSITION_ENV,
+    )) {
+        // SAFETY: first statement of main, before any thread exists and
+        // before GPUI's Windows platform reads the variable.
+        unsafe { std::env::set_var(browser_panel::DIRECT_COMPOSITION_ENV, value) };
+    }
+    #[cfg(windows)]
     attach_parent_console();
     let args = match parse_args(std::env::args().skip(1)) {
         Ok(Some(args)) => args,
