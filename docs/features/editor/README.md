@@ -4,4 +4,6 @@
 
 명령 팔레트에서 **웹 브라우저 열기**를 실행하면 편집기 도크에 웹 탭이 열린다. 주소·탐색 조작과 Windows WebView2 요구 사항은 [브라우저 사용법](../../13-editor-and-lsp.md#편집기-브라우저)을 본다.
 
+좁은 화면의 Ctrl+P, 개발 서버 주소 입력, 주소를 저장하지 않는 브라우저 탭 복원, 앱 도움말의 [수정 범위·인수 검증·회귀 절차](ui-expectations.md)를 함께 확인한다.
+
 EDIT/LSP의 [파일·버퍼·언어 서버 절차](../../26-feature-validation.md#편집기와-lsp), BROWSER01의 [루프백 및 실제 WebView2 검사](../../26-feature-validation.md#편집기-브라우저-검증), [Windows 브라우저 결과](../../27-feature-validation-results.md#2026-11-24-편집기-브라우저-검증)가 검증 진입점이다. [코드 수정 지침](AGENTS.md)에서 관련 시험을 고른다.

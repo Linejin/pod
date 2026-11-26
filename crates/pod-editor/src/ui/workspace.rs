@@ -859,6 +859,7 @@ impl Render for EditorWorkspace {
         };
         div()
             .id("pod-editor")
+            .debug_selector(|| "quick-open-owner".into())
             .key_context(CTX)
             .track_focus(&self.focus)
             // Capture phase: before the editor's own Tab (indent) / Esc.

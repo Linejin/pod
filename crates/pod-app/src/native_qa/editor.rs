@@ -305,6 +305,70 @@ fn quick_open(h: &mut Harness, name: &str) {
     h.keys("enter");
 }
 
+#[cfg(debug_assertions)]
+#[test]
+fn quick_open_fits_narrow_app_editor_viewport() {
+    let (_dir, wt) = tabs_worktree();
+    for scale in [1., 1.25, 1.5] {
+        for (width, height) in [(822., 674.), (800., 600.), (1440., 960.)] {
+            let mut h = Harness::sized(
+                "quick-open-viewport",
+                scale,
+                size(px(width), px(height)),
+                |b| seed_link_task(b, &wt),
+            );
+            let ws = h.ws.clone();
+            h.cx.update(|window, cx| {
+                ws.update(cx, |w, cx| {
+                    w.open_editor(
+                        "sample/links",
+                        Some(("alpha.txt".into(), 1, 1)),
+                        false,
+                        window,
+                        cx,
+                    );
+                })
+            });
+            h.settle();
+            h.keys("ctrl-p");
+            h.type_text("beta");
+            let owner =
+                h.cx.debug_bounds("quick-open-owner")
+                    .expect("editor viewport painted");
+            let popup =
+                h.cx.debug_bounds("quick-open-popup")
+                    .expect("popup painted");
+            let name =
+                h.cx.debug_bounds("quick-open-name-0")
+                    .expect("filename painted");
+            assert!(owner.left() >= px(0.) && owner.right() <= px(width));
+            assert!(
+                popup.left() >= owner.left() && popup.right() <= owner.right(),
+                "{scale} {owner:?} {popup:?}"
+            );
+            assert!(popup.top() >= owner.top() && popup.bottom() <= owner.bottom());
+            assert!(
+                name.left() >= popup.left() && name.right() <= popup.right(),
+                "{name:?} {popup:?}"
+            );
+            h.log(&format!("scale={scale} viewport={width}x{height} owner={owner:?} popup={popup:?} filename={name:?}"));
+            h.keys("enter");
+            let active = h.cx.update(|_, cx| {
+                let editor = ws.read(cx).live_editors()[0].read(cx).editor.clone();
+                editor
+                    .read(cx)
+                    .active_path()
+                    .unwrap()
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            });
+            assert_eq!(active, "beta.txt");
+        }
+    }
+}
+
 #[test]
 fn h_editor_tabs_keyboard_preview_mru_close_reopen() {
     let (_dir, wt) = tabs_worktree();

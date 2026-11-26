@@ -93,7 +93,27 @@ struct Args {
     commands: Vec<String>,
 }
 
-fn parse_args() -> Args {
+const HELP: &str = "Pod desktop app
+
+Usage: pod-app [OPTIONS]
+
+  -h, --help             Print help and exit without starting the app or daemon
+  --display DISPLAY      primary, secondary (default), or monitor index
+  --pipe NAME            Daemon pipe (default: POD_SOCKET or per-user pipe)
+  --open-all             Open all running terminals in a grid
+  --stats                Print statistics and show status-bar FPS
+  --no-throttle          Disable the unfocused-window frame cap
+  --no-sound             Disable blocked-terminal sounds
+  --duration SECS        Quit after a nonnegative integer number of seconds
+  --review TASK          Open the task review panel at startup
+  --extensions           Open extensions settings at startup
+  --command ID           Run a command after connecting (repeatable)
+  --ui-fixture           Use synthetic UI data instead of a daemon
+  --fixture-scene NAME   Select a synthetic UI scene
+";
+
+/// None means help. Parsing is pure: no settings/layout reads or startup work.
+fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Args>, String> {
     let mut a = Args {
         fixture: false,
         display: "secondary".into(),
@@ -108,25 +128,124 @@ fn parse_args() -> Args {
         fixture_scene: None,
         commands: Vec::new(),
     };
-    let mut it = std::env::args().skip(1);
+    let mut it = args.into_iter();
     while let Some(x) = it.next() {
+        let mut value = || {
+            it.next()
+                .filter(|v| !v.is_empty() && !v.starts_with('-'))
+                .ok_or_else(|| format!("{x} requires a value"))
+        };
         match x.as_str() {
+            "--help" | "-h" => return Ok(None),
             "--ui-fixture" => a.fixture = true,
-            "--fixture-scene" => a.fixture_scene = it.next(),
-            "--display" => a.display = it.next().unwrap_or_else(|| "secondary".into()),
-            "--pipe" => a.pipe = it.next(),
+            "--fixture-scene" => a.fixture_scene = Some(value()?),
+            "--display" => {
+                a.display = value()?;
+                if !matches!(a.display.as_str(), "primary" | "secondary")
+                    && a.display.parse::<usize>().is_err()
+                {
+                    return Err("--display expects primary, secondary, or a monitor index".into());
+                }
+            }
+            "--pipe" => a.pipe = Some(value()?),
             "--open-all" => a.open_all = true,
             "--stats" => a.stats = true,
             "--no-throttle" => a.no_throttle = true,
             "--no-sound" => a.no_sound = true,
-            "--review" => a.review = it.next(),
+            "--review" => a.review = Some(value()?),
             "--extensions" => a.settings = true,
-            "--command" => a.commands.extend(it.next()),
-            "--duration" => a.duration = it.next().and_then(|v| v.parse().ok()),
-            _ => eprintln!("unknown arg: {x}"),
+            "--command" => a.commands.push(value()?),
+            "--duration" => {
+                a.duration = Some(value()?.parse().map_err(|_| {
+                    "--duration expects a nonnegative integer number of seconds".to_string()
+                })?)
+            }
+            _ => return Err(format!("unknown argument: {x}")),
         }
     }
-    a
+    Ok(Some(a))
+}
+
+#[cfg(test)]
+mod args_tests {
+    use super::*;
+    use core::prelude::v1::test;
+
+    fn parse(args: &[&str]) -> Result<Option<Args>, String> {
+        parse_args(args.iter().map(|s| s.to_string()))
+    }
+
+    #[test]
+    fn help_and_errors_never_select_gui_startup() {
+        for flag in ["--help", "-h"] {
+            assert!(parse(&[flag]).unwrap().is_none());
+        }
+        for args in [
+            vec!["--wat"],
+            vec!["file.txt"],
+            vec!["--duration", "oops"],
+            vec!["--duration", "-1"],
+            vec!["--display", "invalid"],
+            vec!["--pipe", "--open-all"],
+        ] {
+            assert!(parse(&args).is_err(), "{args:?}");
+        }
+        for flag in [
+            "--display",
+            "--pipe",
+            "--review",
+            "--command",
+            "--duration",
+            "--fixture-scene",
+        ] {
+            assert!(parse(&[flag]).is_err(), "{flag}");
+        }
+    }
+
+    #[test]
+    fn valid_launch_switches_and_defaults_are_preserved() {
+        let defaults = parse(&[]).unwrap().unwrap();
+        assert_eq!(defaults.display, "secondary");
+        assert!(!defaults.fixture && defaults.pipe.is_none());
+        let args = parse(&[
+            "--display",
+            "1",
+            "--pipe",
+            "fixture",
+            "--review",
+            "task",
+            "--command",
+            "first",
+            "--command",
+            "second",
+            "--duration",
+            "0",
+            "--ui-fixture",
+            "--fixture-scene",
+            "editor",
+            "--open-all",
+            "--stats",
+            "--no-throttle",
+            "--no-sound",
+            "--extensions",
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(args.display, "1");
+        assert_eq!(args.pipe.as_deref(), Some("fixture"));
+        assert_eq!(args.review.as_deref(), Some("task"));
+        assert_eq!(args.commands, ["first", "second"]);
+        assert_eq!(args.duration, Some(0));
+        assert_eq!(args.fixture_scene.as_deref(), Some("editor"));
+        assert!(
+            args.fixture
+                && args.open_all
+                && args.stats
+                && args.no_throttle
+                && args.no_sound
+                && args.settings
+        );
+    }
 }
 
 /// Choose the display to open on.
@@ -160,7 +279,8 @@ fn attach_parent_console() {
     const STD_OUTPUT_HANDLE: u32 = -11i32 as u32;
     const ATTACH_PARENT_PROCESS: u32 = u32::MAX;
     unsafe {
-        if GetStdHandle(STD_OUTPUT_HANDLE).is_null() {
+        let output = GetStdHandle(STD_OUTPUT_HANDLE);
+        if output.is_null() || output as isize == -1 {
             AttachConsole(ATTACH_PARENT_PROCESS);
         }
     }
@@ -237,6 +357,8 @@ fn install(cx: &mut App) {
         workspace::build_editor_panel,
     );
     register_panel(cx, "PodSettings", chrome::build_chrome_panel);
+    #[cfg(windows)]
+    register_panel(cx, browser_panel::PANEL_NAME, browser_panel::build_panel);
     for name in orch_ui::PANEL_NAMES {
         register_panel(cx, name, orch_ui::build_panel);
     }
@@ -251,8 +373,18 @@ fn install(cx: &mut App) {
 fn main() {
     #[cfg(windows)]
     attach_parent_console();
+    let args = match parse_args(std::env::args().skip(1)) {
+        Ok(Some(args)) => args,
+        Ok(None) => {
+            print!("{HELP}");
+            return;
+        }
+        Err(error) => {
+            eprintln!("pod-app: {error}\nRun pod-app --help for usage.");
+            std::process::exit(2);
+        }
+    };
     pod_terminal_view::perf::set_paint_hook(stats::record_paint);
-    let args = parse_args();
     let pipe = args
         .pipe
         .as_deref()

@@ -610,7 +610,7 @@ pub struct Aggregate {
     /// The service with the most constrained window that has numbers (or,
     /// when none is live, whose windows all passed their reset time).
     pub service: Option<ServiceId>,
-    /// Painted: `76% · 2h13m`, `초기화 시각 지남`, `한도 없음`.
+    /// Painted: `76% · 2h13m`, `초기화 시각 지남`, `정보 없음`.
     pub text: String,
     pub tone: Tone,
     /// Spoken first: what `text` stands for, in full (`None`: nothing shown).
