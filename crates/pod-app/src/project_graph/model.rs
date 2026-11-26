@@ -2,11 +2,13 @@
 //! registered repository, which recorded parent/child links join them, and
 //! where each node sits. No drawing here (the panel renders [`ProjectGraph`]).
 //!
-//! Membership is explicit podd data only: a terminal belongs to a project when
-//! its owning task (`TaskVm.terminals`, else `TerminalVm.task_id`) has
-//! `TaskVm.repo == repo`, or, for a loose `pod run` terminal, when its recorded
-//! `parent_task` / `parent_terminal` leads there. Names, ids, cwd and labels are
-//! never matched by prefix.
+//! A project is a [`ProjectKey`]: a registered repository by name, or a local
+//! folder by its normalized path (never by podd's shared `@local` repository
+//! name or a display name). Membership is explicit podd data only: a terminal
+//! belongs to a project when its owning task (`TaskVm.terminals`, else
+//! `TerminalVm.task_id`) belongs to it ([`ProjectKey::owns`]), or, for a loose
+//! `pod run` terminal, when its recorded `parent_task` / `parent_terminal`
+//! leads there. Names, ids, cwd and labels are never matched by prefix.
 //!
 //! Edges are only the parent/child records podd keeps (one parent per node):
 //! - [`EdgeKind::StartedTask`]: the task of this agent was created from that
@@ -19,8 +21,88 @@
 
 use std::collections::{HashMap, HashSet};
 
+use pod_discover::matching::norm_path;
+
 use crate::agent_kind::AgentKind;
 use crate::vm::{TaskVm, TerminalVm};
+
+/// Which project a graph (and its history) shows.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum ProjectKey {
+    /// A Git repository (`RepoVm.name` / `TaskVm.repo`).
+    Repo(String),
+    /// A local folder: the normalized path of its local task(s)
+    /// ([`norm_path`]: case, separators, a `\\?\` prefix and trailing separators do
+    /// not matter). Local tasks of one folder share it.
+    Local(String),
+}
+
+impl Default for ProjectKey {
+    fn default() -> Self {
+        Self::Repo(String::new())
+    }
+}
+
+impl ProjectKey {
+    /// The local folder at `path` (any spelling of it).
+    pub fn local(path: &str) -> Self {
+        Self::Local(norm_path(path))
+    }
+
+    /// The project a task belongs to: its folder for a local task (never the
+    /// shared `@local` repository), its repository for a Git task.
+    pub fn of_task(k: &TaskVm) -> Option<Self> {
+        if k.local {
+            k.worktree
+                .as_deref()
+                .filter(|w| !w.trim().is_empty())
+                .map(Self::local)
+        } else {
+            k.repo.clone().map(Self::Repo)
+        }
+    }
+
+    /// Does the task belong to this project?
+    pub fn owns(&self, k: &TaskVm) -> bool {
+        Self::of_task(k).as_ref() == Some(self)
+    }
+
+    pub fn repo(&self) -> Option<&str> {
+        match self {
+            Self::Repo(r) => Some(r),
+            Self::Local(_) => None,
+        }
+    }
+
+    pub fn is_local(&self) -> bool {
+        matches!(self, Self::Local(_))
+    }
+
+    /// The name shown for the project: the repository, or the folder's
+    /// name as its local task spells it (else the stored path).
+    pub fn label(&self, tasks: &[TaskVm]) -> String {
+        match self {
+            Self::Repo(r) => r.clone(),
+            Self::Local(p) => tasks
+                .iter()
+                .filter(|k| self.owns(k))
+                .find_map(|k| {
+                    let w = k.worktree.as_deref()?;
+                    let name = w.trim_end_matches(['\\', '/']).rsplit(['\\', '/']).next()?;
+                    (!name.is_empty() && !name.ends_with(':')).then(|| name.to_string())
+                })
+                .unwrap_or_else(|| p.clone()),
+        }
+    }
+
+    /// The saved panel state: `{"repo": name}` (as before) or `{"local": path}`.
+    pub fn state(&self) -> serde_json::Value {
+        match self {
+            Self::Repo(r) => serde_json::json!({ "repo": r }),
+            Self::Local(p) => serde_json::json!({ "local": p }),
+        }
+    }
+}
 
 /// Which recorded relation an edge stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -111,19 +193,19 @@ fn owner<'a>(t: &str, task_id: Option<&str>, tasks: &'a [TaskVm]) -> Option<&'a 
         .or_else(|| task_id.and_then(|id| tasks.iter().find(|k| k.id == id)))
 }
 
-/// The repository a terminal belongs to, from explicit records only.
+/// The task whose project a terminal belongs to, from explicit records only.
 fn project_of<'a>(
     id: &str,
     tasks: &'a [TaskVm],
     terminals: &'a [TerminalVm],
     seen: &mut HashSet<String>,
-) -> Option<&'a str> {
+) -> Option<&'a TaskVm> {
     if !seen.insert(id.to_string()) {
         return None; // parent cycle
     }
     let term = terminals.iter().find(|t| t.id == id);
     if let Some(k) = owner(id, term.and_then(|t| t.task_id.as_deref()), tasks) {
-        return k.repo.as_deref();
+        return Some(k);
     }
     let term = term?;
     if let Some(k) = term
@@ -131,7 +213,7 @@ fn project_of<'a>(
         .as_deref()
         .and_then(|p| tasks.iter().find(|k| k.id == p))
     {
-        return k.repo.as_deref();
+        return Some(k);
     }
     term.parent_terminal
         .as_deref()
@@ -139,7 +221,8 @@ fn project_of<'a>(
         .and_then(|p| project_of(p, tasks, terminals, seen))
 }
 
-/// Build the graph of `repo` from the workspace snapshot.
+/// Build the graph of the repository `repo` from the workspace snapshot.
+#[cfg(test)]
 pub fn build(
     repo: &str,
     registered: bool,
@@ -147,11 +230,28 @@ pub fn build(
     terminals: &[TerminalVm],
     label: &dyn Fn(&TerminalVm) -> String,
 ) -> ProjectGraph {
-    let in_repo = |id: &str| project_of(id, tasks, terminals, &mut HashSet::new()) == Some(repo);
-    let project_tasks: Vec<&TaskVm> = tasks
-        .iter()
-        .filter(|k| k.repo.as_deref() == Some(repo))
-        .collect();
+    build_for(
+        &ProjectKey::Repo(repo.to_string()),
+        registered,
+        tasks,
+        terminals,
+        label,
+    )
+}
+
+/// Build the graph of `key` (a repository or a local folder) from the
+/// workspace snapshot.
+pub fn build_for(
+    key: &ProjectKey,
+    registered: bool,
+    tasks: &[TaskVm],
+    terminals: &[TerminalVm],
+    label: &dyn Fn(&TerminalVm) -> String,
+) -> ProjectGraph {
+    let in_repo = |id: &str| {
+        project_of(id, tasks, terminals, &mut HashSet::new()).is_some_and(|k| key.owns(k))
+    };
+    let project_tasks: Vec<&TaskVm> = tasks.iter().filter(|k| key.owns(k)).collect();
 
     // Duplicate ids: in podd's list, or claimed by two tasks.
     let mut duplicates = Vec::new();
@@ -413,7 +513,7 @@ pub fn build(
         })
         .collect();
     ProjectGraph {
-        repo: repo.to_string(),
+        repo: key.label(tasks),
         known: registered || !project_tasks.is_empty(),
         tasks: project_tasks.len(),
         cols: next as usize,

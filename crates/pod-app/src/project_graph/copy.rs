@@ -153,3 +153,86 @@ pub fn task_text(title: Option<&str>, group: Option<&str>) -> String {
         None => task,
     }
 }
+
+// ---- local folder entry point -------------------------------------------------
+
+pub fn local_action_label(name: &str) -> String {
+    format!("{name} 로컬 폴더 {ACTION}")
+}
+
+pub fn local_action_tip(name: &str) -> String {
+    format!("{name} 폴더의 에이전트, 연결과 에이전트 기록 보기")
+}
+
+// ---- agent history (history.rs, history_view.rs) -----------------------------
+
+pub const HISTORY: &str = "에이전트 기록";
+pub const HISTORY_HINT: &str = "이 저장소의 작업에서 Pod가 실행한 에이전트(종료된 것 포함)와, 저장소·작업 폴더에서 찾은 Claude Code·Codex 세션을 최근 순으로 보여 줍니다. 다른 앱에서 시작한 세션도 같은 기록 폴더를 쓰면 표시됩니다.";
+pub const HISTORY_HINT_LOCAL: &str = "이 폴더의 로컬 작업에서 Pod가 실행한 에이전트(종료된 것 포함)와, 이 폴더에서 찾은 Claude Code·Codex 세션을 최근 순으로 보여 줍니다. 다른 앱에서 시작한 세션도 같은 기록 폴더를 쓰면 표시됩니다.";
+pub const HISTORY_EMPTY: &str = "이 프로젝트의 에이전트 기록이 없습니다.";
+pub const HISTORY_LOADING: &str = "발견된 세션을 불러오는 중… Pod의 기록은 아래에 표시됩니다.";
+pub const HISTORY_UNAVAILABLE: &str =
+    "발견된 세션을 불러오지 못했습니다 — Pod의 기록만 표시합니다.";
+pub const HISTORY_OFF: &str = "세션 찾기가 꺼져 있어 Pod 밖에서 시작한 세션은 보이지 않습니다. 켜면 Claude Code·Codex의 세션 기록(폴더, 시간, 제목)을 이 PC에서 읽기만 합니다.";
+pub const HISTORY_NOT_SCANNED: &str = "아직 세션을 찾지 않았습니다.";
+pub const HISTORY_TRUNCATED: &str =
+    "한도에 걸려 일부 세션 기록만 읽었습니다. 다시 찾으면 나머지를 읽습니다.";
+pub const HISTORY_RETRY: &str = "다시 시도";
+pub const HISTORY_RESCAN_NAME: &str = "세션 다시 찾기";
+pub const RUNNING_POD: &str = "실행 중 (Pod)";
+pub const EXITED: &str = "종료됨";
+pub const LOST: &str = "연결 끊김";
+pub const ORIGIN_POD: &str = "Pod";
+pub const ORIGIN_OUTSIDE: &str = "Pod 밖 기록";
+
+pub fn exited(code: i32) -> String {
+    format!("{EXITED} (코드 {code})")
+}
+
+/// `Pod 밖 기록 (vscode)`: how the agent's store says it was started.
+pub fn origin_outside(origin: &str) -> String {
+    format!("{ORIGIN_OUTSIDE} ({origin})")
+}
+
+pub fn session_ref(agent: &str, short_id: &str) -> String {
+    format!("{agent} 세션 {short_id}")
+}
+
+/// `마지막 활동 3분 전`.
+pub fn last_activity(ms: Option<u64>, now: u64) -> String {
+    let Some(ms) = ms else {
+        return "마지막 활동 -".into();
+    };
+    let d = now.saturating_sub(ms) / 1000;
+    let ago = match d {
+        0..60 => "방금".to_string(),
+        60..3600 => format!("{}분 전", d / 60),
+        3600..86_400 => format!("{}시간 전", d / 3600),
+        _ => format!("{}일 전", d / 86_400),
+    };
+    format!("마지막 활동 {ago}")
+}
+
+pub fn open_entry(title: &str) -> String {
+    format!("{title} {OPEN_TERMINAL}")
+}
+
+pub fn resume_entry(title: &str) -> String {
+    format!("{title} 세션 재개")
+}
+
+pub const HISTORY_UNFOLD: &str = "펼치기";
+pub const HISTORY_FOLD: &str = "접기";
+
+/// `에이전트 기록 · 3`
+pub fn history_heading(n: usize) -> String {
+    format!("{HISTORY} · {n}")
+}
+
+pub fn history_toggle_name(open: bool, n: usize) -> String {
+    if open {
+        format!("{HISTORY} {n}개 접기")
+    } else {
+        format!("{HISTORY} {n}개 펼치기")
+    }
+}

@@ -39,6 +39,10 @@ pod-process = { path = "../pod-process" }
 # explicit A2A peer section. Workspace crate; its third-party crates are
 # already in the lock through the GPUI stack.
 pod-a2a = { path = "../pod-a2a" }
+# Component-aware path comparison (`matching::{norm_path, is_within}`) for the
+# project agent history: the same rules podd uses for session cwds. Workspace
+# crate, already in the tree through pod-client → pod-protocol.
+pod-discover = { path = "../pod-discover" }
 anyhow = "1"
 futures = "0.3"
 serde = { version = "1", features = ["derive"] }

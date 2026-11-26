@@ -313,10 +313,25 @@ pub(crate) fn row_action_height(hit: f32, row: f32) -> f32 {
 impl Sidebar {
     /// An open project agent graph follows the repository row selected here.
     fn follow(&self, item: &SidebarItem, cx: &mut Context<Self>) {
-        if let SidebarItem::Repo(name, _, _) = item {
-            let _ = self
-                .ws
-                .update(cx, |w, cx| w.follow_project_selection(name, cx));
+        match item {
+            SidebarItem::Repo(name, _, _) => {
+                let _ = self
+                    .ws
+                    .update(cx, |w, cx| w.follow_project_selection(name, cx));
+            }
+            // A local folder task row is its folder's project row.
+            SidebarItem::Task(id) => {
+                let _ = self.ws.update(cx, |w, cx| {
+                    let key = w
+                        .task(id)
+                        .filter(|t| t.local)
+                        .and_then(crate::project_graph::model::ProjectKey::of_task);
+                    if let Some(key) = key {
+                        w.follow_project(key, cx);
+                    }
+                });
+            }
+            SidebarItem::Terminal(_) => {}
         }
     }
 }
@@ -670,6 +685,50 @@ impl Render for Sidebar {
                                             12.,
                                         ))
                                     })
+                                    // A local folder has no repository row: its task row
+                                    // carries the folder's graph and history action.
+                                    .when_some(
+                                        task.filter(|k| k.local).and_then(|k| {
+                                            let key =
+                                                crate::project_graph::model::ProjectKey::of_task(
+                                                    k,
+                                                )?;
+                                            Some((key.label(&w.tasks), key))
+                                        }),
+                                        |d, (name, key)| {
+                                            let ws = sidebar.ws.clone();
+                                            let qa = id.clone();
+                                            d.child(
+                                                pod_ui::IconButton::new(
+                                                    SharedString::from(format!(
+                                                        "graph-action-task-{id}"
+                                                    )),
+                                                    pod_ui::Icon::GitMerge,
+                                                    crate::project_graph::copy::local_action_label(
+                                                        &name,
+                                                    ),
+                                                )
+                                                .tooltip(
+                                                    crate::project_graph::copy::local_action_tip(
+                                                        &name,
+                                                    ),
+                                                )
+                                                .render(mode, move |window, cx| {
+                                                    cx.stop_propagation();
+                                                    let key = key.clone();
+                                                    let _ = ws.update(cx, |w, cx| {
+                                                        w.open_project(key, window, cx)
+                                                    });
+                                                })
+                                                .h(px(row_action_height(
+                                                    pod_ui::hit_area(),
+                                                    height,
+                                                )))
+                                                .flex_shrink_0()
+                                                .qa_id(move || format!("graph-action:task:{qa}")),
+                                            )
+                                        },
+                                    )
                                     .child(match badge {
                                         Some((n, fg, bg)) => {
                                             pod_ui::count_badge(n, fg, bg).into_any_element()

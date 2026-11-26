@@ -141,6 +141,7 @@ impl TaskVm {
                 group: t.group,
                 prompt: t.prompt,
                 pr: t.pr,
+                agent_session: t.agent_session,
                 id: t.id,
             });
         }
@@ -182,6 +183,9 @@ impl TaskVm {
             pr: v
                 .get("pr")
                 .and_then(|p| serde_json::from_value(p.clone()).ok()),
+            agent_session: v
+                .get("agent_session")
+                .and_then(|a| serde_json::from_value(a.clone()).ok()),
             id,
         })
     }

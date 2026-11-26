@@ -5158,6 +5158,7 @@ dependencies = [
  "pod-a2a",
  "pod-client",
  "pod-diff",
+ "pod-discover",
  "pod-editor",
  "pod-forge",
  "pod-orch",

@@ -677,6 +677,7 @@ mod tests {
             group: group.map(str::to_owned),
             prompt: None,
             pr: None,
+            agent_session: None,
         }
     }
 

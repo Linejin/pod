@@ -100,6 +100,9 @@ pub enum SourceEvent {
     /// The status stream (re)subscribed: orchestration events may have been
     /// missed, so the board re-reads its runs.
     OrchResync,
+    /// v12 `sessions.changed`: discovered sessions or discovery settings
+    /// changed; views showing them re-read `sessions.list`.
+    SessionsChanged,
 }
 
 /// A failed request: the JSON-RPC error code when the daemon answered one.
