@@ -2,6 +2,30 @@
 
 시작일: 2026-11-13 · 최근 기록: 2026-11-26
 
+## 현재 상태
+
+2026-11-26 기준. 인수인계용 요약이다. 변경 이력은 아래 날짜별 기록, 테스트 명령과 근거는 [기능 검증 결과](27-feature-validation-results.md)에 둔다. 제품 변경을 통합하거나 검증·빌드 상태가 바뀌면 이 요약을 갱신한다.
+
+| 항목 | 현재 상태 |
+|---|---|
+| 소스 | `development`가 통합 브랜치이며 작업 위치는 `pod-improvements` worktree다. 이 요약을 추가하기 직전 문서까지 포함한 기준은 `e78a1c0`이고, 검증된 제품 소스는 `2f149e99422feb05615f93e8252d2ddbf254423b`다. `main`의 확인된 기준은 `e3b4db8`이다. |
+| 검증된 Windows 빌드 | 이 worktree의 `target/verified-release/2f149e9/`에 `pod-app.exe`, `podd.exe`, `pod.exe`, `pod-holder.exe`, `pod-hook.exe`, ConPTY 동반 파일을 보관했다. 같은 폴더의 `SHA256.json`으로 7개 파일의 해시를 모두 대조했다. `target/`은 Git에서 제외된다. 이전 `build/development` worktree의 `a44a3e3`은 비교용 기준이다. |
+| 실행 환경 | 기록 시 기본 파이프는 이전 빌드의 데몬(PID 27504)에 연결돼 있었고 실행 중인 터미널이 1개였다. 검증된 새 데몬은 별도 환경에서 확인한 상태다. 현재 런타임을 확인할 때는 해당 파이프에 `pod server status --json`을 사용한다. |
+
+### 반영된 흐름
+
+- 로컬 폴더·Git 작업, Tailscale 원격 연결, CLI·채팅 전환, 프로젝트 관계 지도의 노드 펼침·줌·드래그가 통합됐다. 편집기 내장 브라우저, AI 사용 한도와 초기화 표시, 표준 외부 A2A 피어 조작의 사용법과 코드 진입점은 [기능 목차](features/README.md)에서 찾는다.
+- 첫 화면에서 기존 폴더를 직접 열 수 있다. 작업 삭제는 종료 대상과 파일 처리 범위를 확인한 뒤 진행한다. 이전 데몬이 로컬 폴더 생성을 지원하지 않으면 실행 전에 안내한다. [작업 사용법](features/workspaces/README.md)
+- 에이전트 화면에서 현재 프로젝트 기록을 열 수 있다. Pod 기록과 공유 Claude Code·Codex 저장소의 해당 프로젝트 세션을 함께 보며, 외부 검색 전에 미리보기 여부를 선택할 수 있다. 세션 재개 실패는 이전 터미널을 보존하고 중복 실행을 막으며, 세션 수가 같은 내용 변경도 갱신한다. [그래프와 기록](features/project-graph/README.md), [세션 찾기](18-session-discovery.md)
+- 좁은 창의 파일 검색 잘림, 스킴 없는 로컬 개발 주소, 재시작 시 빈 브라우저 탭 복원, 사용량 미확인 문구와 `pod-app --help` 동작을 수정했다. [편집기](features/editor/README.md), [사용 한도](features/usage/README.md)
+
+### 검증과 남은 범위
+
+- 세 Orca 워커가 화면에서 예상한 동작을 먼저 기록하고 실제 Windows 창에서 조작했다. 프로젝트 열기·삭제·이전 데몬 안내, 프로젝트 기록·미리보기·재개, 편집기·브라우저·사용량을 재검증했다. 릴리스 도움말과 데몬 동작은 격리 환경에서 별도로 확인했다. [통합 릴리스 Windows 재검증](27-feature-validation-results.md#통합-릴리스-windows-재검증)
+- 실 사용자 계정의 AI 공급자 재개·중복 보호, 다른 홈·앱 전용 저장소의 이력, 실제 두 장치 간 Tailscale, 브라우저 클립보드 붙여넣기·WebView 픽셀, 최종 빌드에서의 새 Git worktree 생성은 위 재검증 범위 밖이다. 테스트에서 확인한 가짜 공급자와 루프백 결과를 실제 계정이나 원격 장치 결과로 확대해 해석하지 않는다.
+- 최종 제품 변경은 설치 패키지나 서명 배포물로 다시 만들기 전이다. 초기 QA의 격리 예외, 남은 테스트 디렉터리, 워커 증거 경로는 [첫 사용 흐름 검증 기록](27-feature-validation-results.md#2026-11-26-첫-사용-흐름-windows-ui-검증)에 남겨 두었다.
+- 작업을 이어갈 때 `git status --short --branch`와 `git log -1 --oneline`으로 현재 브랜치를 먼저 확인한다. 새 기능은 사용자가 화면에서 예상하는 흐름과 통과 기준을 먼저 적고, 기능 지침을 읽은 뒤 별도 Orca worktree에서 작업한다. [기능 구현 전 검토](../CONTRIBUTING.md#기능-구현-전-검토), [첫 사용 회귀 절차](26-feature-validation.md#첫-사용-흐름-회귀-검증)
+
 ## 작업 기준
 
 - 통합 브랜치: `development`. 기존 통합 브랜치 `improvements/stability-foundation`의 `8cba947`에서 시작했다.

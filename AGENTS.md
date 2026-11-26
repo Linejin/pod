@@ -3,6 +3,11 @@
 This workstream implements the reviewed backlog in `docs/24-improvements.md`.
 Execution and integration records belong in `docs/25-improvement-execution.md`.
 
+When resuming work, read the [current status](docs/25-improvement-execution.md#현재-상태)
+and confirm the checkout and latest commit. The status section points to the
+validated build, verification evidence, and open limits. Update it when an
+integration, build, or verification changes the handoff.
+
 - The integration branch is `development`. Worker branches
   must start from its recorded baseline and use separate Orca worktrees.
 - Do not merge, cherry-pick, rebase, push, or otherwise write these changes to
