@@ -7,6 +7,7 @@ use gpui_kit::component::WindowExt;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::dialog::Dialog;
 use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
 use super::copy;
@@ -123,6 +124,13 @@ pub(super) const COMMANDS: &[CommandSpec] = &[
         detail: crate::strings::REGISTER_A_LOCAL_GIT_REPOSITORY,
         shortcut: None,
         run: |w, window, cx| w.open_repository(window, cx),
+    },
+    CommandSpec {
+        id: "open-folder",
+        label: crate::strings::OPEN_EXISTING_FOLDER,
+        detail: crate::strings::OPEN_EXISTING_FOLDER_DETAIL,
+        shortcut: None,
+        run: |w, window, cx| w.open_folder_dialog(None, window, cx),
     },
     CommandSpec {
         id: "terminal",
@@ -363,16 +371,25 @@ impl Workspace {
         });
     }
 
+    /// "저장소 열기" / "Git 저장소 등록": registers a Git checkout (`repo.add`).
+    /// It says up front that it is Git-only and where a plain folder goes; a
+    /// refused path (e.g. not a Git repository) offers "이 폴더를 그대로 열기",
+    /// the folder tab of New Task with that path. Nothing falls back on its own.
     pub(crate) fn open_repository(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        use crate::qa_marks::QaId;
         let input = cx.new(|cx| {
             InputState::new(window, cx).placeholder(crate::strings::LOCAL_GIT_REPOSITORY_PATH)
         });
         let busy = std::rc::Rc::new(std::cell::Cell::new(false));
         let error = std::rc::Rc::new(std::cell::RefCell::new(String::new()));
+        // The path the daemon refused: offered as an existing folder.
+        let refused = std::rc::Rc::new(std::cell::RefCell::new(None::<String>));
         let ws = cx.entity().downgrade();
         let focus = input.focus_handle(cx);
         let submit: Submit = {
-            let (input, busy, error) = (input.clone(), busy.clone(), error.clone());
+            let (input, busy, error, refused) =
+                (input.clone(), busy.clone(), error.clone(), refused.clone());
+            let ws = ws.clone();
             std::rc::Rc::new(move |window: &mut Window, cx: &mut App| {
                 if busy.replace(true) {
                     return;
@@ -380,6 +397,8 @@ impl Workspace {
                 let path = input.read(cx).value().trim().to_string();
                 let busy = busy.clone();
                 let error = error.clone();
+                let refused = refused.clone();
+                refused.borrow_mut().take();
                 let _ = ws.update(cx, |w, cx| {
                     let source = w.source.clone();
                     cx.spawn_in(window, async move |this, cx| {
@@ -393,7 +412,16 @@ impl Workspace {
                                     window.close_dialog(cx);
                                     w.touch(cx);
                                 }
-                                Ok(Err(e)) => *error.borrow_mut() = e.message,
+                                Ok(Err(e)) => {
+                                    *error.borrow_mut() = format!(
+                                        "{} {}",
+                                        crate::strings::REPO_ADD_FAILED,
+                                        e.message
+                                    );
+                                    if !path.is_empty() {
+                                        *refused.borrow_mut() = Some(path);
+                                    }
+                                }
                                 Err(_) => {
                                     *error.borrow_mut() =
                                         crate::strings::CONNECTION_CLOSED_RETRY_WHEN_CONNECTED
@@ -408,25 +436,84 @@ impl Workspace {
             })
         };
         submit_on_enter(&input, submit.clone(), window, cx);
-        window.open_dialog(cx, move |d: Dialog, _, _| {
+        window.open_dialog(cx, move |d: Dialog, _, cx| {
             let submit = submit.clone();
-            d.title(crate::strings::OPEN_REPOSITORY)
+            let tk = crate::theme::tokens();
+            let local_ok = ws.upgrade().is_some_and(|w| w.read(cx).caps.local_tasks);
+            let recover = refused.borrow().clone().filter(|_| local_ok);
+            let ws_folder = ws.clone();
+            d.title(crate::strings::REGISTER_GIT_REPOSITORY)
                 .w(px(560.))
-                .child(Input::new(&input))
                 .child(
                     div()
-                        .text_color(rgb(crate::theme::tokens().danger_fg))
-                        .child(error.borrow().clone()),
+                        .flex()
+                        .flex_col()
+                        .gap_2()
+                        .child(
+                            div()
+                                .text_sm()
+                                .text_color(rgb(tk.text_muted))
+                                .child(crate::strings::REPO_DIALOG_HELP),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .gap_2()
+                                .child(div().flex_1().child(Input::new(&input)))
+                                .child(crate::workspace::browse_button(
+                                    "repo-browse",
+                                    crate::strings::LOCAL_GIT_REPOSITORY_PATH,
+                                    busy.get(),
+                                    input.clone(),
+                                    error.clone(),
+                                )),
+                        )
+                        .child(
+                            div()
+                                .qa_id(|| "repo-error".into())
+                                .text_color(rgb(tk.danger_fg))
+                                .child(error.borrow().clone()),
+                        )
+                        .child(
+                            div()
+                                .text_xs()
+                                .text_color(rgb(tk.text_muted))
+                                .child(crate::strings::REPO_DIALOG_NOT_GIT),
+                        ),
                 )
-                .child(
-                    Button::new("repo-open")
-                        .label(if busy.get() {
-                            crate::strings::OPENING
-                        } else {
-                            crate::strings::OPEN
-                        })
-                        .primary()
-                        .on_click(move |_, window, cx| submit(window, cx)),
+                .footer(
+                    div()
+                        .flex()
+                        .justify_end()
+                        .gap_2()
+                        .child(
+                            div().qa_id(|| "repo-use-folder".into()).child(
+                                Button::new("repo-use-folder")
+                                    .label(if recover.is_some() {
+                                        crate::strings::USE_FOLDER_AS_IS
+                                    } else {
+                                        crate::strings::OPEN_EXISTING_FOLDER
+                                    })
+                                    .when(recover.is_none(), |b| b.ghost())
+                                    .on_click(move |_, window, cx| {
+                                        window.close_dialog(cx);
+                                        let folder = recover.clone();
+                                        let _ = ws_folder.update(cx, |w, cx| {
+                                            w.open_folder_dialog(folder, window, cx)
+                                        });
+                                    }),
+                            ),
+                        )
+                        .child(
+                            Button::new("repo-open")
+                                .label(if busy.get() {
+                                    crate::strings::OPENING
+                                } else {
+                                    crate::strings::OPEN
+                                })
+                                .primary()
+                                .on_click(move |_, window, cx| submit(window, cx)),
+                        ),
                 )
         });
         focus.focus(window, cx);

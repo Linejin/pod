@@ -3,7 +3,7 @@
 
 pub const NEW_TASK: &str = "새 작업";
 pub const OPEN_REPOSITORY: &str = "저장소 열기";
-pub const REGISTER_A_LOCAL_GIT_REPOSITORY: &str = "로컬 Git 저장소 추가";
+pub const REGISTER_A_LOCAL_GIT_REPOSITORY: &str = "Git 저장소 등록 · 작업마다 별도 worktree";
 pub const NEW_TERMINAL: &str = "새 터미널";
 pub const SETTINGS: &str = "설정";
 pub const CURRENT_BRANCH: &str = "현재 브랜치";
@@ -70,7 +70,6 @@ pub const TASK_NAME_E_G_FIX_LOGIN_BRANCH_POD_NAME: &str = "작업명 (예: fix-l
 pub const OPTIONAL_FIRST_PROMPT_CLAUDE_CODEX: &str = "첫 요청 (선택, claude / codex)";
 
 pub const CREATING: &str = "만드는 중…";
-pub const CREATE: &str = "만들기";
 pub const ENTER_A_TASK_NAME: &str = "작업 이름을 입력하세요.";
 pub const CHOOSE_A_REPOSITORY_OR_ENTER_ITS_PATH: &str = "저장소를 선택하거나 경로를 입력하세요.";
 pub const CONNECTION_CLOSED_WHILE_ADDING_REPOSITORY: &str =
@@ -92,7 +91,8 @@ pub const KEEP_TASK: &str = "작업 유지";
 pub const GRID: &str = "격자";
 pub const ARRANGE_OPEN_PANELS_IN_A_GRID_CTRL_SHIFT_G: &str = "패널 격자 정렬 (Ctrl+Shift+G)";
 pub const TASK_107: &str = "+ 작업";
-pub const NEW_TASK_GIT_WORKTREE_AGENT_TERMINAL: &str = "새 작업: Git 작업 폴더와 에이전트 터미널";
+pub const NEW_TASK_GIT_WORKTREE_AGENT_TERMINAL: &str =
+    "새 작업 (Ctrl+N): 기존 폴더 그대로 또는 Git worktree와 터미널";
 pub const NEW: &str = "+ 터미널";
 pub const NEW_TERMINAL_CTRL_SHIFT_T: &str = "새 터미널 (Ctrl+Shift+T)";
 pub const CONNECTION_LOST: &str = "연결 끊김";
@@ -104,7 +104,7 @@ pub const STATUS: &str = "상태";
 pub const TASK_DETAILS: &str = "작업 상세";
 pub const ADD_SHELL_TERMINAL: &str = "셸 터미널 추가";
 pub const CONNECTING_TO_PODD_STARTING_IT_IF_NEEDED: &str = "podd에 연결하는 중…";
-pub const A_CLEAR_SPACE_FOR_YOUR_NEXT_TASK: &str = "첫 저장소를 열어 보세요";
+pub const A_CLEAR_SPACE_FOR_YOUR_NEXT_TASK: &str = "프로젝트 폴더를 열어 보세요";
 pub const CONNECTING_TO_YOUR_WORKSPACE: &str = "작업 공간에 연결하는 중";
 pub const EMPTY_NO_TASK_TITLE: &str = "첫 작업을 만들어 보세요";
 pub const EMPTY_NO_TASK: &str =
@@ -112,7 +112,7 @@ pub const EMPTY_NO_TASK: &str =
 pub const EMPTY_PICK_TASK_TITLE: &str = "작업을 선택해 계속하세요";
 pub const EMPTY_PICK_TASK: &str = "사이드바에서 작업의 터미널을 열거나 새 작업을 만드세요.";
 pub const OPEN_A_REPOSITORY_CREATE_A_TASK_OR_RETURN_TO_AN_EXISTING_TERMINAL: &str =
-    "작업마다 공간을 나누고 터미널을 함께 관리합니다.";
+    "기존 폴더는 그대로 열어 사용합니다. Git 저장소를 등록하면 작업마다 별도 worktree를 만듭니다.";
 pub const YOUR_TERMINALS_KEEP_RUNNING_WHILE_POD_RECONNECTS_LAST_OUTPUT_AND_: &str =
     "다시 연결하는 동안에도 터미널은 실행됩니다. 마지막 출력과 상태를 보관합니다.";
 
@@ -273,3 +273,47 @@ pub fn field_label(key: &str) -> &str {
 }
 
 pub const ATTACHING: &str = "연결 중…";
+
+// ---- Opening a project: existing folder vs. Git checkout (docs/08 §9) ----
+pub const OPEN_EXISTING_FOLDER: &str = "기존 폴더 열기";
+pub const OPEN_EXISTING_FOLDER_DETAIL: &str =
+    "폴더를 그대로 사용 · Git 초기화·브랜치·worktree 없음";
+pub const REGISTER_GIT_REPOSITORY: &str = "Git 저장소 등록";
+pub const REPO_DIALOG_HELP: &str = "Git 저장소를 등록합니다. 새 작업마다 이 저장소에서 브랜치와 별도 worktree 폴더를 만들고, 원래 체크아웃은 바꾸지 않습니다.";
+pub const REPO_DIALOG_NOT_GIT: &str =
+    "Git이 아닌 일반 폴더는 등록하지 않고 기존 폴더 열기로 그대로 사용할 수 있습니다.";
+pub const REPO_ADD_FAILED: &str = "Git 저장소로 등록하지 못했습니다.";
+pub const USE_FOLDER_AS_IS: &str = "이 폴더를 그대로 열기";
+pub const BROWSE: &str = "찾아보기…";
+pub const TASK_KIND: &str = "작업 종류";
+pub const TASK_KIND_GIT: &str = "Git 작업";
+pub const TASK_KIND_LOCAL: &str = "로컬 폴더";
+pub const GIT_TASK_HELP: &str = "등록한 Git 저장소에서 새 브랜치와 별도 worktree 폴더를 만듭니다. 원래 체크아웃은 바꾸지 않습니다.";
+pub const LOCAL_TASK_HELP: &str = "선택한 폴더에서 그대로 실행합니다. Git 초기화, 브랜치, worktree를 만들지 않으며 작업을 제거해도 폴더와 파일은 보존됩니다.";
+pub const EXISTING_FOLDER: &str = "기존 로컬 폴더";
+pub const EXISTING_FOLDER_PATH: &str = "기존 로컬 폴더 경로";
+pub const ENTER_AN_EXISTING_FOLDER: &str = "기존 로컬 폴더 경로를 입력하세요.";
+pub const LOCAL_TASK_NAME: &str = "작업명 (비우면 폴더 이름)";
+pub const CREATE_AND_OPEN_SHELL: &str = "만들고 셸 열기";
+pub const CREATE_AND_START_CLAUDE: &str = "만들고 Claude 시작";
+pub const CREATE_AND_START_CODEX: &str = "만들고 Codex 시작";
+pub const LOCAL_TASKS_NEED_A_NEWER_PODD: &str = "연결된 podd가 기존 폴더 작업(task.createLocal)을 지원하지 않는 이전 버전입니다. Pod를 업데이트한 뒤 podd를 다시 시작하면 사용할 수 있습니다. Pod는 실행 중인 podd를 자동으로 종료하지 않으며, Git 저장소 등록은 계속 사용할 수 있습니다.";
+pub const LOCAL_TASKS_UNAVAILABLE: &str = "기존 폴더 작업을 사용할 수 없습니다";
+pub const REPO_ADD_FAILED_TRY_LOCAL: &str =
+    "Git 저장소로 등록하지 못했습니다. 일반 폴더라면 로컬 폴더로 그대로 사용할 수 있습니다.";
+pub const SWITCH_TO_LOCAL_FOLDER: &str = "로컬 폴더로 그대로 사용";
+
+// ---- Removing a task: confirm first, say what happens ----
+pub const REMOVE_TASK_CONFIRM_TITLE: &str = "작업을 삭제할까요?";
+pub const REMOVE_TASK_CONFIRM: &str = "작업 삭제";
+pub const REMOVE_STOPS_RUNNING_TERMINALS: &str = "실행 중인 터미널을 종료합니다:";
+pub const REMOVE_NO_RUNNING_TERMINAL: &str =
+    "실행 중인 터미널은 없습니다. 남은 터미널 기록을 정리합니다.";
+pub const REMOVE_LOCAL_KEEPS_FOLDER: &str =
+    "Pod 등록만 제거합니다. 원본 폴더와 파일은 그대로 보존합니다:";
+pub const REMOVE_GIT_DELETES_WORKTREE: &str =
+    "이 작업의 worktree 폴더를 삭제합니다 (커밋하지 않은 변경이 있으면 멈추고 다시 묻습니다):";
+pub const REMOVE_GIT_KEEPS_BRANCH: &str = "커밋은 브랜치에 남깁니다:";
+pub const REMOVE_GIT_DELETES_BRANCH: &str = "브랜치도 삭제합니다:";
+pub const REMOVE_UNSAVED_LOCAL: &str = "편집기에 저장하지 않은 파일이 있습니다. 삭제하면 저장하지 않은 편집만 버리고 디스크의 원본 파일은 그대로 둡니다:";
+pub const REMOVE_CANCEL_CHANGES_NOTHING: &str = "취소하면 작업, 터미널, 파일을 바꾸지 않습니다.";

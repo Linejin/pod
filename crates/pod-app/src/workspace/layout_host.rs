@@ -174,6 +174,7 @@ impl Workspace {
             }
             UiIntent::NewTask => self.open_new_task_dialog(window, cx),
             UiIntent::OpenRepository => self.open_repository(window, cx),
+            UiIntent::OpenFolder => self.open_folder_dialog(None, window, cx),
             UiIntent::OpenGates => self.open_gates(window, cx),
             UiIntent::OpenAgentTree => self.open_agent_tree(window, cx),
             UiIntent::OpenSettings => self.open_settings(window, cx),

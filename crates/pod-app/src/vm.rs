@@ -176,6 +176,10 @@ pub struct Capabilities {
     /// Protocol v6: fan-out groups with background `group.check`, gates with
     /// expiry (docs/11 §3.2–3.3) — the orchestration UI (P5).
     pub orch: bool,
+    /// `task.createLocal` exists: tasks on an existing folder (docs/08 §9).
+    /// Probed by name, not protocol number: an older podd with the same
+    /// protocol number lacks it.
+    pub local_tasks: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -19,7 +19,7 @@ use podd::client::Client;
 use podd::protocol::codes;
 use podd::transport::Transport;
 
-use super::control::{is_method_not_found, is_transport};
+use super::control::{is_method_not_found, is_transport, probe_caps};
 use super::events::{Lifecycle, lifecycle_action, orch_event};
 use super::input::send_input;
 use super::*;
@@ -418,6 +418,7 @@ fn control(case: &Value, defaults: &Value) -> Value {
         rename: true,
         review: true,
         orch: true,
+        local_tasks: true,
     };
     let (result, reply) = if case["cmd"] == "poll" {
         (c.poll(), Value::Null)
@@ -679,5 +680,64 @@ fn local_create_does_not_fall_back_to_git_on_an_old_daemon() {
     assert_eq!(
         sent[0]["params"],
         json!({"path":"C:/notes", "name":"notes", "agent":"shell"})
+    );
+}
+
+/// An older podd can report the same protocol number without
+/// `task.createLocal`: the (re)connect probe asks for the method by name,
+/// with params that cannot create anything, and reports it missing.
+#[test]
+fn connect_probes_create_local_by_name_without_side_effects() {
+    let old = FakeDaemon::new(
+        &json!({}),
+        &json!({
+            "task.list": {"error": {"code": codes::INVALID_PARAMS, "message": "bad params"}},
+            "terminal.rename": {"error": {"code": codes::INVALID_PARAMS, "message": "bad params"}},
+        }),
+    );
+    let caps = probe_caps(&mut old.client(), p::PROTOCOL_VERSION).expect("probe");
+    assert!(caps.tasks && caps.review && caps.orch);
+    assert!(!caps.local_tasks, "method not found: no folder tasks");
+
+    let new = FakeDaemon::new(
+        &json!({}),
+        &json!({
+            "task.list": {"error": {"code": codes::INVALID_PARAMS, "message": "bad params"}},
+            "terminal.rename": {"error": {"code": codes::INVALID_PARAMS, "message": "bad params"}},
+            "task.createLocal": {"error": {"code": codes::INVALID_PARAMS, "message": "missing field `path`"}},
+        }),
+    );
+    let caps = probe_caps(&mut new.client(), p::PROTOCOL_VERSION).expect("probe");
+    assert!(caps.local_tasks);
+    let sent = new.sent();
+    let probe = sent
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["method"] == "task.createLocal")
+        .expect("probed");
+    assert_eq!(probe["params"], json!({}));
+    // podd decodes params before doing anything; `{}` never decodes.
+    assert!(serde_json::from_value::<p::LocalTaskCreateParams>(json!({})).is_err());
+    assert!(
+        !sent
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["method"] == "task.create" || s["method"] == "repo.add"),
+        "no Git method is probed: {sent}"
+    );
+
+    // No task API at all: nothing more is asked.
+    let none = FakeDaemon::new(&json!({}), &json!({}));
+    let caps = probe_caps(&mut none.client(), 3).expect("probe");
+    assert!(!caps.tasks && !caps.local_tasks);
+    assert!(
+        !none
+            .sent()
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["method"] == "task.createLocal")
     );
 }
