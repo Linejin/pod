@@ -281,3 +281,167 @@ fn an_older_podd_without_create_local_is_explained_not_bypassed() {
     h.keys("enter");
     assert_eq!(calls(&h, "task.createLocal").len(), 1, "no retry");
 }
+
+// ---- unsaved-edit discard permission is scoped to one removal attempt ----
+
+/// A Git task whose worktree is a temp folder with one file.
+fn notes_worktree() -> (tempfile::TempDir, String) {
+    let dir = tempfile::tempdir().expect("temp dir");
+    std::fs::write(dir.path().join("notes.txt"), "원본\n").expect("file");
+    let wt = dir.path().to_string_lossy().replace('\\', "/");
+    (dir, wt)
+}
+
+fn seed_notes(b: &mut TestBackend, wt: &str) {
+    b.repos.push(crate::vm::RepoVm {
+        name: "sample".into(),
+        path: "C:/fixtures/sample".into(),
+        default_base: Some("main".into()),
+    });
+    let mut t = TestBackend::task("sample/notes", "notes", "sample", &["N1"]);
+    t.worktree = Some(wt.to_string());
+    t.worktree_exists = true;
+    b.tasks.push(t);
+    let mut term = TestBackend::terminal("N1", "notes shell", Some("sample/notes"), "idle");
+    term.cwd = wt.to_string();
+    b.terminals.push(term);
+}
+
+/// Opens notes.txt in the task's editor and types `text` (unsaved).
+fn edit_notes(
+    h: &mut Harness,
+    text: &'static str,
+) -> gpui_kit::Entity<pod_editor::EditorWorkspace> {
+    let ws = h.ws.clone();
+    h.cx.update(|window, cx| {
+        ws.update(cx, |w, cx| {
+            w.open_editor(
+                "sample/notes",
+                Some(("notes.txt".into(), 1, 1)),
+                false,
+                window,
+                cx,
+            )
+        })
+    });
+    h.settle();
+    let ed =
+        h.cx.update(|_, cx| {
+            ws.read(cx)
+                .live_editors()
+                .into_iter()
+                .find(|e| e.read(cx).task_id == "sample/notes")
+                .map(|e| e.read(cx).editor.clone())
+        })
+        .expect("editor");
+    h.cx.update(|window, cx| {
+        if let Some(st) = ed.read(cx).active_editor() {
+            st.update(cx, |s, cx| s.insert(text, window, cx));
+        }
+    });
+    h.settle();
+    assert_eq!(h.cx.update(|_, cx| ed.read(cx).dirty_paths().len()), 1);
+    ed
+}
+
+/// "저장하지 않고 삭제" on the confirmation, as the user clicks it.
+fn remove_without_saving(h: &mut Harness) {
+    let ws = h.ws.clone();
+    h.cx.update(|window, cx| {
+        ws.update(cx, |w, cx| {
+            w.request_remove_task("sample/notes".into(), false, window, cx)
+        })
+    });
+    h.settle();
+    click(h, "remove-task-ok");
+}
+
+fn permission_left(h: &mut Harness) -> bool {
+    let ws = h.ws.clone();
+    h.cx.update(|_, cx| ws.read(cx).removal_confirmed.contains("sample/notes"))
+}
+
+/// A later `task.removing` the app did not ask for (e.g. `pod task remove`).
+fn unrelated_removing(h: &mut Harness, wt: &str) {
+    let _ = h.backend.events.unbounded_send(SourceEvent::TaskRemoving {
+        id: "sample/notes".into(),
+        worktree: wt.into(),
+    });
+    h.settle();
+}
+
+#[test]
+fn a_refused_removal_does_not_leave_permission_to_discard_edits() {
+    use podd::protocol::codes;
+    for (code, cancel_force) in [(codes::TASK_DIRTY, true), (codes::INTERNAL_ERROR, false)] {
+        let (_dir, wt) = notes_worktree();
+        let mut h = Harness::new("entry-remove-scoped", |b| seed_notes(b, &wt));
+        let ed = edit_notes(&mut h, "지우면 안 되는 편집 ");
+        // podd refuses before announcing anything (preflight).
+        h.backend.remove_error = Some((code, "refused".into()));
+        remove_without_saving(&mut h);
+        assert_eq!(calls(&h, "task.remove"), ["task.remove sample/notes"]);
+        assert!(!permission_left(&mut h), "{code}: revoked with the answer");
+        if cancel_force {
+            assert!(h.dialog_open(), "the force prompt");
+            click(&mut h, "force-remove-cancel");
+            assert!(!h.dialog_open());
+            assert!(!permission_left(&mut h), "cancel grants nothing");
+        }
+        // Later, unrelated: the edits are saved, not discarded.
+        unrelated_removing(&mut h, &wt);
+        assert_eq!(h.cx.update(|_, cx| ed.read(cx).dirty_paths().len()), 0);
+        let disk = std::fs::read_to_string(std::path::Path::new(&wt).join("notes.txt")).unwrap();
+        assert!(
+            disk.contains("지우면 안 되는 편집"),
+            "{code}: edits kept: {disk}"
+        );
+        let ws = h.ws.clone();
+        let titles: Vec<String> = h.cx.update(|_, cx| {
+            ws.read(cx)
+                .toasts
+                .iter()
+                .map(|t| t.title.to_string())
+                .collect()
+        });
+        assert!(
+            titles
+                .iter()
+                .any(|t| t == crate::strings::TASK_REMOVING_SAVED),
+            "{titles:?}"
+        );
+    }
+}
+
+#[test]
+fn remove_anyway_carries_the_discard_choice_for_that_attempt_only() {
+    use podd::protocol::codes;
+    let (_dir, wt) = notes_worktree();
+    let mut h = Harness::new("entry-remove-force", |b| seed_notes(b, &wt));
+    edit_notes(&mut h, "버릴 편집 ");
+    h.backend.remove_error = Some((codes::TASK_DIRTY, "uncommitted changes".into()));
+    remove_without_saving(&mut h);
+    assert!(h.dialog_open(), "the force prompt");
+    // "그래도 삭제": podd announces, then removes.
+    h.backend.remove_error = None;
+    h.backend.announce_removal = true;
+    click(&mut h, "force-remove-ok");
+    assert_eq!(
+        calls(&h, "task.remove"),
+        [
+            "task.remove sample/notes",
+            "task.remove sample/notes --force"
+        ]
+    );
+    let disk = std::fs::read_to_string(std::path::Path::new(&wt).join("notes.txt")).unwrap();
+    assert_eq!(disk, "원본\n", "the user chose to discard: nothing written");
+    assert!(!permission_left(&mut h), "revoked after the forced attempt");
+    let ws = h.ws.clone();
+    let open = h.cx.update(|_, cx| {
+        ws.read(cx)
+            .live_editors()
+            .iter()
+            .any(|e| e.read(cx).task_id == "sample/notes")
+    });
+    assert!(!open, "editor closed with the task");
+}
