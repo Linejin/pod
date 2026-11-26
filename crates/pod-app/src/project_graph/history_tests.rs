@@ -242,12 +242,14 @@ fn outside_sessions_follow_folder_and_link_ownership() {
     linked.link = Some(CwdMatch {
         repo: Some("other".into()),
         task: Some("other/x".into()),
+        worktree: None,
     });
     // podd's own match (e.g. an 8.3 spelling the app cannot compare).
     let mut short = session(DiscoveredAgent::Claude, "short", r"C:\src\POD~1", 5);
     short.matched = CwdMatch {
         repo: Some("pod".into()),
         task: None,
+        worktree: None,
     };
     let list = listed(vec![vscode, worktree, nested, sibling, linked, short]);
 

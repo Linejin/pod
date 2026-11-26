@@ -909,10 +909,12 @@ fn discovered_sessions_match_the_baseline() {
         RepoPath {
             name: "demo",
             path: r"C:\src\demo",
+            linked: false,
         },
         RepoPath {
             name: "other",
             path: r"c:\SRC\other\",
+            linked: false,
         },
     ];
     let tasks = [TaskPath {

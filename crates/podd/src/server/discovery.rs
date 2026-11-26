@@ -59,7 +59,11 @@ fn match_session_cwd(
     }
     let rp: Vec<RepoPath> = repos
         .iter()
-        .map(|(n, p)| RepoPath { name: n, path: p })
+        .map(|(n, p)| RepoPath {
+            name: n,
+            path: p,
+            linked: false,
+        })
         .collect();
     let tp: Vec<TaskPath> = tasks
         .iter()
@@ -854,6 +858,7 @@ impl Daemon {
             CwdMatch {
                 repo: Some(rec.repo),
                 task: Some(rec.id),
+                worktree: None,
             }
         } else if !view.matched.is_empty() {
             view.matched.clone()
@@ -884,6 +889,7 @@ impl Daemon {
                 CwdMatch {
                     repo: Some(info.name),
                     task: None,
+                    worktree: None,
                 }
             } else {
                 again
@@ -1303,6 +1309,7 @@ mod tests {
             CwdMatch {
                 repo: Some("demo".into()),
                 task: Some("demo/t".into()),
+                worktree: None,
             },
         );
         s.links.insert("codex:bbbb".into(), CwdMatch::default());
