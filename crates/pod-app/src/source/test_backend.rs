@@ -38,6 +38,8 @@ impl PoddSource {
             rpc: None,
             local_unsupported: false,
             repo_add_error: None,
+            remove_error: None,
+            announce_removal: false,
             next: 1,
         };
         (
@@ -79,6 +81,10 @@ pub(crate) struct TestBackend {
     pub local_unsupported: bool,
     /// Refuse `repo.add` with this message (e.g. "is not a git repository").
     pub repo_add_error: Option<String>,
+    /// Refuse `task.remove` with (code, message), e.g. `TASK_DIRTY`.
+    pub remove_error: Option<(i64, String)>,
+    /// Send `task.removing` before answering a successful `task.remove`.
+    pub announce_removal: bool,
     next: u32,
 }
 
@@ -261,8 +267,34 @@ impl TestBackend {
                     self.calls.push(format!("terminal.rename {id} {name}"));
                     let _ = r.send(Ok(()));
                 }
-                Cmd::TaskRemove(task, _, _, r) => {
-                    self.calls.push(format!("task.remove {task}"));
+                Cmd::TaskRemove(task, force, _, r) => {
+                    self.calls.push(if force {
+                        format!("task.remove {task} --force")
+                    } else {
+                        format!("task.remove {task}")
+                    });
+                    if let Some((code, message)) = self.remove_error.clone() {
+                        // A preflight refusal: podd answers before any task.removing.
+                        let _ = r.send(Err(SourceError {
+                            code: Some(code),
+                            message,
+                        }));
+                        continue;
+                    }
+                    if self.announce_removal {
+                        // As podd does before deleting a worktree.
+                        let worktree = self
+                            .tasks
+                            .iter()
+                            .find(|t| t.id == task)
+                            .and_then(|t| t.worktree.clone())
+                            .unwrap_or_default();
+                        let _ = self.events.unbounded_send(SourceEvent::TaskRemoving {
+                            id: task.clone(),
+                            worktree,
+                        });
+                    }
+                    self.tasks.retain(|t| t.id != task);
                     let _ = r.send(Ok(Vec::new()));
                 }
                 Cmd::Ack(id) => {

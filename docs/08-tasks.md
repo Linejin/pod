@@ -291,7 +291,10 @@ Git 작업은 `kind`를 직렬화하지 않는다. 로컬 id는 `@local/NAME`, `
 폴더 삭제와 브랜치 유지·삭제 선택), 편집기의 저장하지 않은 파일을 표시한다.
 **작업 유지**는 아무 요청도 보내지 않아 작업·터미널·파일·편집 내용이 그대로 남는다.
 저장하지 않은 파일이 있으면 확인 버튼이 **저장하지 않고 삭제**가 되며, 이 버튼을 누를
-때만 그 편집을 버린다. Git 작업에서 데몬이 dirty·unpushed로 거절하면 기존의 **그래도
+때만 그 편집을 버린다. 편집을 버릴 권한은 그 삭제 요청 한 번에만 유효하다. 데몬이 미리
+거절하거나 오류·연결 끊김으로 끝나면 즉시 회수하고, **그래도 삭제**는 같은 선택으로 새
+요청 한 번을 보내며 취소는 아무 권한도 남기지 않는다. 따라서 나중에 관련 없는
+`task.removing`(예: `pod task remove`)이 오면 편집은 평소처럼 저장된다. Git 작업에서 데몬이 dirty·unpushed로 거절하면 기존의 **그래도
 삭제** 확인과 브랜치 삭제 선택을 그대로 사용한다.
 
 로컬 작업 제거는 등록과 연결된 터미널만 제거한다. **원본 폴더·파일은 삭제하지
@@ -333,6 +336,7 @@ Git 작업은 `kind`를 직렬화하지 않는다. 로컬 id는 `@local/NAME`, `
 | 작업 삭제…는 확인 창을 열고 취소 시 요청·편집 폐기 표시가 없으며 확인해야 삭제 | `removing_a_task_asks_first_and_cancel_changes_nothing` |
 | 이전 podd(능력 없음·`METHOD_NOT_FOUND`)는 안내하고 Git으로 대체하지 않음 | `an_older_podd_without_create_local_is_explained_not_bypassed`, `source::wire_tests::connect_probes_create_local_by_name_without_side_effects` |
 | 폴더 이름·요청 구성·삭제 문구 | `workspace::task_entry::tests` |
+| 편집 폐기 권한은 삭제 요청 한 번에만 유효: 사전 거절(`TASK_DIRTY` 후 그래도 삭제 취소, 일반 오류) 뒤 관련 없는 `task.removing`은 편집을 저장, 그래도 삭제는 그 요청에만 폐기 적용 | `a_refused_removal_does_not_leave_permission_to_discard_edits`, `remove_anyway_carries_the_discard_choice_for_that_attempt_only` |
 
 **2026-11-26 실행 결과 — `Linejin/fix-ui-project-entry`(기준 `development @ 057c36b`)**
 

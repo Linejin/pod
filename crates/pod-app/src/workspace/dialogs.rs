@@ -826,41 +826,75 @@ impl Workspace {
         });
     }
 
-    /// `task.remove`; a `TASK_DIRTY` refusal is shown with a "Remove anyway" choice.
+    /// One `task.remove` attempt; a `TASK_DIRTY` refusal is shown with a
+    /// "Remove anyway" choice.
+    ///
+    /// `discard`: the user chose "저장하지 않고 삭제" for this attempt. The
+    /// permission (`removal_confirmed`, read by `task.removing`) is granted
+    /// when this request is issued and revoked when its answer, an error or a
+    /// lost connection comes back, so a refused or failed attempt never leaves
+    /// it for a later, unrelated `task.removing` (e.g. `pod task remove`),
+    /// which then saves the edits as usual. "그래도 삭제" issues a new attempt
+    /// with the same choice; cancelling it grants nothing.
     fn remove_task(
         &mut self,
         id: String,
         force: bool,
         delete_branch: bool,
+        discard: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if discard {
+            self.removal_confirmed.insert(id.clone());
+        } else {
+            self.removal_confirmed.remove(&id);
+        }
         let rx = self.source.remove_task(&id, force, delete_branch);
         cx.spawn_in(window, async move |this, cx| {
-            let Ok(result) = rx.await else { return };
-            let _ = this.update_in(cx, |w, window, cx| match result {
-                Ok(terminals) => {
-                    for t in &terminals {
-                        w.close_panels_of(t, window, cx);
-                    }
-                    w.close_editor_of(&id, window, cx);
-                    w.tasks.retain(|t| t.id != id);
+            let answer = rx.await;
+            let _ = this.update_in(cx, |w, window, cx| {
+                // The attempt is over, whatever came back.
+                w.removal_confirmed.remove(&id);
+                let Ok(result) = answer else {
+                    // The client stopped before answering.
                     w.raise_toast(
-                        ToastKind::Success,
-                        crate::tr!(TASK_ID_REMOVED; id;),
-                        crate::tr!(TERMINALS_100; ; terminals.join(", ")),
+                        ToastKind::Error,
+                        crate::tr!(COULD_NOT_REMOVE_ID; id;),
+                        crate::strings::PODD_CLIENT_STOPPED,
                         cx,
                     );
+                    return;
+                };
+                match result {
+                    Ok(terminals) => {
+                        for t in &terminals {
+                            w.close_panels_of(t, window, cx);
+                        }
+                        w.close_editor_of(&id, window, cx);
+                        w.tasks.retain(|t| t.id != id);
+                        w.raise_toast(
+                            ToastKind::Success,
+                            crate::tr!(TASK_ID_REMOVED; id;),
+                            crate::tr!(TERMINALS_100; ; terminals.join(", ")),
+                            cx,
+                        );
+                    }
+                    Err(e) if e.code == Some(codes::TASK_DIRTY) => w.confirm_force_remove(
+                        id.clone(),
+                        delete_branch,
+                        discard,
+                        e.message,
+                        window,
+                        cx,
+                    ),
+                    Err(e) => w.raise_toast(
+                        ToastKind::Error,
+                        crate::tr!(COULD_NOT_REMOVE_ID; id;),
+                        e.message,
+                        cx,
+                    ),
                 }
-                Err(e) if e.code == Some(codes::TASK_DIRTY) => {
-                    w.confirm_force_remove(id.clone(), delete_branch, e.message, window, cx)
-                }
-                Err(e) => w.raise_toast(
-                    ToastKind::Error,
-                    crate::tr!(COULD_NOT_REMOVE_ID; id;),
-                    e.message,
-                    cx,
-                ),
             });
         })
         .detach();
@@ -870,6 +904,7 @@ impl Workspace {
         &mut self,
         id: String,
         delete_branch: bool,
+        discard: bool,
         reason: String,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -894,11 +929,11 @@ impl Workspace {
                         .flex()
                         .justify_end()
                         .gap_2()
-                        .child(Button::new("force-cancel").label(crate::strings::KEEP_TASK).on_click(|_, window, cx| window.close_dialog(cx)))
-                        .child(Button::new("force-ok").label(crate::strings::REMOVE_ANYWAY).danger().on_click(move |_, window, cx| {
+                        .child(div().qa_id(|| "force-remove-cancel".into()).child(Button::new("force-cancel").label(crate::strings::KEEP_TASK).on_click(|_, window, cx| window.close_dialog(cx))))
+                        .child(div().qa_id(|| "force-remove-ok".into()).child(Button::new("force-ok").label(crate::strings::REMOVE_ANYWAY).danger().on_click(move |_, window, cx| {
                             window.close_dialog(cx);
-                            let _ = ws_ok.update(cx, |w, cx| w.remove_task(id_ok.clone(), true, delete_branch, window, cx));
-                        })),
+                            let _ = ws_ok.update(cx, |w, cx| w.remove_task(id_ok.clone(), true, delete_branch, discard, window, cx));
+                        }))),
                 )
         });
     }
@@ -982,15 +1017,14 @@ impl Workspace {
                                     .danger()
                                     .on_click(move |_, window, cx| {
                                         window.close_dialog(cx);
+                                        // With unsaved files, task.removing of this
+                                        // attempt closes the editor without saving.
                                         let _ = ws_ok.update(cx, |w, cx| {
-                                            if unsaved {
-                                                // task.removing then closes the editor without saving.
-                                                w.removal_confirmed.insert(id_ok.clone());
-                                            }
                                             w.remove_task(
                                                 id_ok.clone(),
                                                 false,
                                                 delete_branch,
+                                                unsaved,
                                                 window,
                                                 cx,
                                             )
