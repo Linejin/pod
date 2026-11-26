@@ -37,7 +37,10 @@ mod worktrees;
 /// `(name, path, linked)` of repository roots and `(id, repo, worktree)` of
 /// tasks, paths [`crate::git::normalize`]d. `linked` roots are a registered
 /// repository's linked Git worktrees ([`add_linked_roots`]).
-type MatchInputs = (Vec<(String, String, bool)>, Vec<(String, String, String)>);
+type MatchInputs = (Vec<(String, String, bool)>, TaskInputs);
+
+/// `(id, repo, worktree)` of tasks.
+type TaskInputs = Vec<(String, String, String)>;
 
 /// Adds each registered repository's linked worktree roots as extra roots of
 /// that repository (docs/18 §4). While discovery is off nothing is read.
@@ -551,7 +554,7 @@ impl Daemon {
 
     /// Repositories and task worktrees for cwd matching.
     fn match_inputs(&self) -> MatchInputs {
-        let (repos, tasks): (Vec<(String, String)>, Vec<(String, String, String)>) = {
+        let (repos, tasks): (Vec<(String, String)>, TaskInputs) = {
             let reg = self.registry.lock().unwrap();
             (
                 reg.repos
