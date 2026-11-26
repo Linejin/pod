@@ -320,13 +320,39 @@ fn the_compact_aggregate_shows_remaining_and_time_to_reset() {
         NOW_MS,
     )];
     let agg = model::aggregate(&none);
-    assert_eq!((agg.text.as_str(), agg.lead), ("한도 없음", None));
+    assert_eq!((agg.text.as_str(), agg.lead), ("정보 없음", None));
 }
 
 fn ready(now: u64) -> Provider {
     match samples::codex_ok(now) {
         CodexRead::Ok { snapshot, .. } => Provider::Ready(snapshot),
         _ => unreachable!(),
+    }
+}
+
+#[test]
+fn unavailable_usage_never_implies_unlimited_quota() {
+    for provider in [
+        Provider::NotInstalled,
+        Provider::NotConnected,
+        Provider::NoLimits,
+        Provider::Failed {
+            error: "offline".into(),
+            last: None,
+            at_ms: NOW_MS,
+        },
+    ] {
+        let views = vec![ServiceView::build(ServiceId::Codex, &provider, NOW_MS)];
+        let agg = model::aggregate(&views);
+        assert_eq!(agg.text, "정보 없음");
+        assert!(!agg.sentence.contains("한도 없음"));
+        for plan in [EntryPlan::Full, EntryPlan::Medium, EntryPlan::Compact] {
+            assert!(
+                entry_segments(&views, plan)
+                    .iter()
+                    .all(|(_, text, _)| !text.contains("한도 없음"))
+            );
+        }
     }
 }
 
@@ -747,7 +773,7 @@ fn entry_text_per_width() {
         &Provider::NotInstalled,
         NOW_MS,
     )];
-    assert_eq!(entry_segments(&none, EntryPlan::Compact)[0].1, "한도 없음");
+    assert_eq!(entry_segments(&none, EntryPlan::Compact)[0].1, "정보 없음");
     assert_eq!(entry_segments(&none, EntryPlan::Full)[0].1, "설치 안 됨");
 }
 

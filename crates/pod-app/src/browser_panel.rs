@@ -5,7 +5,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use futures::{StreamExt, channel::mpsc};
 use gpui_kit::base::Disableable;
-use gpui_kit::base::dock::{Panel, PanelEvent};
+use gpui_kit::base::dock::{Panel, PanelEvent, PanelState};
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::dock::{DockPlacement, PanelId, panel_handle};
 use gpui_kit::component::input::{Input, InputEvent, InputState};
@@ -17,7 +17,7 @@ use crate::workspace::Workspace;
 
 mod native;
 
-const PANEL_NAME: &str = "PodBrowser";
+pub(crate) const PANEL_NAME: &str = "PodBrowser";
 const TITLE: &str = "웹 브라우저";
 const OPEN_ERROR: &str = "페이지를 열지 못했습니다. 주소와 개발 서버 상태를 확인하세요.";
 
@@ -44,7 +44,52 @@ fn http_address(input: &str) -> Option<url::Url> {
         return None;
     }
     let url = url::Url::parse(input).ok()?;
-    (matches!(url.scheme(), "http" | "https") && url.host().is_some()).then_some(url)
+    (matches!(url.scheme(), "http" | "https")
+        && url.host().is_some()
+        && url.username().is_empty()
+        && url.password().is_none())
+    .then_some(url)
+}
+
+/// Address-bar convenience only; redirects/native navigation use the strict
+/// HTTP(S) validator above so a disallowed scheme never becomes a host.
+fn address_input(input: &str) -> Option<url::Url> {
+    let input = input.trim();
+    if let Some(url) = http_address(input) {
+        return Some(url);
+    }
+    if input.is_empty()
+        || input.chars().any(char::is_whitespace)
+        || input.contains('\\')
+        || input.starts_with(['/', '?', '#'])
+        || input.contains("://")
+    {
+        return None;
+    }
+    let authority = input.split(['/', '?', '#']).next()?;
+    // A colon can be a port only on an unambiguous host (or bracketed IPv6).
+    // In particular javascript:123, data:123 and file:123 stay disallowed.
+    if authority.contains(':') && !authority.starts_with('[') {
+        let (host, port) = authority.rsplit_once(':')?;
+        if !(host.eq_ignore_ascii_case("localhost") || host.contains('.'))
+            || port.is_empty()
+            || !port.chars().all(|c| c.is_ascii_digit())
+        {
+            return None;
+        }
+    }
+    let url = http_address(&format!("https://{input}"))?;
+    let loopback = match url.host()? {
+        url::Host::Domain(host) => {
+            host.eq_ignore_ascii_case("localhost") || host.ends_with(".localhost")
+        }
+        url::Host::Ipv4(ip) => ip.is_loopback(),
+        url::Host::Ipv6(ip) => ip.is_loopback(),
+    };
+    if loopback {
+        return http_address(&format!("http://{input}"));
+    }
+    Some(url)
 }
 
 fn viewport(bounds: Bounds<Pixels>, scale: f32) -> Option<RECT> {
@@ -95,7 +140,7 @@ impl BrowserPanel {
             pending: None,
             browser: None,
             starting: false,
-            status: "웹 주소를 입력하고 Enter를 누르세요.".into(),
+            status: "웹 주소를 입력하고 Enter를 누르세요. 재시작 시 탭만 복원되며 주소는 저장하지 않습니다.".into(),
             back: false,
             forward: false,
             surface: Rc::default(),
@@ -117,8 +162,8 @@ impl BrowserPanel {
 
     fn open_address(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let input = self.address.read(cx).value();
-        let Some(url) = http_address(&input) else {
-            self.status = "http:// 또는 https:// 주소를 입력하세요.".into();
+        let Some(url) = address_input(&input) else {
+            self.status = "웹 주소를 입력하세요 (예: localhost:3000). 다른 스킴과 사용자 정보가 포함된 주소는 열 수 없습니다.".into();
             cx.notify();
             return;
         };
@@ -270,6 +315,12 @@ impl Panel for BrowserPanel {
         PANEL_NAME
     }
 
+    fn dump(&self, _: &App) -> PanelState {
+        // Workspace chrome only. Do not serialize address/input/history or
+        // implicitly connect to the last page when the workspace restarts.
+        PanelState::new(PANEL_NAME)
+    }
+
     fn on_removed(&mut self, _: &mut Window, cx: &mut Context<Self>) {
         self.events.close_channel();
         self.browser = None;
@@ -284,6 +335,21 @@ impl Panel for BrowserPanel {
             });
         });
     }
+}
+
+pub(crate) fn build_panel(
+    _: gpui_kit::component::dock::PanelBuildContext,
+    window: &mut Window,
+    cx: &mut App,
+) -> std::sync::Arc<dyn gpui_kit::component::dock::BasePanelView> {
+    let globals = cx.global::<crate::workspace::AppGlobals>();
+    let (workspace, restore) = (globals.workspace.clone(), globals.restore.clone());
+    let panel = cx.new(|cx| BrowserPanel::new(workspace, window, cx));
+    restore
+        .borrow_mut()
+        .built
+        .push(crate::workspace::RestoredPanel::Browser(panel.downgrade()));
+    panel_handle(panel)
 }
 
 impl gpui_kit::component::dock::Panel for BrowserPanel {
@@ -450,7 +516,7 @@ mod tests {
     use gpui_kit::component::WindowExt;
     use gpui_kit::{Bounds, Entity, point, px, size};
 
-    use super::{BrowserPanel, http_address, viewport};
+    use super::{BrowserPanel, address_input, http_address, viewport};
     use crate::native_qa::{Harness, seed_two_tasks};
 
     fn open(h: &mut Harness) -> Entity<BrowserPanel> {
@@ -527,9 +593,107 @@ mod tests {
             "https://example.org/a\nb",
             "ms-settings:",
             "http://",
+            "https://user:password@example.org",
+            "http://user@localhost:3000",
         ] {
             assert!(http_address(address).is_none(), "{address}");
         }
+    }
+
+    #[test]
+    fn address_bar_defaults_only_unambiguous_hosts() {
+        for (input, expected) in [
+            (" localhost:3000 ", "http://localhost:3000/"),
+            ("127.0.0.1:3000/path?q=1", "http://127.0.0.1:3000/path?q=1"),
+            ("[::1]:8080", "http://[::1]:8080/"),
+            ("example.org/path", "https://example.org/path"),
+            ("example.org/@name", "https://example.org/@name"),
+            ("example.org:8443", "https://example.org:8443/"),
+            ("intranet", "https://intranet/"),
+            ("http://example.org/", "http://example.org/"),
+            ("https://localhost:3000/", "https://localhost:3000/"),
+            ("https://example.org/a b", "https://example.org/a%20b"),
+            ("localhost:443", "http://localhost:443/"),
+        ] {
+            assert_eq!(
+                address_input(input).as_ref().map(|u| u.as_str()),
+                Some(expected),
+                "{input}"
+            );
+        }
+        for input in [
+            "",
+            "javascript:alert(1)",
+            "javascript:123",
+            "data:123",
+            "file:123",
+            "file:///C:/secret",
+            "ftp://example.org",
+            "ms-settings:",
+            "http://",
+            "//example.org",
+            "?search",
+            "hello world",
+            "localhost:abc",
+            "user:secret@example.org",
+            "https://user:secret@example.org",
+            "https://user@example.org",
+            "example.org/a\nb",
+            "example.org\\@evil.org",
+        ] {
+            assert!(address_input(input).is_none(), "{input}");
+        }
+        // Native navigation remains strict, even though typing this is allowed.
+        assert!(http_address("localhost:3000").is_none());
+    }
+
+    #[test]
+    fn restart_restores_browser_chrome_without_address_or_navigation() {
+        let dir = tempfile::tempdir().unwrap();
+        crate::layout::set_test_config_dir(Some(dir.path().to_path_buf()));
+        {
+            let mut h = Harness::new("browser-save", seed_two_tasks);
+            let browser = open(&mut h);
+            h.cx.update(|window, cx| {
+                browser.update(cx, |p, cx| {
+                    p.address.update(cx, |i, cx| {
+                        i.set_value("https://example.org/private?token=secret", window, cx)
+                    });
+                    p.last_address = "https://example.org/private?token=secret".into();
+                });
+                let ws = h.ws.clone();
+                ws.update(cx, |ws, cx| ws.save_now(cx));
+            });
+        }
+        let saved = std::fs::read_to_string(dir.path().join("layout.json")).unwrap();
+        assert!(saved.contains("PodBrowser"));
+        for secret in ["example.org", "private", "token", "secret"] {
+            assert!(!saved.contains(secret));
+        }
+        {
+            let mut h = Harness::new("browser-restart", seed_two_tasks);
+            let browser = h.cx.update(|_, cx| {
+                h.ws.read(cx)
+                    .browser_panel
+                    .as_ref()
+                    .expect("restored tab")
+                    .upgrade()
+                    .unwrap()
+            });
+            h.cx.update(|_, cx| {
+                let p = browser.read(cx);
+                assert!(p.address.read(cx).value().is_empty());
+                assert!(p.last_address.is_empty() && p.pending.is_none());
+                assert!(p.browser.is_none() && !p.starting);
+                assert!(p.status.contains("주소는 저장하지 않습니다"));
+            });
+            assert_eq!(browser.entity_id(), open(&mut h).entity_id());
+        }
+        assert!(
+            !dir.path().join("browser-profile").exists(),
+            "restore never starts WebView2"
+        );
+        crate::layout::set_test_config_dir(None);
     }
 
     #[test]

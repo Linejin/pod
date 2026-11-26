@@ -149,6 +149,8 @@ fn keep_leaf(state: &PanelState, alive: &Alive) -> bool {
         GROUP_PANEL_NAME => alive.orch && has(&alive.groups, "group"),
         GATES_PANEL_NAME => alive.orch,
         EDITOR_PANEL_NAME => has(&alive.worktrees, "task"),
+        #[cfg(windows)]
+        crate::browser_panel::PANEL_NAME => true,
         TREE_PANEL_NAME | "PodSettings" | "PodInspector" => true,
         // Kept with its repository name (or local folder path); the panel shows
         // "not registered" if it is gone.

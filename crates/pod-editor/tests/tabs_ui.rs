@@ -130,6 +130,62 @@ fn worktree(n: usize) -> (tempfile::TempDir, PathBuf, Vec<PathBuf>) {
     (dir, root, files)
 }
 
+#[cfg(debug_assertions)]
+#[core::prelude::v1::test]
+fn quick_open_painted_bounds_fit_owner_and_keyboard_still_opens_selection() {
+    let (_dir, root, files) = worktree(20);
+    for scale in [1., 1.5] {
+        for (width, height) in [(1440., 960.), (822., 674.), (800., 600.), (480., 360.)] {
+            let mut h = Harness::new(&root);
+            h.cx.simulate_scale_factor_change(scale);
+            h.cx.simulate_resize(size(px(width), px(height)));
+            h.with(|e, w, cx| e.quick_open_query("overflow", w, cx));
+            let owner =
+                h.cx.debug_bounds("quick-open-owner")
+                    .expect("painted owner");
+            let popup =
+                h.cx.debug_bounds("quick-open-popup")
+                    .expect("painted popup");
+            let row = h.cx.debug_bounds("quick-open-row-0").expect("painted row");
+            let name =
+                h.cx.debug_bounds("quick-open-name-0")
+                    .expect("painted filename");
+            assert!(
+                popup.left() >= owner.left() + px(7.5),
+                "{scale} {owner:?} {popup:?}"
+            );
+            assert!(
+                popup.right() <= owner.right() - px(7.5),
+                "{scale} {owner:?} {popup:?}"
+            );
+            assert!(popup.top() >= owner.top() && popup.bottom() <= owner.bottom());
+            assert!(row.left() >= popup.left() && row.right() <= popup.right());
+            assert!(
+                name.left() >= row.left() && name.right() <= row.right(),
+                "{name:?} {row:?}"
+            );
+            assert!((f32::from(popup.center().x - owner.center().x)).abs() <= 0.5);
+            assert!((f32::from(popup.size.width) - 640f32.min(width - 16.)).abs() <= 1.);
+            h.cx.simulate_keystrokes("pagedown down");
+            h.settle();
+            let selected =
+                h.cx.debug_bounds("quick-open-name-11")
+                    .expect("keyboard selection painted");
+            assert!(
+                selected.top() >= popup.top() && selected.bottom() <= popup.bottom(),
+                "{selected:?} {popup:?}"
+            );
+            h.cx.simulate_keystrokes("enter");
+            h.settle();
+            assert_eq!(
+                h.read(|e| e.active_path().map(Path::to_path_buf)),
+                Some(files[11].clone())
+            );
+            assert!(!h.read(|e| e.has_overlay()));
+        }
+    }
+}
+
 #[core::prelude::v1::test]
 fn active_tab_scrolls_into_view_and_overflow_button_appears() {
     let (_dir, root, files) = worktree(12);

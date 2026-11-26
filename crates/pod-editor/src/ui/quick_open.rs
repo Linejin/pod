@@ -201,8 +201,10 @@ impl Render for QuickOpen {
         };
         div()
             .id("pod-quick-open")
-            .w(px(640.))
-            .max_h(px(480.))
+            .debug_selector(|| "quick-open-popup".into())
+            .w_full()
+            .min_w_0()
+            .max_h_full()
             .flex()
             .flex_col()
             .bg(tc(t.bg_raised))
@@ -246,6 +248,7 @@ impl Render for QuickOpen {
                                     .with_highlights(dr.into_iter().map(|r| (r, hl)));
                                 div()
                                     .id(("qo", ix))
+                                    .debug_selector(move || format!("quick-open-row-{ix}"))
                                     .w_full()
                                     .h(px(ROW_H))
                                     .px(px(12.))
@@ -260,6 +263,7 @@ impl Render for QuickOpen {
                                     }))
                                     .child(
                                         div()
+                                            .debug_selector(move || format!("quick-open-name-{ix}"))
                                             .flex_none()
                                             .text_color(tc(t.text_primary))
                                             .child(name_text),
@@ -289,6 +293,7 @@ impl Render for QuickOpen {
                     }),
                 )
                 .track_scroll(&self.scroll)
+                .min_h_0()
                 .h(px((count.min(12) as f32) * ROW_H)),
             )
             .child(div().h(px(8.)))

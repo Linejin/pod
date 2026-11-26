@@ -55,6 +55,8 @@ pub enum RestoredPanel {
     Settings(WeakEntity<crate::chrome::ChromePanel>),
     Inspector(WeakEntity<crate::chrome::ChromePanel>),
     Editor(WeakEntity<EditorPanel>),
+    #[cfg(windows)]
+    Browser(WeakEntity<crate::browser_panel::BrowserPanel>),
 }
 
 /// `PanelRegistry` builder for persisted editor panels (`{"task", "session"}`).
@@ -322,6 +324,8 @@ impl Workspace {
                 RestoredPanel::Graph(g) => self.orch.graph_panel = Some(g),
                 RestoredPanel::Settings(p) => self.settings_panel = Some(p),
                 RestoredPanel::Inspector(p) => self.inspector_panel = Some(p),
+                #[cfg(windows)]
+                RestoredPanel::Browser(p) => self.browser_panel = Some(p),
                 RestoredPanel::Editor(e) => {
                     if let Some(p) = e.upgrade() {
                         self.last_editor = Some(p.read(cx).task_id.clone());

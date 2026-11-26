@@ -458,7 +458,20 @@ impl EditorWorkspace {
                 .flex()
                 .justify_center()
                 .pt(px(48.))
-                .child(div().child(el))
+                .when(matches!(self.overlay, Overlay::QuickOpen(_)), |d| {
+                    d.px(px(8.)).pb(px(8.))
+                })
+                .child(
+                    div()
+                        .when(matches!(self.overlay, Overlay::QuickOpen(_)), |d| {
+                            d.w_full()
+                                .max_w(px(640.))
+                                .min_w_0()
+                                .h_full()
+                                .max_h(px(480.))
+                        })
+                        .child(el),
+                )
                 .into_any_element(),
         )
     }
