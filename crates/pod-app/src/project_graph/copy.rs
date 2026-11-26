@@ -173,7 +173,7 @@ pub const HISTORY_EMPTY: &str = "이 프로젝트의 에이전트 기록이 없�
 pub const HISTORY_LOADING: &str = "발견된 세션을 불러오는 중… Pod의 기록은 아래에 표시됩니다.";
 pub const HISTORY_UNAVAILABLE: &str =
     "발견된 세션을 불러오지 못했습니다 — Pod의 기록만 표시합니다.";
-pub const HISTORY_OFF: &str = "세션 찾기가 꺼져 있어 Pod 밖에서 시작한 세션은 보이지 않습니다. 켜면 Claude Code·Codex의 세션 기록(폴더, 시간, 제목)을 이 PC에서 읽기만 합니다.";
+pub const HISTORY_OFF: &str = "세션 찾기를 켜면 이 PC의 Claude Code·Codex 활동과 기록을 읽습니다. 폴더, 시간, 제목, 실행 중인 프로세스와 미리보기가 켜진 경우 첫 프롬프트를 확인합니다. 찾은 정보는 이 PC의 Pod에 저장됩니다.";
 pub const HISTORY_NOT_SCANNED: &str = "아직 세션을 찾지 않았습니다.";
 pub const HISTORY_TRUNCATED: &str =
     "한도에 걸려 일부 세션 기록만 읽었습니다. 다시 찾으면 나머지를 읽습니다.";
