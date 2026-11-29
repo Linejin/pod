@@ -10,7 +10,7 @@
 |---|---|
 | 소스 | `development`가 통합 브랜치이며 작업 위치는 `pod-improvements` worktree다. 이 요약을 추가하기 직전 문서까지 포함한 기준은 `e78a1c0`이고, 검증된 제품 소스는 `2f149e99422feb05615f93e8252d2ddbf254423b`다. `main`의 확인된 기준은 `e3b4db8`이다. |
 | 검증된 Windows 빌드 | 이 worktree의 `target/verified-release/2f149e9/`에 `pod-app.exe`, `podd.exe`, `pod.exe`, `pod-holder.exe`, `pod-hook.exe`, ConPTY 동반 파일을 보관했다. 같은 폴더의 `SHA256.json`으로 7개 파일의 해시를 모두 대조했다. `target/`은 Git에서 제외된다. 이전 `build/development` worktree의 `a44a3e3`은 비교용 기준이다. |
-| 실행 환경 | 기록 시 기본 파이프는 이전 빌드의 데몬(PID 27504)에 연결돼 있었고 실행 중인 터미널이 1개였다. 검증된 새 데몬은 별도 환경에서 확인한 상태다. 현재 런타임을 확인할 때는 해당 파이프에 `pod server status --json`을 사용한다. |
+| 실행 환경 | 2026-11-30: `pod-development-build`를 `5db3038`로 맞추고 다시 빌드했다. 기본 파이프 `podd-Sejin`에서 새 데몬(PID 13820)이 그 폴더의 `targetelease\podd.exe`로 실행 중이다. 교체 전 이미 이전 데몬(PID 27504)과 holder(PID 17920)는 종료돼 있었고 터미널은 0개였다. 이전 바이너리는 같은 폴더에 `*.old-a44a3e3`로 보관했다. 이 빌드는 서명·설치 패키지가 아니며 `verified-release`처럼 별도 검증하지 않았다. 현재 런타임은 `pod server status --json`으로 확인한다. |
 
 ### 반영된 흐름
 
