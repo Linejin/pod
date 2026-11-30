@@ -1,6 +1,3 @@
-Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue
-$env:RUSTC_WRAPPER = 'C:\Users\User\AppData\Local\Microsoft\WinGet\Packages\Mozilla.sccache_Microsoft.Winget.Source_8wekyb3d8bbwe\sccache-v0.19.0-x86_64-pc-windows-msvc\sccache.exe'
-$env:CARGO_BUILD_JOBS = '4'
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path

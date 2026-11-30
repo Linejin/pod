@@ -29,8 +29,9 @@ public static class CjkWin {
 '@
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
-$monitor = [Windows.Forms.Screen]::AllScreens | Where-Object { -not $_.Primary } | Select-Object -First 1
-if (-not $monitor) { throw 'Secondary monitor required' }
+# Same monitor choice as capture.ps1 (POD_VISUAL_DISPLAY, fit check for the 1440x960 window).
+$target = Get-PodCaptureMonitor '' 1440 960
+$monitor = $target.Screen
 
 function Save-Window([IntPtr]$h, [string]$path) {
  $r = New-Object PodCapture+RECT; [void][PodCapture]::GetWindowRect($h, [ref]$r)
@@ -48,8 +49,8 @@ New-Item -ItemType Directory -Force $config | Out-Null
 $oldConfig = $env:POD_APP_CONFIG_DIR
 $env:POD_APP_CONFIG_DIR = $config
 [IO.File]::WriteAllText((Join-Path $config 'settings.json'), (@{ theme = $Theme; reduced_motion = $true; font = 'Malgun Gothic'; terminal_font = 'Cascadia Mono'; terminal_font_size = 16 } | ConvertTo-Json -Compress))
-& C:\ai\ide\tools\cpu-gate.ps1 -MaxPct 70 -MaxCargo 1
-$app = Start-Process (Join-Path $root 'target/release/pod-app.exe') -ArgumentList '--ui-fixture --display secondary --no-sound --fixture-scene editor-terminal-cjk' -PassThru
+Invoke-PodCpuGate
+$app = Start-Process (Resolve-PodAppExe $root) -ArgumentList "--ui-fixture --display $($target.AppDisplay) --no-sound --fixture-scene editor-terminal-cjk" -PassThru
 try {
  $deadline = [DateTime]::UtcNow.AddSeconds(30)
  do { Start-Sleep -Milliseconds 200; $app.Refresh() } until ($app.MainWindowHandle -ne 0 -or [DateTime]::UtcNow -gt $deadline)
