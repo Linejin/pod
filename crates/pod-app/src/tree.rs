@@ -485,12 +485,9 @@ impl Render for AgentTreePanel {
                             }
                             NodeKind::Terminal(id) => match ws.terminal(id) {
                                 Some(term) => {
-                                    // The state's word leads the detail line: the row
-                                    // itself carries a word only for attention (W6).
-                                    let state = terminal_badge(term).label();
                                     let detail = if node.terminals.len() > 1 {
                                         format!(
-                                            "{state} · {} · {id} · 하위 {}",
+                                            "{} · {id} · 하위 {}",
                                             short_program(&term.program),
                                             summary_short(&summary_of(
                                                 node.terminals.iter().skip(1),
@@ -498,7 +495,7 @@ impl Render for AgentTreePanel {
                                             ))
                                         )
                                     } else {
-                                        format!("{state} · {} · {id}", short_program(&term.program))
+                                        format!("{} · {id}", short_program(&term.program))
                                     };
                                     let name = ws.label_of(term);
                                     let name =
@@ -563,9 +560,16 @@ impl Render for AgentTreePanel {
                         format!("작업 {} · {agents} · {}", r.label, r.detail)
                     }
                     NodeKind::Task(_) => format!("작업 {} · {}", r.label, r.detail),
-                    NodeKind::Terminal(_) => {
-                        format!("터미널 {} · {agents} · {}", r.label, r.detail)
-                    }
+                    // The row shows calm states as a mark only: the word is in the name.
+                    NodeKind::Terminal(_) => match &r.badge {
+                        Some(b) => format!(
+                            "터미널 {} · {agents} · {} · {}",
+                            r.label,
+                            b.label(),
+                            r.detail
+                        ),
+                        None => format!("터미널 {} · {agents} · {}", r.label, r.detail),
+                    },
                     NodeKind::Group(_) => format!("{} · {}", r.label, r.detail),
                 };
                 let glyph = match &r.node.kind {
@@ -579,15 +583,14 @@ impl Render for AgentTreePanel {
                     depth: r.node.depth,
                     selected: self.selected.as_deref() == Some(key.as_str()),
                     state: ControlState::Ready,
-                    // Only a row that needs the user speaks on the row (the seal and its
-                    // word); calm and settled words stay in the detail line below (W6).
-                    // A task or group stands for its children's seal only while they are
+                    // Calm and settled rows draw the ink mark only (IconOnly below); a
+                    // task or group stands for its children's seal only while they are
                     // folded away; open, the child rows carry it (one state, one seal).
                     badge: r.badge.filter(|b| {
-                        b.emphasis() == pod_ui::StatusEmphasis::Attention
-                            && (matches!(r.node.kind, NodeKind::Terminal(_))
-                                || !r.node.has_children
-                                || collapsed)
+                        b.emphasis() != pod_ui::StatusEmphasis::Attention
+                            || matches!(r.node.kind, NodeKind::Terminal(_))
+                            || !r.node.has_children
+                            || collapsed
                     }),
                     glyph: Some(glyph),
                     mark: match (&r.node.kind, r.kinds.as_slice()) {
@@ -606,7 +609,7 @@ impl Render for AgentTreePanel {
                         _ => None,
                     },
                 }
-                .render(mode(), move |window, cx| {
+                .render_with_status(mode(), pod_ui::TrailingStatus::IconOnly, move |window, cx| {
                     let _ = me_open.update(cx, |p, cx| p.activate(kind.clone(), window, cx));
                 })
                 .aria_label(spoken.clone());

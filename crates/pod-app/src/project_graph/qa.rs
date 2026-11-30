@@ -748,10 +748,17 @@ fn assert_full_action_hit_area(h: &mut Harness, case: &str) {
     let row_h = pod_ui::themes::metrics().density.row;
     let mut spans = Vec::new();
     for r in ["sample", "sample-other"] {
-        // A qa mark is the padding box. The W5 IconButton draws no border (no
-        // outline on any button), so its padding box is its whole box, its
-        // hitbox and the rectangle UIA advertises.
-        let action = h.bounds(&format!("graph-action:{r}")).expect("action");
+        // A qa mark is the padding box; the button's 2 px border is part of
+        // its box, of its hitbox and of the rectangle UIA advertises.
+        let inner = h.bounds(&format!("graph-action:{r}")).expect("action");
+        let border = px(2.);
+        let action = Bounds::new(
+            point(inner.left() - border, inner.top() - border),
+            size(
+                inner.size.width + border * 2.,
+                inner.size.height + border * 2.,
+            ),
+        );
         let row = h.bounds(&format!("sidebar-row:repo:{r}")).expect("row");
         println!("[graph-qa] {case}: {r} action {action:?} row {row:?} density row {row_h}");
         assert!(
