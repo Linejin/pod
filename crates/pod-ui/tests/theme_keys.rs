@@ -62,6 +62,7 @@ fn applying_the_theme_again_keeps_the_keymap() {
 ///   raised, overlay, hover, selected and pressed. The button label
 ///   (`action.primary.fg`): 4.5:1 on the rest, hover and pressed fills.
 /// - `border.control` and `focus.ring`: 3:1 on the same eight backgrounds.
+/// - ANSI 1–6 and 9–14 of the VT palette: 4.5:1 on `terminal.bg`.
 /// - `action.primary.bg`: 3:1 on canvas, chrome, surface, raised and overlay.
 ///   The hover, selected and pressed row fills are not gated for the primary
 ///   fill: no primary button is painted on a row state, and the label stays
@@ -90,6 +91,15 @@ fn b24_contrast_gate_every_builtin_style_mode_and_accent() {
                 );
                 pairs += contrast_pairs(&t).len();
                 failures.extend(contrast_failures(&label, &t));
+                // ANSI 1–6 and 9–14 on terminal.bg at 4.5:1 (G2 condition: program output on hanji).
+                let mode = if p.ends_with("dark") {
+                    Mode::Dark
+                } else {
+                    Mode::Light
+                };
+                let vt = pod_ui::terminal::TerminalPalette::from_tokens(&t, mode);
+                pairs += pod_ui::terminal::ANSI_CHROMATIC.len();
+                failures.extend(vt.ansi_contrast_failures(&label));
                 palettes += 1;
             }
         }

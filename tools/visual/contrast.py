@@ -1,8 +1,12 @@
 """Audit every built-in style theme (crates/pod-ui/themes/*.json, docs/10 §D5) against WCAG AA.
 
-Same pairs and formula as tools/themes/gen.py and pod_ui::themes::contrast_pairs: text 4.5:1 on
-canvas/chrome/surface/raised/hover/selected, status text 4.5:1, icons/borders/focus 3:1.
-Disabled text and decorative dividers are excluded. Writes crates/pod-app/qa/d3/contrast.json.
+Same pairs and formula as tools/themes/gen.py and pod_ui::themes::contrast_pairs (B24, docs/10 §D5.2):
+text, accent and status foregrounds 4.5:1 on all eight backgrounds (canvas, chrome, surface, raised,
+overlay, hover, selected, pressed) and status text on its own *.bg; border.control and focus.ring 3:1
+on the same eight; action.primary.bg 3:1 on canvas/chrome/surface/raised/overlay; the button label
+4.5:1 on its three fills; terminal and diff text 4.5:1. The ANSI table is gated in Rust only
+(crates/pod-ui/tests/theme_keys.rs, pod_ui::terminal). Disabled text and decorative dividers are
+excluded. Writes crates/pod-app/qa/d3/contrast.json.
 """
 from pathlib import Path
 import importlib.util

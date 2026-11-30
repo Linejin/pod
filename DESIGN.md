@@ -107,7 +107,7 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 **성격:** Windows 기본 산세리프에 한국어 대체 글꼴을 붙였다. 개성보다 읽기 편안함을 고른 조합이다.
 
 ### Hierarchy
-역할과 단계는 [docs/10 §D4.4](docs/10-ui-design.md#d44-정확한-토큰)의 type 행을 따른다. 코드 상수는 `tokens.rs`의 `TYPE`이다.
+역할은 `pod_ui::TypeRole`([W5–W7 토큰 계약](#글자-단계-typerole))이고, 값은 [docs/10 §D5.12](docs/10-ui-design.md#d512-글자-단계-w4)가 정본이다. 예전 `TYPE` 상수와 §D4.4 type 행은 W4에서 없어졌다.
 
 - **Meta:** 시간, 보조 문구, 상태 표시줄.
 - **Body:** 본문과 설명.
@@ -199,30 +199,34 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 
 ## W5–W7 토큰 계약
 
-W4(2026-11-30)가 정한 이름이다. W5–W7은 값이 아니라 이 이름을 쓴다. 값의 정본은 테마 JSON과 `tokens.rs`다.
+W4(2026-11-30)가 정한 이름과 규칙이다. W5–W7은 값이 아니라 이 이름을 쓴다. 이 절은 값을 적지 않는다.
+- 글자 값: [docs/10 §D5.12](docs/10-ui-design.md#d512-글자-단계-w4)
+- 반경·면·색 값: [`ink-seal.json`](crates/pod-ui/themes/ink-seal.json), [`quiet.json`](crates/pod-ui/themes/quiet.json)
+- 대비 시험: [docs/10 §D5.2](docs/10-ui-design.md#d52-스타일-테마-파일)
 
 ### 글자 단계 (`TypeRole`)
-`pod_ui::TypeRole`의 다섯 단계와 굵기 둘(`WEIGHT_REGULAR` 400, `WEIGHT_STRONG` 600)만 쓴다. 크기는 UI 본문 크기를 따라간다. 본문 크기는 테마 `density.ui_font`와 사용자 글자 크기로 정해진다. `TypeRole::step(cx)`가 현재 크기의 값을, `TypeStep::apply(el)`가 크기·줄 높이·굵기를 함께 준다.
+`pod_ui::TypeRole`의 다섯 단계와 굵기 둘(`WEIGHT_REGULAR`, `WEIGHT_STRONG`)만 쓴다. 크기는 UI 본문 크기를 따라간다. 본문 크기는 테마 `density.ui_font`와 사용자 글자 크기로 정해진다. `TypeRole::step(cx)`가 현재 크기의 단계를, `TypeStep::apply(el)`가 크기·줄 높이·굵기를 함께 준다.
 
-| 역할 | 쓰는 곳 | 본문 14(`ink-seal`) | 본문 13(`quiet`) |
-|---|---|---|---|
-| `TypeRole::Meta` | 시간, 개수, 보조 문구, 상태 표시줄 | 12/18 · 400 | 12/18 · 400 |
-| `TypeRole::Body` | 본문, 설명 | 14/22 · 400 | 13/20 · 400 |
-| `TypeRole::Label` | 작업 이름, 필드 이름, 선택된 분절 | 14/22 · 600 | 13/20 · 600 |
-| `TypeRole::Title` | 섹션·패널 제목 | 16/24 · 600 | 15/22 · 600 |
-| `TypeRole::Headline` | 대화상자·빈 화면 제목 | 22/32 · 600 | 21/32 · 600 |
+| 역할 | 쓰는 곳 | 굵기 |
+|---|---|---|
+| `TypeRole::Meta` | 시간, 개수, 보조 문구, 상태 표시줄 | regular |
+| `TypeRole::Body` | 본문, 설명 | regular |
+| `TypeRole::Label` | 작업 이름, 필드 이름, 선택된 분절 | strong |
+| `TypeRole::Title` | 섹션·패널 제목 | strong |
+| `TypeRole::Headline` | 대화상자·빈 화면 제목 | strong |
 
-- 각 단계는 Body와의 크기 차이를 지킨다(Meta −2, Title +2, Headline +8). Meta는 12 아래로 내려가지 않는다(No-Shrink).
-- 줄 높이는 크기 × 1.45 이상을 2px 격자로 올린 값이다. 한국어 받침과 겹침을 위해 1.45를 넘긴다.
-- 위계는 크기 대비(14 → 16 → 22)와 굵기 대비(400/600) 두 축으로 만든다. 세 번째 굵기나 여섯 번째 크기를 더하지 않는다.
-- D4.4·D4.6의 18/26(대화상자·빈 화면 제목)과 옛 `TYPE`의 20/28·28/36은 `Headline` 하나로 바뀐다.
+- 각 단계는 Body와의 크기 차이를 지킨다. Label은 Body와 크기가 같고 굵기만 다르다.
+- Meta는 `TYPE_MIN` 아래로 내려가지 않는다(No-Shrink). 그래서 본문이 작은 밀도에서는 Meta가 Body와 같은 크기가 된다. 그때 Meta는 색(`text.muted`)으로 물러선다([§D5.12](docs/10-ui-design.md#d512-글자-단계-w4)).
+- 줄 높이는 `KOREAN_LINE_HEIGHT` 배 이상을 2px 격자로 올린 값이다(한국어 받침).
+- 위계는 크기 대비와 굵기 대비 두 축으로 만든다. 세 번째 굵기나 여섯 번째 단계를 더하지 않는다.
+- 예전 대화상자·빈 화면 제목 단계(§D4.4·D4.6)와 옛 `TYPE`의 큰 두 단계는 `Headline` 하나로 바뀐다.
 
 ### 반경
-`pod_ui::themes::metrics().radius`의 세 값만 쓴다.
-- `radius.control`: 단추, 입력, 분절, 배지. `ink-seal` 6, `quiet` 4.
-- `radius.card`: 패널, 카드, 배너. `ink-seal` 10, `quiet` 6.
-- `radius.overlay`: 메뉴, 팔레트, 대화상자, 토스트. `ink-seal` 12, `quiet` 8.
-- dock은 각지다(0). 장식용 알약 모양은 쓰지 않는다.
+`pod_ui::themes::metrics().radius`의 세 값만 쓴다. 값은 스타일 JSON의 `radius`다.
+- `radius.control`: 단추, 입력, 분절, 배지.
+- `radius.card`: 패널, 카드, 배너.
+- `radius.overlay`: 메뉴, 팔레트, 대화상자, 토스트.
+- 크기 순서는 control < card < overlay다. dock은 각지다. 장식용 알약 모양은 쓰지 않는다.
 
 ### 면 단계
 아래로 갈수록 앞에 뜬다. 한 화면에서 같은 층의 면을 겹치지 않는다(카드 안 카드 금지).
@@ -253,7 +257,8 @@ W4(2026-11-30)가 정한 이름이다. W5–W7은 값이 아니라 이 이름을
 - `action.primary.bg`: canvas, chrome, surface, raised, overlay 위 3:1.
   - hover·selected·pressed 위에서는 검사하지 않는다. 이 셋은 행 상태 면이고, 그 위에 주 버튼을 그리지 않는다.
   - 버튼 자체의 hover·pressed 채움도 검사하지 않는다. 짧은 상태이고, 그 위 글자는 4.5:1로 검사한다.
-  - 흰 글자 버튼이 4.5:1 글자와 3:1 채움을 함께 맞추려면 채움 휘도가 좁은 범위(약 0.16–0.18)에 있어야 한다. 그래서 면 단계를 바꿀 때 raised·overlay를 너무 밝게 두지 않는다.
+  - 다크에서 흰 글자 버튼이 글자와 채움 기준을 함께 맞추는 범위는 좁다. 그래서 면 단계를 바꿀 때 raised·overlay를 너무 밝게 두지 않는다([§D5.2](docs/10-ui-design.md#d52-스타일-테마-파일)).
+- 터미널 ANSI 1–6·9–14: `terminal.bg` 위 4.5:1(`pod_ui::terminal`).
 
 ## Do's and Don'ts
 

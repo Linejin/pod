@@ -1187,7 +1187,13 @@ fn set_style(h: &mut Harness, style: &str) {
 /// Under the W4 default `ink-seal` (sidebar 256, gap 6) the 822 px dock leaves a 274 px
 /// map, the 36 roots lay out as a 3366 px column, fit clamps at the zoom floor 0.1 and
 /// b1 sits 1 px above the map. Tracked as W6 follow-up; the ignored copy below keeps it visible.
+///
+/// Ignored in the parallel suite: pinning the style switches the process-wide theme every other
+/// harness test reads (the harness itself applies the default style on creation, so a seeded
+/// settings.json cannot pin it). Run it alone:
+/// `cargo test -p pod-app the_map_zooms_and_fits -- --ignored --test-threads=1`.
 #[test]
+#[ignore = "changes process-wide theme metrics; run alone with --test-threads=1"]
 fn the_map_zooms_and_fits_in_a_narrow_dock() {
     map_zooms_and_fits_in_a_narrow_dock(Some("quiet"));
 }

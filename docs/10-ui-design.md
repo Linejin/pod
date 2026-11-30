@@ -94,12 +94,12 @@ ANSI 16/256색은 터미널 계약이며 `ThemeColor.red` 등을 자동으로 �
 | radius | none 0, small 4, control 6, panel 8, overlay 12, pill 999px | tab 4, 버튼 6, floating dialog 12; 도킹 pane 외곽은 0 |
 | UI font | Windows `Segoe UI Variable Text` → `Segoe UI`; 한글 `Malgun Gothic` → `Noto Sans CJK KR`가 설치된 경우 | OS fallback을 테스트; 웹폰트 다운로드 없음 |
 | mono font | `Cascadia Mono` → `Consolas`; 한글 `Malgun Gothic` fallback | ligature 기본 off; 셀 advance 기준 별도 측정 |
-| type.caption | 12px / 16px / 400 | statusbar, shortcut, count |
-| type.body | 13px / 20px / 400 | tree/설정/팔레트 |
-| type.label | 13px / 20px / 600 | group·field label |
-| type.subtitle | 15px / 24px / 600 | 패널 제목 |
-| type.title | 20px / 28px / 600 | dialog/empty heading |
-| type.display | 28px / 36px / 600 | 첫 진입만 |
+| type.caption (W4: [§D5.12](#d512-글자-단계-w4)로 대체) | 12px / 16px / 400 | statusbar, shortcut, count |
+| type.body (W4: [§D5.12](#d512-글자-단계-w4)로 대체) | 13px / 20px / 400 | tree/설정/팔레트 |
+| type.label (W4: [§D5.12](#d512-글자-단계-w4)로 대체) | 13px / 20px / 600 | group·field label |
+| type.subtitle (W4: [§D5.12](#d512-글자-단계-w4)로 대체) | 15px / 24px / 600 | 패널 제목 |
+| type.title (W4: [§D5.12](#d512-글자-단계-w4)로 대체) | 20px / 28px / 600 | dialog/empty heading |
+| type.display (W4: [§D5.12](#d512-글자-단계-w4)로 대체) | 28px / 36px / 600 | 첫 진입만 |
 | terminal text | 기본 14px, line-height는 측정된 셀에서 시작(목표 20px) | 고정 비율을 VT cell에 강제하지 않음 |
 | border/focus | divider 1px, focus ring 2px + offset 2px | 물리 pixel snapping 별도 |
 | elevation.0 | shadow 없음 | dock, tree, tab, statusbar |
@@ -822,7 +822,7 @@ scrim: dark `#00000066`, light `#15203033`, HC는 dim 없이 2px border. 반투�
 |---|---|
 | spacing | 0, 2(미세 정렬만), 4, 8, 12, 16, 24, 32, 48 |
 | UI font | Segoe UI Variable Text → Segoe UI, 한글 OS fallback Malgun Gothic. 기존 사용자 글꼴 선택 우선, 새 font 배포 없음 |
-| type | meta 12/16/400; body 13/20/400; task/label 13/20/600; section title 15/24/600; dialog/empty title 18/26/600 |
+| type | **W4: [§D5.12](#d512-글자-단계-w4)로 대체.** 예전 값: meta 12/16/400; body 13/20/400; task/label 13/20/600; section title 15/24/600; dialog/empty title 18/26/600 |
 | terminal/code | 기본 14px, 측정 cell line-height 약20; density로 바꾸지 않음. 목업의 출력 12px는 합성 개요 표현이며 제품 VT 사양 변경 아님 |
 | title / tab / panel header / status | 36 / 32 / 28 / 24 |
 | sidebar | 폭240, min224/max360; header36; filter28; section28; task32; worker28; tree indent16 |
@@ -858,10 +858,10 @@ task status dot은8px이며 색만으로 의미를 전달하지 않도록 응답
 - **Editor tabs 연계**: strip32, tab min96/max200, 좌우12, icon16＋gap8, close28 공간 예약. active는 panel면＋상단2px accent, inactive는 sidebar면. dirty8px dot, hover/focus에서close 전환. overflow는 가로scroll＋열린tab 메뉴, active tab 가시성 보장, 여러 줄 금지. **editor-tabs 담당은 buffer 소유·저장·정렬·복원, D4는 theme/strip 치수만** 맡는다. 진행 중인 결과를 받아 적용하며 dock panel ID/Ctrl+W 의미를 바꾸지 않는다.
 - **Review**: toolbar36, 왼쪽files/+adds/−dels, 오른쪽28px “나란히 / 한 줄로” segment. 선택 segment는 neutral raised면＋600 weight, filled blue button 금지. 변경 이동ArrowUp/Down, 파일/의견PanelLeft/MessageSquare. refresh·파일 이동·wrap·fold는more(넓을 때 직접 표시 가능). toggle checked/pressed 접근성 속성 유지. toolbar는 줄바꿈 대신overflow.
 - **Review 폭**: diff min320, files min160, comments min224/권장256. 가용폭<704이면files drawer, <560이면comments도drawer. 나란히보기는diff640 이상에서 권장, 미만에서는 명시적으로 unified 전환 가능(기존 선호 저장). comments min-width:0 상당 처리, 좌우12, word-wrap, 독립 세로scroll, composer footer 최소높이 확보. diff만 가로scroll하며 설명·한국어·전송 버튼은 잘리지 않아야 한다. PR tab도 같은 치수.
-- **Empty/error/warning**: empty는 외곽선 없이max360, icon32, title18/26, 설명13/20, 상황별CTA 하나. repo 없음→열기, 등록됨→새task, 선택task→terminal, 검색0→clear. 연결불명을0건으로 표현하지 않는다. banner 좌우12/상하8, icon16＋설명＋action, semantic 배경, radius4, 본문primary. raw exception은 상세에서 복사할 수 있다. Review 예: “변경 사항을 불러오지 못했습니다 / 작업 폴더를 찾을 수 없습니다 / 다시 시도”. 같은 자동load 실패의toast 중복 금지.
-- **Toast/dialog**: toast폭min(360,window−32), padding12/gap8, 최대3개, close28. 일반5초/hover·focus중 정지, error/blocked는 알림에 남긴다. dialog max560, 좌우여백24 이상, padding24, field gap16, label13/20, input32(comfortable36), footer gap8/주요CTA 하나. 긴 내용은body만scroll, footer 고정. Esc/IME/입력보존/focus복귀는D3 유지. 알림은32px 목록으로 만들고 외곽선button 반복 제거.
+- **Empty/error/warning**: empty는 외곽선 없이max360, icon32, title18/26, 설명13/20(W4: 글자는 [§D5.12](#d512-글자-단계-w4)의 Headline·Body로 대체), 상황별CTA 하나. repo 없음→열기, 등록됨→새task, 선택task→terminal, 검색0→clear. 연결불명을0건으로 표현하지 않는다. banner 좌우12/상하8, icon16＋설명＋action, semantic 배경, radius4, 본문primary. raw exception은 상세에서 복사할 수 있다. Review 예: “변경 사항을 불러오지 못했습니다 / 작업 폴더를 찾을 수 없습니다 / 다시 시도”. 같은 자동load 실패의toast 중복 금지.
+- **Toast/dialog**: toast폭min(360,window−32), padding12/gap8, 최대3개, close28. 일반5초/hover·focus중 정지, error/blocked는 알림에 남긴다. dialog max560, 좌우여백24 이상, padding24, field gap16, label13/20(W4: [§D5.12](#d512-글자-단계-w4) Label로 대체), input32(comfortable36), footer gap8/주요CTA 하나. 긴 내용은body만scroll, footer 고정. Esc/IME/입력보존/focus복귀는D3 유지. 알림은32px 목록으로 만들고 외곽선button 반복 제거.
 - **Status bar**:24px, 왼쪽`연결 / 작업·응답·완료`, 오른쪽`현재branch / LSP(있을 때) / 상태 / 알림`, group gap12, separator1×12. PID/version/terminal·panel·task 수는 연결popover. 보통icon＋수, 응답은“응답 N” 유지. 좁으면branch→완료→작업을overflow, 연결단절/응답/알림은 유지. tooltip/name은 전체 문구, hit24 이상. 기존LSP restart/off/log 접근성 유지.
-- **구현과의 차이(2026-11-10 리뷰 수정 뒤)**: 상태 표시줄의 PID/version·터미널 수는 popover 대신 연결 항목의 tooltip과 상태 그룹의 접근 이름에 있다. 현재 작업의 worktree branch는 git-branch 아이콘과 함께 표시하고, 전체 이름을 tooltip·UIA 이름으로 제공한다. 좁으면 branch(1400 미만)→터미널 수(1180)→작업 수(1080)→완료(1000)→작업 중(900) 순서로 숨기고, 연결·응답·상태·알림은 남긴다. 알림은 32px 평평한 목록(아이콘·제목·설명·시간)이며 열려 있는 동안에도 갱신된다. 설정과 새 작업/새 터미널, 오케스트레이션 화면(실행 보드 Run 선택·오케스트레이션 설정·자원 한도)의 선택지는 라디오 segment(UIA 선택 상태 노출)이고, 끝난 워커 정리의 선택은 체크박스다. 밀도는 모양 섹션에 있다. 설정은 왼쪽 category 열(160, `모양`·`글꼴`·`일반`, 세로 탭 목록, ↑↓·Home/End, 선택 탭 UIA `IsSelected`)과 오른쪽 내용(max640, 좌우24)이다. 스타일·레이아웃·글꼴·글자 크기는 select(32px, UIA ExpandCollapse·선택 항목. 목록은 8행까지 보이고 열기·↑↓·Home/End·첫 글자 입력 때 강조 항목이 보이도록 스크롤, Tab·Shift+Tab·포커스 이탈·창 비활성화 시 닫음), 고대비 미리보기·움직임 줄이기·Windows 알림은 switch(UIA Toggle, `켬`/`끔`), 테마·밀도·강조색·검색 단축키는 segment다. 좁으면 내용이 category 열 아래로 내려간다. 빈 화면은 테두리 없는 max360, 아이콘32, 제목18/26(heading), 어절 단위 줄바꿈, 상황별 CTA 하나다. 리뷰 의견·PR 본문도 어절 단위로 줄바꿈하되, 열보다 긴 경로·식별자 한 어절만 열 폭에서 글자 단위로 나눠 전부 보인다(말줄임 없음). 토스트 닫기는 28px 아이콘 단추이고 hover·키보드 focus(목록·닫기) 동안 멈춘다.
+- **구현과의 차이(2026-11-10 리뷰 수정 뒤)**: 상태 표시줄의 PID/version·터미널 수는 popover 대신 연결 항목의 tooltip과 상태 그룹의 접근 이름에 있다. 현재 작업의 worktree branch는 git-branch 아이콘과 함께 표시하고, 전체 이름을 tooltip·UIA 이름으로 제공한다. 좁으면 branch(1400 미만)→터미널 수(1180)→작업 수(1080)→완료(1000)→작업 중(900) 순서로 숨기고, 연결·응답·상태·알림은 남긴다. 알림은 32px 평평한 목록(아이콘·제목·설명·시간)이며 열려 있는 동안에도 갱신된다. 설정과 새 작업/새 터미널, 오케스트레이션 화면(실행 보드 Run 선택·오케스트레이션 설정·자원 한도)의 선택지는 라디오 segment(UIA 선택 상태 노출)이고, 끝난 워커 정리의 선택은 체크박스다. 밀도는 모양 섹션에 있다. 설정은 왼쪽 category 열(160, `모양`·`글꼴`·`일반`, 세로 탭 목록, ↑↓·Home/End, 선택 탭 UIA `IsSelected`)과 오른쪽 내용(max640, 좌우24)이다. 스타일·레이아웃·글꼴·글자 크기는 select(32px, UIA ExpandCollapse·선택 항목. 목록은 8행까지 보이고 열기·↑↓·Home/End·첫 글자 입력 때 강조 항목이 보이도록 스크롤, Tab·Shift+Tab·포커스 이탈·창 비활성화 시 닫음), 고대비 미리보기·움직임 줄이기·Windows 알림은 switch(UIA Toggle, `켬`/`끔`), 테마·밀도·강조색·검색 단축키는 segment다. 좁으면 내용이 category 열 아래로 내려간다. 빈 화면은 테두리 없는 max360, 아이콘32, 제목18/26(heading. W4: [§D5.12](#d512-글자-단계-w4) Headline으로 대체), 어절 단위 줄바꿈, 상황별 CTA 하나다. 리뷰 의견·PR 본문도 어절 단위로 줄바꿈하되, 열보다 긴 경로·식별자 한 어절만 열 폭에서 글자 단위로 나눠 전부 보인다(말줄임 없음). 토스트 닫기는 28px 아이콘 단추이고 hover·키보드 focus(목록·닫기) 동안 멈춘다.
 - **Settings**: category160, content max640, 좌우24, section gap24. label/설명＋폭200 control의 두 열, 좁으면한 열. 테마/밀도segment, font select, boolean switch. 현행값·즉시저장·focus유지. 미구현항목을 enabled로 보이지 않는다. preview에 긴 한글명과blocked 상태 포함.
 
 ### D4.7 모션
@@ -942,7 +942,13 @@ hover100ms, press100ms, 펼치기/tooltip/menu opacity120ms, toast150ms, easing 
   - 글자(`text.primary`·`secondary`·`muted`, `accent.fg`, 상태 `*.fg`) 4.5:1. 바탕은 canvas, chrome, surface, raised, overlay, hover, selected, pressed의 8개 면이다. 상태 글자는 자기 `*.bg` 위에서도 4.5:1이다. 주 버튼 글자는 세 채움 위 4.5:1.
   - `border.control`, `focus.ring`은 같은 8개 면 위 3:1.
   - `action.primary.bg`는 canvas, chrome, surface, raised, overlay 위 3:1. hover·selected·pressed는 행 상태 면이라 그 위에 주 버튼을 그리지 않으므로 검사하지 않는다(코디네이터 결정 2026-11-30). 버튼의 hover·pressed 채움도 짧은 상태라 검사하지 않고, 그 위 글자만 4.5:1로 검사한다.
-  - W4 보정: 글자·경계·focus는 바탕에서 멀어지는 쪽으로, 주 버튼은 글자 4.5:1 안에서 3:1이 될 때까지 옮긴다. `workbench`·`workbench-green` 다크는 흰 글자 버튼이 들어갈 자리가 없어 `bg.raised`·`bg.overlay`를 한 단계 어둡게 했다(`FIXES`).
+  - W4 보정: 글자·경계·focus는 바탕에서 멀어지는 쪽으로, 주 버튼은 글자 4.5:1 안에서 3:1이 될 때까지 옮긴다.
+  - 다크 흰 글자 버튼의 범위: 흰 글자 4.5:1에는 채움 휘도가 0.183 이하여야 한다. 3:1 채움에는 가장 밝은 놓이는 면보다 충분히 밝아야 한다. 그래서 쓸 수 있는 채움은 휘도 약 0.16–0.18 사이다. 면 단계를 바꿀 때 raised·overlay를 밝게 올리면 이 범위가 사라진다.
+  - **`workbench`·`workbench-green` 다크의 교환(`FIXES`):** Codex A의 raised·overlay(휘도 0.024·0.029)에서는 이 범위가 없었다. 그래서 `bg.raised`·`bg.overlay`를 한 단계 어둡게 했다.
+    - `workbench`: raised `#272B32`→`#24282F`, overlay `#2B3038`→`#252930`
+    - `workbench-green`: raised `#252C2A`→`#222927`, overlay `#29312F`→`#232A28`
+    - 대가: 메뉴·팔레트·대화상자가 패널(`bg.surface`)보다 덜 떠 보인다. overlay와 raised가 거의 같아진다. 층 순서(canvas < chrome < surface < raised ≤ overlay)는 유지된다. W8 회귀 캡처에서 이 두 스타일의 떠 있는 면을 확인한다.
+  - 터미널: ANSI 색 1–6·9–14(`pod_ui::terminal::ANSI_DARK`·`ANSI_LIGHT`)는 그 모드의 모든 `terminal.bg` 위 4.5:1이다. W4에서 라이트 밝은 청록(14)을 `#25818E`→`#257D8A`로 바꿨다(warm 4.30, 한지 4.33 → 4.5 이상). 표는 스타일마다 다르지 않고 모드마다 하나다.
 
 ### D5.3 사용자 선택(설정 › 모양, 명령 팔레트 “테마: …”)
 
@@ -1072,5 +1078,9 @@ hover100ms, press100ms, 펼치기/tooltip/menu opacity120ms, toast150ms, easing 
 | Headline | 22/32 · 600 | 21/32 · 600 | Body + 8 |
 
 - 5단계, 굵기 2개(400·600). 줄 높이는 크기 × 1.45 이상을 2px 격자로 올린다(한국어).
+- **작은 본문에서의 Meta:** Meta는 Body − 2이지만 12 아래로 내려가지 않는다(No-Shrink).
+  - 본문 13(`quiet`)이면 Meta 12/18, Body 13/20이다. 크기 차이가 1px뿐이다.
+  - 본문 12(밀도 “고밀도”, `dense`)이면 Meta와 Body가 모두 12다. 크기 차이가 없다.
+  - 그래서 Meta는 크기만으로 물러서지 않는다. Meta 글자는 `text.muted`로 쓰고, Body는 `text.primary`·`text.secondary`로 쓴다. 이렇게 색 단계로도 구분된다. `text.muted`는 모든 면 위 4.5:1이 B24 시험으로 보장된다.
 - UI 본문 크기는 스타일 `density.ui_font`와 사용자 글자 크기로 정해진다. 단계는 그 크기를 따라 함께 움직인다.
 - W4는 토큰만 정했다. 예전 `TYPE`을 쓰는 코드는 없었으므로 옮긴 호출부는 없다. 화면은 W5–W7이 이 이름으로 바꾼다.
