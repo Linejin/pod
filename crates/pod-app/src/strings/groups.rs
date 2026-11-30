@@ -86,7 +86,7 @@ pub const PODD_PROTOCOL_V6_IS_REQUIRED: &str = "podd 프로토콜 v6이 필요�
 
 pub const NO_GATES: &str = "승인 요청 없음";
 /// The status bar Gate item's tooltip (its shortcut).
-pub const OPEN_GATES_TIP: &str = "승인함 열기 (Ctrl+Shift+I)";
+pub const OPEN_GATES_TIP: &str = "승인 요청 열기 (Ctrl+Shift+I)";
 
 pub const COUNT_WORKING: &str = "작업 중";
 pub const COUNT_BLOCKED: &str = "응답";

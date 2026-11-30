@@ -152,13 +152,7 @@ impl Workspace {
         // Calm and settled: the ink mark alone (its word is the tooltip and the name);
         // approval and error: the seal and the word (W6, DESIGN.md › 상태 강조).
         let status = meta
-            .apply(
-                div()
-                    .flex()
-                    .flex_shrink_0()
-                    .items_center()
-                    .gap_1(),
-            )
+            .apply(div().flex().flex_shrink_0().items_center().gap_1())
             .child(
                 badge
                     .status_mark(SharedString::from(format!("row-status-{id}", id = t.id)))
@@ -558,11 +552,31 @@ impl<'a> TreeData<'a> {
 /// Sidebar row geometry (W6): a task row's left padding and chevron, where its title
 /// starts (worker rows put their mark there), the right padding every row's trailing
 /// status shares so it lines up in one column, and the status mark size.
-const TASK_PAD: f32 = 14.;
-const CHEVRON: f32 = 14.;
+const TASK_PAD: f32 = pod_ui::tokens::SPACE[3] + pod_ui::tokens::HALF_SPACE;
+/// One small-mark size for the chevron and the status marks (the `StatusMark` default).
+const MARK: f32 = pod_ui::tokens::ICON_SIZE - pod_ui::tokens::HALF_SPACE;
+const CHEVRON: f32 = MARK;
 const TASK_TITLE_X: f32 = TASK_PAD + CHEVRON + pod_ui::tokens::SPACE[2];
 const ROW_PAD_RIGHT: f32 = pod_ui::tokens::SPACE[3];
-const STATUS_MARK: f32 = 14.;
+const STATUS_MARK: f32 = MARK;
+
+/// A task's counts as its row shows them: a failed exit is an error (the seal's
+/// octagon), not a plain exit, so the seal, the tooltip and the accessible name agree.
+fn task_summary(ids: &[String], terminals: &[TerminalVm]) -> pod_ui::StatusSummary {
+    let mut summary = crate::orch::summary_of(ids.iter(), terminals);
+    let failed = ids
+        .iter()
+        .filter_map(|id| terminals.iter().find(|t| &t.id == id))
+        .filter(|t| {
+            let b = crate::orch::terminal_badge(t);
+            b.state == pod_status::AgentState::Exited
+                && b.emphasis() == pod_ui::StatusEmphasis::Attention
+        })
+        .count();
+    summary.error += failed;
+    summary.exited -= failed;
+    summary
+}
 
 /// What a task row shows (docs/10 §D4.6, W6): the title, then only what needs the user,
 /// as seals with their own shapes (error octagon, then the answer shield) and counts. A
@@ -581,20 +595,7 @@ struct TaskRow {
 impl TaskRow {
     /// `task`: `None` once it left the list (an empty row); `terminals`: all of them.
     fn new(task: Option<&TaskVm>, terminals: &[TerminalVm]) -> Self {
-        let members: Vec<_> = task
-            .into_iter()
-            .flat_map(|t| t.terminals.iter())
-            .filter_map(|id| terminals.iter().find(|t| t.id == *id))
-            .collect();
-        let summary = crate::orch::summary_of(members.iter().map(|t| &t.id), terminals);
-        let failed = members
-            .iter()
-            .filter(|t| {
-                let b = crate::orch::terminal_badge(t);
-                b.state == pod_status::AgentState::Exited
-                    && b.emphasis() == pod_ui::StatusEmphasis::Attention
-            })
-            .count();
+        let summary = task_summary(task.map_or(&[][..], |t| &t.terminals), terminals);
         let title = task.map(|t| t.title.clone()).unwrap_or_default();
         let detail = format!(
             "{} · {}",
@@ -608,7 +609,7 @@ impl TaskRow {
                 format!("{title}\n{detail}")
             },
             title,
-            error: summary.error + failed,
+            error: summary.error,
             blocked: summary.blocked,
             total: summary.total,
         }
@@ -735,21 +736,42 @@ impl Render for Sidebar {
                                     tooltip,
                                 } = TaskRow::new(task, &w.terminals);
                                 let local = task.is_some_and(|k| k.local);
-                                // One seal per kind: the shape tells error (octagon) from
-                                // a wait on the user (shield); the count follows.
-                                let seal = |glyph: pod_ui::Icon, n: usize| {
-                                    meta.apply(div().flex().flex_shrink_0().items_center().gap_1())
-                                        .font_weight(FontWeight(
-                                            pod_ui::tokens::WEIGHT_STRONG as f32,
-                                        ))
-                                        .text_color(rgb(tk.text_primary))
-                                        .child(pod_ui::status_glyph(
-                                            glyph,
-                                            pod_ui::StatusEmphasis::Attention,
-                                            STATUS_MARK,
-                                            mode,
-                                        ))
-                                        .child(pod_ui::count_text(n))
+                                // One seal per kind, shape and word (Shape-And-Word Rule):
+                                // the octagon with 오류 N, the shield with 응답 N (the status
+                                // bar's and the accessible name's words).
+                                let seal = |kind: &str,
+                                            glyph: pod_ui::Icon,
+                                            word: &str,
+                                            n: usize| {
+                                    let name = format!("{word} {n}");
+                                    let tip = name.clone();
+                                    meta.apply(
+                                        div()
+                                            .id(SharedString::from(format!(
+                                                "task-seal-{kind}-{id}"
+                                            )))
+                                            .role(Role::Status)
+                                            .aria_label(name)
+                                            .flex()
+                                            .flex_shrink_0()
+                                            .items_center()
+                                            .gap_1(),
+                                    )
+                                    .font_weight(FontWeight(pod_ui::tokens::WEIGHT_STRONG as f32))
+                                    .text_color(rgb(tk.text_primary))
+                                    .child(pod_ui::status_glyph(
+                                        glyph,
+                                        pod_ui::StatusEmphasis::Attention,
+                                        STATUS_MARK,
+                                        mode,
+                                    ))
+                                    .child(format!("{word} {}", pod_ui::count_text(n)))
+                                    .tooltip(
+                                        move |window, cx| {
+                                            gpui_kit::component::tooltip::Tooltip::new(tip.clone())
+                                                .build(window, cx)
+                                        },
+                                    )
                                 };
                                 div()
                                     .id(SharedString::from(format!("task-label-{id}")))
@@ -820,10 +842,20 @@ impl Render for Sidebar {
                                         },
                                     )
                                     .when(error > 0, |d| {
-                                        d.child(seal(pod_ui::Icon::OctagonX, error))
+                                        d.child(seal(
+                                            "error",
+                                            pod_ui::Icon::OctagonX,
+                                            crate::strings::ERROR,
+                                            error,
+                                        ))
                                     })
                                     .when(blocked > 0, |d| {
-                                        d.child(seal(pod_ui::Icon::ShieldQuestion, blocked))
+                                        d.child(seal(
+                                            "blocked",
+                                            pod_ui::Icon::ShieldQuestion,
+                                            crate::strings::COUNT_BLOCKED,
+                                            blocked,
+                                        ))
                                     })
                                     .tooltip({
                                         let detail = tooltip;
@@ -1138,7 +1170,7 @@ pub(crate) fn tree_key(nodes: &[TreeNode], selected: Option<usize>, key: &str) -
 /// (`응답 1 · 실패 1 …`, docs/10 §4.4), so a screen reader finds the task that needs the user.
 pub(crate) fn task_accessible_name(t: &TaskVm, terminals: &[TerminalVm]) -> String {
     let kinds = crate::agent_kind::task_kinds(t, terminals);
-    let summary = crate::orch::summary_of(t.terminals.iter(), terminals);
+    let summary = task_summary(&t.terminals, terminals);
     let mut name = t.title.clone();
     if !kinds.is_empty() {
         name = format!(

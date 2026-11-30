@@ -566,6 +566,11 @@ pub(crate) fn gates_item(n: usize) -> (String, pod_ui::StatusEmphasis) {
 pub fn status_bar_gates(ws: &Workspace, cx: &mut Context<Workspace>) -> impl IntoElement {
     let (label, emphasis) = gates_item(ws.orch.pending().len());
     let open = cx.entity().downgrade();
+    // The status bar clips its content, so the badge leaves room for the whole focus ring
+    // (offset + ring on each side) inside the bar's height (E6 W6-R1-01).
+    let m = pod_ui::themes::metrics();
+    let reach = pod_ui::tokens::FOCUS_OFFSET + m.focus_width.max(pod_ui::tokens::FOCUS_RING);
+    let height = (m.density.statusbar - 2. * reach).max(pod_ui::tokens::ICON_SIZE);
     pod_ui::Badge::new("status-gates", label.clone())
         .name(label)
         .icon(pod_ui::Icon::ShieldQuestion)
@@ -573,6 +578,7 @@ pub fn status_bar_gates(ws: &Workspace, cx: &mut Context<Workspace>) -> impl Int
         .render_button(mode(), move |window, cx| {
             let _ = open.update(cx, |w, cx| w.open_gates(window, cx));
         })
+        .h(px(height))
         .qa_id(|| "status-gates".into())
         .tooltip(|window, cx| {
             gpui_kit::component::tooltip::Tooltip::new(crate::strings::OPEN_GATES_TIP)
@@ -668,6 +674,27 @@ mod tests {
         assert_eq!(
             gate_origin(&gate("g1", GateState::Pending, 0)),
             "작업 demo/a · 터미널 t3"
+        );
+    }
+
+    /// B23 status bar Gate item: settled grey with nothing pending, the seal and the
+    /// count while a gate waits.
+    #[test]
+    fn gate_item_seals_only_while_a_gate_is_pending() {
+        assert_eq!(
+            super::gates_item(0),
+            (
+                crate::strings::NO_GATES.to_string(),
+                pod_ui::StatusEmphasis::Settled
+            )
+        );
+        let n = 2;
+        assert_eq!(
+            super::gates_item(n),
+            (
+                crate::tr!(N_GATE_PENDING; n; "개"),
+                pod_ui::StatusEmphasis::Attention
+            )
         );
     }
 

@@ -1174,7 +1174,7 @@ fn toolkit_catalog_keeps_its_bytes() {
 // Local folder tasks share a task-name placeholder without a Git branch hint.
 // 2026-11-26: the empty screen and Git registration name the existing-folder and Git
 // routes apart; the New Task button names what it starts (CREATE removed).
-const CONSTANTS_PIN: u64 = 14566014566523591641;
+const CONSTANTS_PIN: u64 = 14806533787466226778;
 const TEMPLATES_PIN: u64 = 1763249605334103809;
 const LABELS_PIN: u64 = 5616529307963690001;
 const TOOLKIT_PIN: u64 = 17072704162408452631;

@@ -609,9 +609,13 @@ impl Render for AgentTreePanel {
                         _ => None,
                     },
                 }
-                .render_with_status(mode(), pod_ui::TrailingStatus::IconOnly, move |window, cx| {
-                    let _ = me_open.update(cx, |p, cx| p.activate(kind.clone(), window, cx));
-                })
+                .render_with_status(
+                    mode(),
+                    pod_ui::TrailingStatus::IconOnly,
+                    move |window, cx| {
+                        let _ = me_open.update(cx, |p, cx| p.activate(kind.clone(), window, cx));
+                    },
+                )
                 .aria_label(spoken.clone());
                 let command = match &r.node.kind {
                     NodeKind::Terminal(id) => self.workspace.upgrade().and_then(|w| {

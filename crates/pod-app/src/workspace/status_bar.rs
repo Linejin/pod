@@ -70,6 +70,8 @@ impl Workspace {
             // The whole summary as one status (screen readers do not see the painted text).
             .aria_label(text.summary(self.caps.status, self.caps.tasks))
             .flex_1()
+            // The bar's full height: a focus ring inside (the Gate badge) is not clipped here.
+            .h_full()
             .min_w_0()
             .overflow_hidden()
             .flex()
@@ -102,16 +104,18 @@ impl Workspace {
                         ))
                     })
                     .child(
-                        div().qa_id(|| "status-blocked".into()).flex_shrink_0().child(
-                            pod_ui::StatusMark::new(
-                                "status-blocked-mark",
-                                pod_ui::Icon::ShieldQuestion,
-                                text.blocked_emphasis,
-                                text.blocked.clone(),
-                            )
-                            .size(14.)
-                            .render(mode),
-                        ),
+                        div()
+                            .qa_id(|| "status-blocked".into())
+                            .flex_shrink_0()
+                            .child(
+                                pod_ui::StatusMark::new(
+                                    "status-blocked-mark",
+                                    pod_ui::Icon::ShieldQuestion,
+                                    text.blocked_emphasis,
+                                    text.blocked.clone(),
+                                )
+                                .render(mode),
+                            ),
                     )
                     .when(plan.done, |d| {
                         d.child(item(
