@@ -9,14 +9,18 @@ pub mod themes;
 pub mod tokens;
 pub use agent::{AgentMark, agent_mark, agent_mark_el, agent_stack};
 pub use components::{
-    BUSY_LABEL, ControlState, FocusReturn, FocusStack, Frame, FrameKind, Icon, IconButton,
-    KEEP_ALL_MAX, ListSelection, ModalClose, ModalNext, ModalPrevious, TreeRow, banner, choice,
-    count_badge, focus_style, hit_area, icon, icon_sized, icon_text, install_key_bindings,
-    keep_all, keep_all_start, keep_all_unbreakable, keep_all_words, kit_icon, modal_keyboard,
-    next_focus, radio_group, segment, segmented, semantic_button, status_dot, toast_timeout,
+    ActionButton, BUSY_LABEL, Badge, ButtonKind, ButtonKindExt, ButtonSize, ControlState, Field,
+    FocusReturn, FocusStack, Frame, FrameKind, Icon, IconButton, KEEP_ALL_MAX, LOADING_LABEL,
+    ListSelection, Look, ModalClose, ModalNext, ModalPrevious, Segment, SegmentRole,
+    SegmentedControl, TreeRow, badge_colors, banner, button, choice, count_badge, count_pill,
+    count_text, focus_ring, focus_style, hit_area, icon, icon_sized, icon_text, input_error,
+    install_key_bindings, keep_all, keep_all_start, keep_all_unbreakable, keep_all_words, kit_icon,
+    modal_keyboard, next_focus, radio_group, segment, segment_step, segmented, semantic_button,
+    status_dot, toast_timeout,
 };
 pub use controls::{
-    A11y, CATEGORY_WIDTH, CONTROL_WIDTH, SelectEvent, category_item, category_list, select, switch,
+    A11y, CATEGORY_WIDTH, CONTROL_WIDTH, ListItemA11y, SelectEvent, category_item, category_list,
+    list_item_role, list_role, select, switch,
 };
 pub use status::*;
 pub use theme::apply_theme;
@@ -47,6 +51,55 @@ mod tests {
             assert!(shapes.insert(v.icon));
             assert!(labels.insert(v.label));
             assert!(!v.icon.bytes().is_empty());
+        }
+    }
+    /// G2 Shape-And-Word: only states that wait on a person and errors take the seal;
+    /// approval and error share it but never the glyph or the word.
+    #[test]
+    fn emphasis_seals_only_attention_and_keeps_shape_and_word() {
+        assert_eq!(status_emphasis(S::Working), StatusEmphasis::Calm);
+        assert_eq!(status_emphasis(S::Idle), StatusEmphasis::Calm);
+        assert_eq!(status_emphasis(S::Unknown), StatusEmphasis::Calm);
+        assert_eq!(status_emphasis(S::Done), StatusEmphasis::Settled);
+        assert_eq!(status_emphasis(S::Exited), StatusEmphasis::Settled);
+        let approval = status_visual(S::Blocked(B::Permission));
+        let error = status_visual(S::Error);
+        assert_eq!(
+            status_emphasis(S::Blocked(B::Permission)),
+            StatusEmphasis::Attention
+        );
+        assert_eq!(status_emphasis(S::Error), StatusEmphasis::Attention);
+        assert_eq!(approval.icon, Icon::ShieldQuestion);
+        assert_eq!(error.icon, Icon::OctagonX);
+        assert_ne!(approval.label, error.label);
+        let mut failed = StatusBadge::fixture(S::Exited);
+        failed.exit_code = Some(2);
+        assert_eq!(failed.emphasis(), StatusEmphasis::Attention);
+        assert_eq!(failed.glyph(Mode::Dark).0, Icon::OctagonX);
+        failed.exit_code = Some(0);
+        assert_eq!(failed.emphasis(), StatusEmphasis::Settled);
+        for mode in [Mode::Dark, Mode::Light] {
+            let t = Tokens::for_mode(mode);
+            assert_eq!(
+                StatusBadge::fixture(S::Working).glyph(mode).1,
+                t.text_secondary
+            );
+            assert_eq!(StatusBadge::fixture(S::Done).glyph(mode).1, t.text_muted);
+            assert_eq!(StatusBadge::fixture(S::Error).glyph(mode).1, t.danger_fg);
+        }
+    }
+    #[test]
+    fn agent_marks_are_one_ink() {
+        for mode in [Mode::Dark, Mode::Light] {
+            let t = Tokens::for_mode(mode);
+            for m in AgentMark::ALL {
+                let want = if m == AgentMark::Shell {
+                    t.text_muted
+                } else {
+                    t.text_secondary
+                };
+                assert_eq!(m.color(&t), want, "{m:?}");
+            }
         }
     }
     #[test]

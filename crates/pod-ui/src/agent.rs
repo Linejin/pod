@@ -79,15 +79,25 @@ impl AgentMark {
         }
     }
 
-    /// The mark's colour token in `t` (`agent.<id>`; generic/shell use text roles).
+    /// The colour a mark is drawn in (W5, ink-seal): one ink for every agent —
+    /// `text.secondary`, and `text.muted` for a plain shell. Agents differ by silhouette
+    /// and name, never by hue; saturated colour is reserved for the seal.
     pub fn color(self, t: &Tokens) -> u32 {
+        match self {
+            Self::Shell => t.text_muted,
+            _ => t.text_secondary,
+        }
+    }
+
+    /// The optional per-service theme token (`agent.<id>`), kept for theme files and their
+    /// contrast check; not used to draw marks since W5.
+    pub fn token(self, t: &Tokens) -> u32 {
         match self {
             Self::Claude => t.agent_claude,
             Self::Codex => t.agent_codex,
             Self::Gemini => t.agent_gemini,
             Self::Aider => t.agent_aider,
-            Self::Generic => t.text_secondary,
-            Self::Shell => t.text_muted,
+            Self::Generic | Self::Shell => self.color(t),
         }
     }
 }
@@ -148,7 +158,7 @@ pub fn mark_contrast_pairs(t: &Tokens) -> Vec<(&'static str, u32, &'static str, 
     let mut out = Vec::new();
     for (mark, name, _, _) in MARK_SEEDS {
         for (b, bv) in mark_surfaces(t) {
-            out.push((name, mark.color(t), b, bv, 3.));
+            out.push((name, mark.token(t), b, bv, 3.));
         }
     }
     for (b, bv) in mark_surfaces(t) {

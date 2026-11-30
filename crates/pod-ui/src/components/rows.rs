@@ -103,20 +103,3 @@ pub fn status_dot(fg: u32) -> Div {
         .rounded_full()
         .bg(color(fg))
 }
-/// Small count badge (응답 수 · 실패 수) for task rows.
-pub fn count_badge(n: usize, fg: u32, bg: u32) -> Div {
-    div()
-        .flex_shrink_0()
-        .min_w(px(18.))
-        .h(px(18.))
-        .px(px(5.))
-        .rounded(px(9.))
-        .flex()
-        .items_center()
-        .justify_center()
-        .text_size(px(11.))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(color(fg))
-        .bg(color(bg))
-        .child(n.to_string())
-}

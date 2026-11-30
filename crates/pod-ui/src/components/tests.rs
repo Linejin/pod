@@ -107,6 +107,61 @@ fn toast_pause_and_persistent_attention() {
     );
 }
 #[test]
+fn three_button_kinds_and_tones_map_onto_them() {
+    assert_eq!(ButtonKind::ALL.len(), 3);
+    assert_eq!(ButtonKind::from_tone(Tone::Danger), ButtonKind::Danger);
+    assert_eq!(ButtonKind::from_tone(Tone::Success), ButtonKind::Primary);
+    assert_eq!(ButtonKind::from_tone(Tone::Info), ButtonKind::Primary);
+    for tone in [Tone::Warning, Tone::Secondary, Tone::Muted] {
+        assert_eq!(ButtonKind::from_tone(tone), ButtonKind::Ghost);
+    }
+    for mode in [crate::Mode::Dark, crate::Mode::Light] {
+        let t = crate::Tokens::for_mode(mode);
+        // Only primary has a resting face; ghost and danger are text until hovered.
+        assert!(ButtonKind::Primary.colors(&t).1.is_some());
+        assert!(ButtonKind::Ghost.colors(&t).1.is_none());
+        assert!(ButtonKind::Danger.colors(&t).1.is_none());
+        assert_eq!(ButtonKind::Danger.colors(&t).0, t.seal().fill);
+    }
+    assert!(ButtonSize::Compact.height() < ButtonSize::Default.height());
+    assert!(ControlState::Error("x".into()).interactive());
+    assert_eq!(ControlState::Error("x".into()).error(), Some("x"));
+    assert!(!ControlState::Loading.interactive());
+}
+#[test]
+fn segment_keys_skip_disabled_and_stop_at_the_ends() {
+    let on = [true, false, true, true];
+    assert_eq!(segment_step(0, &on, "right"), Some(2));
+    assert_eq!(segment_step(2, &on, "left"), Some(0));
+    assert_eq!(segment_step(3, &on, "right"), None);
+    assert_eq!(segment_step(0, &on, "left"), None);
+    assert_eq!(segment_step(2, &on, "home"), Some(0));
+    assert_eq!(segment_step(0, &on, "end"), Some(3));
+    assert_eq!(segment_step(0, &on, "a"), None);
+    assert_eq!(segment_step(0, &[], "right"), None);
+}
+#[test]
+fn counts_cap_visually_only() {
+    assert_eq!(count_text(7), "7");
+    assert_eq!(count_text(100), "99+");
+    let b = Badge::new("gate", "Gate").count(120);
+    assert_eq!(b.label.as_ref(), "Gate");
+    for mode in [crate::Mode::Dark, crate::Mode::Light] {
+        let t = crate::Tokens::for_mode(mode);
+        let (fg, bg) = badge_colors(crate::StatusEmphasis::Attention, &t);
+        assert_eq!((fg, bg), (t.seal().glyph, Some(t.seal().fill)));
+        assert_eq!(badge_colors(crate::StatusEmphasis::Settled, &t).1, None);
+    }
+}
+#[test]
+fn list_items_expose_position_and_selection() {
+    let item = crate::ListItemA11y::new("src/main.rs", 0, 3).selected(true);
+    assert_eq!(item.position(), 1);
+    assert!(item.selected);
+    assert_eq!(crate::ListItemA11y::new("x", 5, 3).position(), 3, "clamped");
+    assert_eq!(crate::ListItemA11y::new("x", 0, 0).position(), 1);
+}
+#[test]
 fn list_selection_survives_refresh_and_ime_never_executes() {
     let mut list = ListSelection::default();
     list.replace(vec!["a".into(), "b".into()]);

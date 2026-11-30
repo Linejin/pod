@@ -1,11 +1,12 @@
 //! Domain-preserving status presentation. UI staleness is never an AgentState.
-use crate::components::{Icon, icon};
-use crate::tokens::color;
-use crate::{Mode, Tokens};
+use crate::components::{Icon, icon, icon_sized};
+use crate::tokens::{SPACE, WEIGHT_REGULAR, WEIGHT_STRONG, color};
+use crate::{Mode, StatusEmphasis, Tokens};
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{Animation, AnimationExt, IntoElement, Transformation, radians};
 use gpui_kit::{
-    Div, InteractiveElement, ParentElement, SharedString, Stateful, StatefulInteractiveElement,
-    Styled, div, px,
+    Div, ElementId, FontWeight, InteractiveElement, ParentElement, SharedString, Stateful,
+    StatefulInteractiveElement, Styled, div, px,
 };
 use pod_status::{AgentState, BlockedKind, Snapshot, Source};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,6 +57,162 @@ pub fn status_visual(state: AgentState) -> StatusVisual {
     };
     StatusVisual { icon, label, tone }
 }
+/// How loudly a state speaks (DESIGN.md › 상태 강조). Everything that waits on a person
+/// (approval, an answer, a login, a check) and errors are the seal; working, idle and
+/// unknown stay calm ink; done and a clean exit settle to grey.
+pub fn status_emphasis(state: AgentState) -> StatusEmphasis {
+    match state {
+        AgentState::Blocked(_) | AgentState::Error => StatusEmphasis::Attention,
+        AgentState::Done | AgentState::Exited => StatusEmphasis::Settled,
+        AgentState::Idle | AgentState::Working | AgentState::Unknown => StatusEmphasis::Calm,
+    }
+}
+
+/// The mark alone at `size` (12 meta / 14 / 16 rows), coloured by emphasis:
+/// calm = the outlined Lucide glyph in `text.secondary`, settled = `text.muted`,
+/// attention = the seal, a filled `radius.control` square in `danger.fg` with the glyph
+/// stamped in `bg.surface`. Approval and error differ by glyph (shield vs octagon).
+pub fn status_glyph(glyph: Icon, emphasis: StatusEmphasis, size: f32, mode: Mode) -> Div {
+    let t = Tokens::for_mode(mode);
+    match emphasis {
+        StatusEmphasis::Attention => {
+            let seal = t.seal();
+            div()
+                .size(px(size + 2.))
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(crate::themes::metrics()
+                    .radius
+                    .control
+                    .min((size + 2.) / 4.)))
+                .bg(color(seal.fill))
+                .child(icon_sized(glyph, size - 4., seal.glyph))
+        }
+        _ => div()
+            .size(px(size + 2.))
+            .flex_shrink_0()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(icon_sized(glyph, size, t.status_fg(emphasis))),
+    }
+}
+
+/// The status mark component (W5): glyph + word, driven by [`StatusEmphasis`].
+/// The word is always there for attention (seal + strong word); calm and settled
+/// marks may hide it in dense rows ([`StatusMark::icon_only`]), keeping it as the
+/// accessible name and tooltip.
+pub struct StatusMark {
+    pub id: ElementId,
+    pub glyph: Icon,
+    pub emphasis: StatusEmphasis,
+    pub label: SharedString,
+    /// Accessible name/tooltip when longer than the label (provenance, counts).
+    pub name: Option<SharedString>,
+    pub size: f32,
+    pub show_label: bool,
+    /// Spin the glyph (working, not stale, motion allowed).
+    pub spin: bool,
+}
+impl StatusMark {
+    pub fn new(
+        id: impl Into<ElementId>,
+        glyph: Icon,
+        emphasis: StatusEmphasis,
+        label: impl Into<SharedString>,
+    ) -> Self {
+        Self {
+            id: id.into(),
+            glyph,
+            emphasis,
+            label: label.into(),
+            name: None,
+            size: 14.,
+            show_label: true,
+            spin: false,
+        }
+    }
+    /// The mark of an agent state: its own glyph, word and emphasis.
+    pub fn for_state(id: impl Into<ElementId>, state: AgentState) -> Self {
+        let v = status_visual(state);
+        Self::new(id, v.icon, status_emphasis(state), v.label)
+    }
+    pub fn name(mut self, name: impl Into<SharedString>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+    pub fn size(mut self, size: f32) -> Self {
+        self.size = size;
+        self
+    }
+    /// Hide the word for calm/settled marks in dense rows (attention keeps it).
+    pub fn icon_only(mut self) -> Self {
+        self.show_label = false;
+        self
+    }
+    pub fn spin(mut self, spin: bool) -> Self {
+        self.spin = spin;
+        self
+    }
+    pub fn render(self, mode: Mode) -> Stateful<Div> {
+        let t = Tokens::for_mode(mode);
+        let attention = self.emphasis == StatusEmphasis::Attention;
+        let name = self.name.clone().unwrap_or_else(|| self.label.clone());
+        let tip = name.clone();
+        let mark = if self.spin && !attention {
+            div()
+                .size(px(self.size + 2.))
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(
+                    icon_sized(self.glyph, self.size, t.status_fg(self.emphasis)).with_animation(
+                        "working",
+                        Animation::new(std::time::Duration::from_millis(
+                            crate::tokens::ACTIVITY_MS,
+                        ))
+                        .repeat(),
+                        |svg, phase| {
+                            svg.with_transformation(Transformation::rotate(radians(
+                                phase * std::f32::consts::TAU,
+                            )))
+                        },
+                    ),
+                )
+                .into_any_element()
+        } else {
+            status_glyph(self.glyph, self.emphasis, self.size, mode).into_any_element()
+        };
+        div()
+            .id(self.id)
+            .role(gpui_kit::Role::Status)
+            .aria_label(name)
+            .flex()
+            .flex_shrink_0()
+            .items_center()
+            .gap(px(SPACE[1] + 2.))
+            .whitespace_nowrap()
+            .text_color(color(if attention {
+                t.text_primary
+            } else {
+                t.status_fg(self.emphasis)
+            }))
+            .font_weight(FontWeight(if attention {
+                WEIGHT_STRONG
+            } else {
+                WEIGHT_REGULAR
+            } as f32))
+            .child(mark)
+            .when(self.show_label || attention, |d| d.child(self.label))
+            .tooltip(move |w, cx| {
+                gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(w, cx)
+            })
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct StatusBadge {
     pub state: AgentState,
@@ -138,16 +295,37 @@ impl StatusBadge {
     pub fn render(&self, mode: Mode) -> Stateful<Div> {
         self.render_with_motion(mode, true)
     }
-    /// Colour and icon of this state (worker rows draw the icon on the left, docs/10 §D4.6).
-    pub fn glyph(&self, mode: Mode) -> (Icon, u32) {
-        let t = Tokens::for_mode(mode);
-        let visual = status_visual(self.state);
-        let fg = if self.state == AgentState::Exited && self.exit_code.is_some_and(|c| c != 0) {
-            t.danger_fg
+    /// Emphasis of this badge: [`status_emphasis`], except that a failed exit is attention.
+    pub fn emphasis(&self) -> StatusEmphasis {
+        if self.state == AgentState::Exited && self.exit_code.is_some_and(|c| c != 0) {
+            StatusEmphasis::Attention
         } else {
-            visual.tone.colors(t).0
-        };
-        (visual.icon, fg)
+            status_emphasis(self.state)
+        }
+    }
+    /// Icon of this state (a failed exit draws the error octagon).
+    fn icon(&self) -> Icon {
+        if self.emphasis() == StatusEmphasis::Attention && self.state == AgentState::Exited {
+            Icon::OctagonX
+        } else {
+            status_visual(self.state).icon
+        }
+    }
+    /// Colour and icon of this state (worker rows draw the icon on the left, docs/10 §D4.6).
+    /// Prefer [`Self::mark`], which draws the seal for attention.
+    pub fn glyph(&self, mode: Mode) -> (Icon, u32) {
+        (
+            self.icon(),
+            Tokens::for_mode(mode).status_fg(self.emphasis()),
+        )
+    }
+    /// Just the mark (seal for attention) at `size`, for rows that place it themselves.
+    pub fn mark(&self, size: f32, mode: Mode) -> Div {
+        status_glyph(self.icon(), self.emphasis(), size, mode)
+    }
+    /// The [`StatusMark`] of this badge: word, emphasis, full provenance as the name.
+    pub fn status_mark(&self, id: impl Into<ElementId>) -> StatusMark {
+        StatusMark::new(id, self.icon(), self.emphasis(), self.label()).name(self.detail())
     }
     /// [`Self::render_compact`] without the leading icon (the row shows it on the left).
     pub fn render_compact_text(&self, mode: Mode) -> Stateful<Div> {
@@ -160,10 +338,12 @@ impl StatusBadge {
     fn compact(&self, mode: Mode, with_icon: bool) -> Stateful<Div> {
         let t = Tokens::for_mode(mode);
         let visual = status_visual(self.state);
-        let fg = if self.state == AgentState::Exited && self.exit_code.is_some_and(|c| c != 0) {
-            t.danger_fg
+        let emphasis = self.emphasis();
+        let attention = emphasis == StatusEmphasis::Attention;
+        let fg = if attention {
+            t.text_primary
         } else {
-            visual.tone.colors(t).0
+            t.status_fg(emphasis)
         };
         let text = if self.state == AgentState::Unknown {
             "미확인".to_string()
@@ -184,10 +364,16 @@ impl StatusBadge {
             .flex()
             .items_center()
             .flex_shrink_0()
-            .gap(px(4.))
+            .gap(px(SPACE[1] + 2.))
+            .whitespace_nowrap()
             .text_color(color(fg))
-            .text_size(px(12.))
-            .children(with_icon.then(|| icon(visual.icon, fg)))
+            .text_size(px(crate::tokens::TYPE_MIN))
+            .font_weight(FontWeight(if attention {
+                WEIGHT_STRONG
+            } else {
+                WEIGHT_REGULAR
+            } as f32))
+            .children(with_icon.then(|| self.mark(14., mode)))
             .child(text)
             .children(
                 self.stale_since
@@ -203,45 +389,11 @@ impl StatusBadge {
     /// Animate only visible working state; stale/reduced-motion stays a static arc.
     pub fn render_with_motion(&self, mode: Mode, reduced: bool) -> Stateful<Div> {
         let t = Tokens::for_mode(mode);
-        let v = status_visual(self.state);
-        let tone = if self.state == AgentState::Exited && self.exit_code.is_some_and(|c| c != 0) {
-            Tone::Danger
-        } else {
-            v.tone
-        };
-        let (fg, bg) = tone.colors(t);
-        let glyph = icon(v.icon, fg);
-        let glyph = if self.state == AgentState::Working && self.stale_since.is_none() && !reduced {
-            glyph
-                .with_animation(
-                    "working",
-                    Animation::new(std::time::Duration::from_millis(crate::tokens::ACTIVITY_MS))
-                        .repeat(),
-                    |svg, phase| {
-                        svg.with_transformation(Transformation::rotate(radians(
-                            phase * std::f32::consts::TAU,
-                        )))
-                    },
-                )
-                .into_any_element()
-        } else {
-            glyph.into_any_element()
-        };
-        let mut row = div()
-            .id(SharedString::from(self.detail()))
-            .role(gpui_kit::Role::Status)
-            .aria_label(self.detail())
-            .flex()
-            .items_center()
-            .gap(px(8.))
-            .px(px(8.))
-            .py(px(4.))
-            .rounded(px(4.))
-            .bg(color(bg))
-            .text_color(color(fg))
-            .text_size(px(13.))
-            .child(glyph)
-            .child(self.label());
+        let spin = self.state == AgentState::Working && self.stale_since.is_none() && !reduced;
+        let mut row = self
+            .status_mark(SharedString::from(self.detail()))
+            .spin(spin)
+            .render(mode);
         if self.stale_since.is_some() {
             row = row.child(icon(Icon::WifiOff, t.text_secondary));
         }

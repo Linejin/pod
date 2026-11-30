@@ -153,9 +153,13 @@ impl ListSelection {
 
 /// A 2px (style `focus_width`; 3 in 14 접근성) focus ring separated from the control by a 2px gap.
 pub fn focus_style(style: StyleRefinement, mode: Mode) -> StyleRefinement {
+    style.shadow(focus_ring(mode))
+}
+/// The focus ring as shadows (for fixtures that pin [`crate::Look::Focus`]).
+pub fn focus_ring(mode: Mode) -> Vec<BoxShadow> {
     let t = Tokens::for_mode(mode);
     let ring = crate::themes::metrics().focus_width.max(FOCUS_RING);
-    style.shadow(vec![
+    vec![
         BoxShadow {
             inset: false,
             color: color(t.focus_ring),
@@ -170,5 +174,5 @@ pub fn focus_style(style: StyleRefinement, mode: Mode) -> StyleRefinement {
             blur_radius: px(0.),
             spread_radius: px(FOCUS_OFFSET),
         },
-    ])
+    ]
 }
