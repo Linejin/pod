@@ -64,6 +64,10 @@
    "terminal.fg": "#24212F",
    "terminal.selection": "#DEDCFA",
    "terminal.cursor": "#4136C2",
+   "agent.claude": "#B4532A",
+   "agent.codex": "#1E4635",
+   "agent.gemini": "#4A45B5",
+   "agent.aider": "#745F0C",
    "scrim": "#1D1A2B33"
   },
   "dark": {
@@ -84,9 +88,9 @@
    "text.disabled": "#625C78",
    "accent.fg": "#B0ABFF",
    "focus.ring": "#A19AFF",
-   "action.primary.bg": "#5A51DE",
-   "action.primary.hover": "#5047CB",
-   "action.primary.pressed": "#463EB5",
+   "action.primary.bg": "#6C64E2",
+   "action.primary.hover": "#635CD0",
+   "action.primary.pressed": "#5B54BE",
    "action.primary.fg": "#FFFFFF",
    "success.fg": "#78D29F",
    "success.bg": "#192B22",
@@ -104,6 +108,10 @@
    "terminal.fg": "#E4E0EF",
    "terminal.selection": "#2B2856",
    "terminal.cursor": "#B0ABFF",
+   "agent.claude": "#E3916A",
+   "agent.codex": "#9DC9B0",
+   "agent.gemini": "#A8A4F2",
+   "agent.aider": "#D8C26B",
    "scrim": "#00000080"
   }
  }

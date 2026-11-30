@@ -28,7 +28,7 @@
  "colors": {
   "light": {
    "bg.canvas": "#E2DCCF",
-   "bg.chrome": "#F2EEE6",
+   "bg.chrome": "#FBF9F4",
    "bg.surface": "#FBF9F4",
    "bg.raised": "#FFFDF8",
    "bg.overlay": "#FFFDF8",
@@ -68,7 +68,7 @@
   },
   "dark": {
    "bg.canvas": "#0D0C0A",
-   "bg.chrome": "#191713",
+   "bg.chrome": "#1D1A16",
    "bg.surface": "#1D1A16",
    "bg.raised": "#24211C",
    "bg.overlay": "#2A2621",
@@ -84,9 +84,9 @@
    "text.disabled": "#645D53",
    "accent.fg": "#A3B8EA",
    "focus.ring": "#92ABE6",
-   "action.primary.bg": "#3B5AA3",
-   "action.primary.hover": "#344F91",
-   "action.primary.pressed": "#2D4580",
+   "action.primary.bg": "#546FAF",
+   "action.primary.hover": "#4D66A1",
+   "action.primary.pressed": "#475D93",
    "action.primary.fg": "#FFFFFF",
    "success.fg": "#86C9A0",
    "success.bg": "#1B2A20",

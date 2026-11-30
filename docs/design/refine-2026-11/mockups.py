@@ -71,7 +71,8 @@ WORKERS = [  # (task, [(worker, agent, state)])
 LABEL = {'work': '작업 중', 'approve': '승인 필요', 'done': '완료', 'error': '오류', 'idle': '대기', 'unknown': '미확인'}
 ATTN = {'approve', 'error'}
 SAMPLE = {'Headline': '확인할 것 2건', 'Title': '작업 공간', 'Label': 'Task 000 · 로그인', 'Body': '작업을 선택해 계속하세요', 'Meta': '3분 전 · podd 연결됨'}
-AGENT_HUE = {'C': ('#D9774B', '#B8582E'), 'X': ('#5FB3A1', '#2F7D6E'), 'T': ('#8A93A6', '#5B6475')}
+# Name plates (C) draw from the theme's own agent.* tokens; the plain shell (T) uses text.secondary.
+AGENT_TOKEN = {'C': 'agent.claude', 'X': 'agent.codex', 'T': 'text.secondary'}
 
 
 def status(d, c, state, dark):
@@ -84,7 +85,7 @@ def status(d, c, state, dark):
     if d['mark'] == 'seal':
         # A filled vermilion seal square; the label is ink, bold.
         seal = c['danger.fg']
-        on = c['bg.surface'] if not dark else '#1D1A16'
+        on = c['bg.surface']
         glyph = svg(state, on, 12, 2.2)
         return (f'<span class="st"><span style="display:inline-flex;width:16px;height:16px;border-radius:3px;'
                 f'background:{seal};align-items:center;justify-content:center">{glyph}</span>'
@@ -96,11 +97,11 @@ def status(d, c, state, dark):
 
 
 def agent_mark(d, c, agent, state, dark):
-    hue = AGENT_HUE[agent][0 if dark else 1]
+    hue = c.get(AGENT_TOKEN[agent], c['text.secondary'])
     if d['mark'] == 'plate':
         lit = state in ATTN
         bg = hue if lit else c['bg.pressed']
-        fg = '#FFFFFF' if lit else c['text.secondary']
+        fg = build.plate_letter(c, 'dark' if dark else 'light') if lit else c['text.secondary']
         ring = f'box-shadow:0 0 0 2px {c["bg.surface"]},0 0 0 3px {hue};' if lit else ''
         return (f'<span style="display:inline-flex;width:18px;height:18px;border-radius:6px;background:{bg};color:{fg};'
                 f'font:700 11px/18px Segoe UI;justify-content:center;{ring}">{agent}</span>')

@@ -31,7 +31,7 @@ INK_SEAL = {
     'icon_stroke': 1.75, 'focus_width': 2, 'border_width': 1,
     'colors': {
         'light': {
-            'bg.canvas': '#E2DCCF', 'bg.chrome': '#F2EEE6', 'bg.surface': '#FBF9F4', 'bg.raised': '#FFFDF8',
+            'bg.canvas': '#E2DCCF', 'bg.chrome': '#FBF9F4', 'bg.surface': '#FBF9F4', 'bg.raised': '#FFFDF8',
             'bg.overlay': '#FFFDF8', 'bg.hover': '#E3DDD1', 'bg.pressed': '#D9D2C4', 'bg.selected': '#DEE2EC',
             'border.subtle': '#DCD5C8', 'border.strong': '#C4BCAD', 'border.control': '#7D7568',
             'text.primary': '#1E1A15', 'text.secondary': '#463F36', 'text.muted': '#575046', 'text.disabled': '#A1998B',
@@ -45,12 +45,12 @@ INK_SEAL = {
             'scrim': '#2A201433',
         },
         'dark': {
-            'bg.canvas': '#0D0C0A', 'bg.chrome': '#191713', 'bg.surface': '#1D1A16', 'bg.raised': '#24211C',
+            'bg.canvas': '#0D0C0A', 'bg.chrome': '#1D1A16', 'bg.surface': '#1D1A16', 'bg.raised': '#24211C',
             'bg.overlay': '#2A2621', 'bg.hover': '#2B2722', 'bg.pressed': '#34302A', 'bg.selected': '#222A3B',
             'border.subtle': '#2E2A24', 'border.strong': '#423C33', 'border.control': '#857D70',
             'text.primary': '#EDE7DC', 'text.secondary': '#C2BAAD', 'text.muted': '#A9A194', 'text.disabled': '#645D53',
             'accent.fg': '#A3B8EA', 'focus.ring': '#92ABE6',
-            'action.primary.bg': '#3B5AA3', 'action.primary.hover': '#344F91', 'action.primary.pressed': '#2D4580',
+            'action.primary.bg': '#546FAF', 'action.primary.hover': '#4D66A1', 'action.primary.pressed': '#475D93',
             'action.primary.fg': '#FFFFFF',
             'success.fg': '#86C9A0', 'success.bg': '#1B2A20', 'warning.fg': '#E4BA70', 'warning.bg': '#31281A',
             'danger.fg': '#F2958A', 'danger.bg': '#3A1F1B', 'info.fg': '#86BBDC', 'info.bg': '#1A2832',
@@ -70,7 +70,7 @@ CLEAR_ISLANDS = {
     'icon_stroke': 1.5, 'focus_width': 2, 'border_width': 1,
     'colors': {
         'light': {
-            'bg.canvas': '#E6E9EF', 'bg.chrome': '#E6E9EF', 'bg.surface': '#FFFFFF', 'bg.raised': '#FFFFFF',
+            'bg.canvas': '#E6E9EF', 'bg.chrome': '#FFFFFF', 'bg.surface': '#FFFFFF', 'bg.raised': '#FFFFFF',
             'bg.overlay': '#FFFFFF', 'bg.hover': '#DCE1E9', 'bg.pressed': '#D5DBE4', 'bg.selected': '#D9E5FD',
             'border.subtle': '#D9DEE6', 'border.strong': '#C2C9D5', 'border.control': '#6B7588',
             'text.primary': '#111723', 'text.secondary': '#3B4556', 'text.muted': '#4F5A6C', 'text.disabled': '#A3ABB9',
@@ -84,12 +84,12 @@ CLEAR_ISLANDS = {
             'scrim': '#0F172A33',
         },
         'dark': {
-            'bg.canvas': '#0E1014', 'bg.chrome': '#0E1014', 'bg.surface': '#191C22', 'bg.raised': '#20242B',
+            'bg.canvas': '#0E1014', 'bg.chrome': '#191C22', 'bg.surface': '#191C22', 'bg.raised': '#20242B',
             'bg.overlay': '#252A32', 'bg.hover': '#272C35', 'bg.pressed': '#303641', 'bg.selected': '#1B2C4B',
             'border.subtle': '#2A2F38', 'border.strong': '#3A414D', 'border.control': '#7A8495',
             'text.primary': '#EEF1F5', 'text.secondary': '#B9C1CC', 'text.muted': '#9EA7B5', 'text.disabled': '#5A6270',
             'accent.fg': '#86AEFF', 'focus.ring': '#6B98FF',
-            'action.primary.bg': '#2B63DA', 'action.primary.hover': '#2657C2', 'action.primary.pressed': '#214CAA',
+            'action.primary.bg': '#3A6EDD', 'action.primary.hover': '#3565CB', 'action.primary.pressed': '#315CBA',
             'action.primary.fg': '#FFFFFF',
             'success.fg': '#66CB96', 'success.bg': '#14291F', 'warning.fg': '#EDBB62', 'warning.bg': '#30261A',
             'danger.fg': '#FF8F86', 'danger.bg': '#3A1D1F', 'info.fg': '#66BDEF', 'info.bg': '#13273A',
@@ -120,6 +120,7 @@ NAME_PLATE = {
             'danger.fg': '#A9253C', 'danger.bg': '#FCE6EB', 'info.fg': '#1C5C99', 'info.bg': '#E2EDF9',
             'diff.add.bg': '#E0F2E8', 'diff.add.fg': '#18633D', 'diff.del.bg': '#FCE6E9', 'diff.del.fg': '#A6253B',
             'terminal.bg': '#FFFFFF', 'terminal.fg': '#24212F', 'terminal.selection': '#DEDCFA', 'terminal.cursor': '#4136C2',
+            'agent.claude': '#B4532A', 'agent.codex': '#1E4635', 'agent.gemini': '#4A45B5', 'agent.aider': '#745F0C',
             'scrim': '#1D1A2B33',
         },
         'dark': {
@@ -128,12 +129,13 @@ NAME_PLATE = {
             'border.subtle': '#302C40', 'border.strong': '#443E5A', 'border.control': '#8A83A4',
             'text.primary': '#EFECF8', 'text.secondary': '#C4BED7', 'text.muted': '#A9A3BE', 'text.disabled': '#625C78',
             'accent.fg': '#B0ABFF', 'focus.ring': '#A19AFF',
-            'action.primary.bg': '#5A51DE', 'action.primary.hover': '#5047CB', 'action.primary.pressed': '#463EB5',
+            'action.primary.bg': '#6C64E2', 'action.primary.hover': '#635CD0', 'action.primary.pressed': '#5B54BE',
             'action.primary.fg': '#FFFFFF',
             'success.fg': '#78D29F', 'success.bg': '#192B22', 'warning.fg': '#EBBB6C', 'warning.bg': '#30281B',
             'danger.fg': '#FF94A7', 'danger.bg': '#3A1C26', 'info.fg': '#82BCF2', 'info.bg': '#1A2838',
             'diff.add.bg': '#192B22', 'diff.add.fg': '#82D6A6', 'diff.del.bg': '#391B24', 'diff.del.fg': '#FFA0B2',
             'terminal.bg': '#1C1A25', 'terminal.fg': '#E4E0EF', 'terminal.selection': '#2B2856', 'terminal.cursor': '#B0ABFF',
+            'agent.claude': '#E3916A', 'agent.codex': '#9DC9B0', 'agent.gemini': '#A8A4F2', 'agent.aider': '#D8C26B',
             'scrim': '#00000080',
         },
     },
@@ -149,6 +151,28 @@ def extra_pairs():
     out += [(fg, 'bg.pressed', 3) for fg in ('accent.fg', 'focus.ring', 'border.control')]
     out += [(fg, bg, 3) for fg in ('focus.ring', 'border.control') for bg in ('bg.hover', 'bg.selected')]
     out += [('text.primary', 'bg.overlay', 4.5), ('text.muted', 'bg.overlay', 4.5)]
+    # E3 round 1 (W3-R1-03): the primary button fill must stand out from every surface it sits on.
+    out += [('action.primary.bg', bg, 3) for bg in ('bg.canvas', 'bg.chrome', 'bg.surface', 'bg.raised', 'bg.overlay')]
+    return out
+
+
+AGENTS = ('agent.claude', 'agent.codex', 'agent.gemini', 'agent.aider')
+MARK_SURFACES = ('bg.canvas', 'bg.chrome', 'bg.surface', 'bg.raised', 'bg.overlay', 'bg.hover', 'bg.pressed', 'bg.selected')
+
+
+def plate_letter(c, palette):
+    """Letter colour on a lit name plate (C): white on dark plates (light mode), the canvas on light plates (dark mode)."""
+    return c['bg.canvas'] if palette == 'dark' else c['action.primary.fg']
+
+
+def agent_pairs(c, palette):
+    """Explicit agent.* tokens (docs/10 §D5.11, pod_ui::agent::MARK_SEEDS): mark >= 3 on every mark surface,
+    and the plate letter >= 4.5 on the mark colour."""
+    out = []
+    for a in AGENTS:
+        if a in c:
+            out += [(a, bg, 3) for bg in MARK_SURFACES]
+            out += [('plate.letter', a, 4.5)]
     return out
 
 
@@ -172,12 +196,15 @@ def main():
         for palette, c in d['colors'].items():
             missing = [t for t in gen.TOKENS if t not in c] if hasattr(gen, 'TOKENS') else []
             assert not missing, (d['id'], palette, missing)
-            checks = [(f, b, m, 'gen.pairs') for f, b, m in gen.pairs(c)] + [(f, b, m, 'w3-extra') for f, b, m in extra_pairs()]
+            checks = ([(f, b, m, 'gen.pairs') for f, b, m in gen.pairs(c)]
+                      + [(f, b, m, 'w3-extra') for f, b, m in extra_pairs()]
+                      + [(f, b, m, 'w3-agent') for f, b, m in agent_pairs(c, palette)])
+            look = dict(c, **{'plate.letter': plate_letter(c, palette)})
             for fg, bg, minimum, source in checks:
-                r = gen.ratio(c[fg], c[bg])
+                r = gen.ratio(look[fg], look[bg])
                 ok = r >= minimum
                 failed += not ok
-                rows.append(dict(style=d['id'], palette=palette, foreground=fg, fg=c[fg], background=bg, bg=c[bg],
+                rows.append(dict(style=d['id'], palette=palette, foreground=fg, fg=look[fg], background=bg, bg=look[bg],
                                  ratio=round(r, 3), minimum=minimum, passed=ok, source=source))
     (HERE / 'contrast.json').write_text(json.dumps(rows, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     for d in DIRECTIONS:
