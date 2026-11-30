@@ -224,13 +224,12 @@ impl ActionButton {
         } else {
             self.icon
         };
-        let action = std::rc::Rc::new(activate);
-        let key = action.clone();
+        let focusable = self.state.focusable();
         let mut el = div()
             .id(self.id)
             .role(Role::Button)
             .aria_label(name)
-            .tab_index(if self.state.focusable() { 0 } else { -1 })
+            .when(focusable, |d| d.tab_index(0))
             .h(px(self.size.height()))
             .px(px(SPACE[3]))
             .flex()
@@ -263,16 +262,12 @@ impl ActionButton {
             })
             .on_click(move |_, w, cx| {
                 if enabled {
-                    action(w, cx);
+                    activate(w, cx);
                 }
             })
-            .on_key_down(move |e, w, cx| {
-                if enabled && matches!(e.keystroke.key.as_str(), "enter" | "space") {
-                    key(w, cx);
-                    cx.stop_propagation();
-                }
-            });
-        if let Some(focus) = &self.focus {
+            .on_key_down(keep_activation_keys);
+        // A disabled button is no Tab stop, even through a host's focus handle.
+        if let Some(focus) = self.focus.as_ref().filter(|_| focusable) {
             el = el.track_focus(focus);
         }
         el
@@ -363,8 +358,6 @@ impl IconButton {
         let t = Tokens::for_mode(mode);
         let enabled = self.state.interactive();
         let loading = self.state == ControlState::Loading;
-        let action = std::rc::Rc::new(on_activate);
-        let key = action.clone();
         let label = self
             .state
             .error()
@@ -395,7 +388,7 @@ impl IconButton {
             .when_some(self.state.error().map(|e| e.to_string()), |d, e| {
                 d.aria_description(e)
             })
-            .tab_index(if self.state.focusable() { 0 } else { -1 })
+            .when(self.state.focusable(), |d| d.tab_index(0))
             .size(px(hit_area()))
             .rounded(px(crate::themes::metrics().radius.control))
             // Transparent, never drawn: keeps the pre-W5 box so hosts' hit geometry is unchanged.
@@ -422,15 +415,21 @@ impl IconButton {
             .child(icon(glyph, fg))
             .on_click(move |_, w, cx| {
                 if enabled {
-                    action(w, cx);
+                    on_activate(w, cx);
                 }
             })
-            .on_key_down(move |e, w, cx| {
-                if enabled && matches!(e.keystroke.key.as_str(), "enter" | "space") {
-                    key(w, cx);
-                    cx.stop_propagation();
-                }
-            })
+            .on_key_down(keep_activation_keys)
+    }
+}
+
+/// Enter/Space on a focused button: GPUI turns the key-up into the one click
+/// (`ClickEvent::Keyboard`), so the button never runs its action on key-down — that ran it
+/// twice per press (W5-E7R2-01). It only keeps the key from reaching ancestors' Enter
+/// handlers (a dialog's confirm, a row's open), as before.
+fn keep_activation_keys(e: &KeyDownEvent, _: &mut Window, cx: &mut App) {
+    let k = &e.keystroke;
+    if matches!(k.key.as_str(), "enter" | "space") && !k.modifiers.modified() {
+        cx.stop_propagation();
     }
 }
 

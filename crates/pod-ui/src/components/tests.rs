@@ -257,6 +257,36 @@ fn a_hovered_segment_never_looks_more_selected_than_the_selection() {
     assert!(super::segmented::pointer_face(&ink.tokens("dark", None).unwrap()).is_none());
 }
 #[test]
+fn a_disabled_button_is_no_focus_target_and_reads_disabled() {
+    // W5-E7R2-02: GPUI's tab_index(-1) still made a Tab stop; a disabled button now has no
+    // focus at all (no UIA Focus action) and, with the host's a11y_disabled, IsEnabled=False.
+    use crate::A11yDisabledExt as _;
+    use gpui_kit::accesskit::Action;
+    let noop = |_: &mut gpui_kit::Window, _: &mut gpui_kit::App| {};
+    for state in [ControlState::Ready, ControlState::Disabled] {
+        let off = state == ControlState::Disabled;
+        let nodes = [
+            node_of(
+                ActionButton::primary("a", "저장")
+                    .state(state.clone())
+                    .render(crate::Mode::Dark, noop)
+                    .a11y_disabled(off),
+            ),
+            node_of(
+                IconButton::new("i", Icon::Plus, "늘리기")
+                    .state(state.clone())
+                    .render(crate::Mode::Dark, noop)
+                    .a11y_disabled(off),
+            ),
+        ];
+        for node in nodes {
+            assert_eq!(node.role(), Role::Button);
+            assert_eq!(node.supports_action(Action::Focus), !off, "{state:?}");
+            assert_eq!(node.is_disabled(), off, "{state:?}");
+        }
+    }
+}
+#[test]
 fn loading_keeps_the_tab_stop_disabled_drops_it() {
     assert!(ControlState::Loading.focusable());
     assert!(!ControlState::Loading.interactive());

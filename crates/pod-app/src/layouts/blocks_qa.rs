@@ -222,7 +222,8 @@ fn switching_layouts_keeps_terminals_attached_and_the_dock_as_it_was() {
     // F6 out of the terminal (Tab belongs to the program), Tab to the raw toggle, Enter: blocks again.
     h.keys("f6");
     h.keys("tab tab tab");
-    h.keys("enter");
+    // A full press: pod-ui buttons activate on GPUI's keyboard click (key-up), once.
+    h.press("enter");
     assert!(
         h.bounds("blocks-raw-view").is_none() && h.bounds("blocks-feed").is_some(),
         "back to the blocks"
@@ -845,7 +846,7 @@ fn panels_opened_in_the_block_terminal_show_in_the_drawer_and_esc_returns() {
     assert!(h.bounds("blocks-drawer-toggle").is_some());
     h.keys("f6");
     h.keys("tab tab tab tab");
-    h.keys("enter");
+    h.press("enter");
     assert!(
         drawer_shown(&mut h) && drawer_has_focus(&mut h),
         "the header's button opens the drawer: {}",
