@@ -231,8 +231,12 @@ impl Render for QuickOpen {
                     .child(status),
             )
             .child(
+                // B25: the named list wraps the virtual list and takes its size, so the
+                // rows stay inside the popup (the list itself cannot carry a role).
                 pod_ui::list_role(div().id("quick-open-list"), "빠른 열기 결과")
+                    .w_full()
                     .min_h_0()
+                    .h(px((count.min(12) as f32) * ROW_H))
                     .child(uniform_list(
                     "quick-open-results",
                     count,
@@ -300,8 +304,7 @@ impl Render for QuickOpen {
                     }),
                 )
                 .track_scroll(&self.scroll)
-                .min_h_0()
-                .h(px((count.min(12) as f32) * ROW_H))),
+                .size_full()),
             )
             .child(div().h(px(8.)))
     }
