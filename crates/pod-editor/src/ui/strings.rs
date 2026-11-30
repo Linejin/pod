@@ -128,6 +128,10 @@ pub fn fs_error(what: &str, e: &dyn std::fmt::Display) -> String {
 pub const ALREADY_EXISTS: &str = "같은 이름이 이미 있습니다";
 pub const INVALID_NAME: &str = "이름이 올바르지 않습니다";
 
+// Quick open (Ctrl+P) result list.
+pub const QUICK_OPEN_RESULTS: &str = "빠른 열기 결과";
+pub const QUICK_OPEN_RECENT: &str = "최근";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -166,7 +170,3 @@ mod tests {
         );
     }
 }
-
-// Quick open (Ctrl+P) result list.
-pub const QUICK_OPEN_RESULTS: &str = "빠른 열기 결과";
-pub const QUICK_OPEN_RECENT: &str = "최근";

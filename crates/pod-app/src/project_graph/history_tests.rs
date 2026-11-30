@@ -1187,7 +1187,12 @@ fn facts_line_shows_worktree_folder() {
     let line = history_view::facts_line(&h[0], None, 20);
     assert!(line.ends_with(" · pod-feat · feat/x"), "{line}");
     // Without a linked worktree nothing is added.
-    let plain = listed(vec![session(DiscoveredAgent::Claude, "p", r"C:\src\pod", 10)]);
+    let plain = listed(vec![session(
+        DiscoveredAgent::Claude,
+        "p",
+        r"C:\src\pod",
+        10,
+    )]);
     let h = history(
         &ProjectKey::Repo("pod".into()),
         &repos,

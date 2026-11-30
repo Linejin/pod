@@ -11,6 +11,7 @@ default-members = ["crates/podd", "crates/pod-cli", "crates/pod-status", "crates
 gpui-component = { path = "vendor/gpui-component" }
 gpui-base = { path = "vendor/gpui-base" }
 gpui-pre = { path = "vendor/gpui-pre" }
+gpui-pre-scheduler = { path = "vendor/gpui-pre-scheduler" }
 
 [workspace.package]
 # Pod release version: the installer and portable zip are named after it

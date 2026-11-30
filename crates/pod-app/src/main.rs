@@ -166,88 +166,6 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Option<Args>, St
     Ok(Some(a))
 }
 
-#[cfg(test)]
-mod args_tests {
-    use super::*;
-    use core::prelude::v1::test;
-
-    fn parse(args: &[&str]) -> Result<Option<Args>, String> {
-        parse_args(args.iter().map(|s| s.to_string()))
-    }
-
-    #[test]
-    fn help_and_errors_never_select_gui_startup() {
-        for flag in ["--help", "-h"] {
-            assert!(parse(&[flag]).unwrap().is_none());
-        }
-        for args in [
-            vec!["--wat"],
-            vec!["file.txt"],
-            vec!["--duration", "oops"],
-            vec!["--duration", "-1"],
-            vec!["--display", "invalid"],
-            vec!["--pipe", "--open-all"],
-        ] {
-            assert!(parse(&args).is_err(), "{args:?}");
-        }
-        for flag in [
-            "--display",
-            "--pipe",
-            "--review",
-            "--command",
-            "--duration",
-            "--fixture-scene",
-        ] {
-            assert!(parse(&[flag]).is_err(), "{flag}");
-        }
-    }
-
-    #[test]
-    fn valid_launch_switches_and_defaults_are_preserved() {
-        let defaults = parse(&[]).unwrap().unwrap();
-        assert_eq!(defaults.display, "secondary");
-        assert!(!defaults.fixture && defaults.pipe.is_none());
-        let args = parse(&[
-            "--display",
-            "1",
-            "--pipe",
-            "fixture",
-            "--review",
-            "task",
-            "--command",
-            "first",
-            "--command",
-            "second",
-            "--duration",
-            "0",
-            "--ui-fixture",
-            "--fixture-scene",
-            "editor",
-            "--open-all",
-            "--stats",
-            "--no-throttle",
-            "--no-sound",
-            "--extensions",
-        ])
-        .unwrap()
-        .unwrap();
-        assert_eq!(args.display, "1");
-        assert_eq!(args.pipe.as_deref(), Some("fixture"));
-        assert_eq!(args.review.as_deref(), Some("task"));
-        assert_eq!(args.commands, ["first", "second"]);
-        assert_eq!(args.duration, Some(0));
-        assert_eq!(args.fixture_scene.as_deref(), Some("editor"));
-        assert!(
-            args.fixture
-                && args.open_all
-                && args.stats
-                && args.no_throttle
-                && args.no_sound
-                && args.settings
-        );
-    }
-}
-
 /// Choose the display to open on.
 fn pick_display(choice: &str, cx: &App) -> Option<DisplayId> {
     let displays = cx.displays();
@@ -568,4 +486,86 @@ fn main() {
             .detach();
         }
     });
+}
+
+#[cfg(test)]
+mod args_tests {
+    use super::*;
+    use core::prelude::v1::test;
+
+    fn parse(args: &[&str]) -> Result<Option<Args>, String> {
+        parse_args(args.iter().map(|s| s.to_string()))
+    }
+
+    #[test]
+    fn help_and_errors_never_select_gui_startup() {
+        for flag in ["--help", "-h"] {
+            assert!(parse(&[flag]).unwrap().is_none());
+        }
+        for args in [
+            vec!["--wat"],
+            vec!["file.txt"],
+            vec!["--duration", "oops"],
+            vec!["--duration", "-1"],
+            vec!["--display", "invalid"],
+            vec!["--pipe", "--open-all"],
+        ] {
+            assert!(parse(&args).is_err(), "{args:?}");
+        }
+        for flag in [
+            "--display",
+            "--pipe",
+            "--review",
+            "--command",
+            "--duration",
+            "--fixture-scene",
+        ] {
+            assert!(parse(&[flag]).is_err(), "{flag}");
+        }
+    }
+
+    #[test]
+    fn valid_launch_switches_and_defaults_are_preserved() {
+        let defaults = parse(&[]).unwrap().unwrap();
+        assert_eq!(defaults.display, "secondary");
+        assert!(!defaults.fixture && defaults.pipe.is_none());
+        let args = parse(&[
+            "--display",
+            "1",
+            "--pipe",
+            "fixture",
+            "--review",
+            "task",
+            "--command",
+            "first",
+            "--command",
+            "second",
+            "--duration",
+            "0",
+            "--ui-fixture",
+            "--fixture-scene",
+            "editor",
+            "--open-all",
+            "--stats",
+            "--no-throttle",
+            "--no-sound",
+            "--extensions",
+        ])
+        .unwrap()
+        .unwrap();
+        assert_eq!(args.display, "1");
+        assert_eq!(args.pipe.as_deref(), Some("fixture"));
+        assert_eq!(args.review.as_deref(), Some("task"));
+        assert_eq!(args.commands, ["first", "second"]);
+        assert_eq!(args.duration, Some(0));
+        assert_eq!(args.fixture_scene.as_deref(), Some("editor"));
+        assert!(
+            args.fixture
+                && args.open_all
+                && args.stats
+                && args.no_throttle
+                && args.no_sound
+                && args.settings
+        );
+    }
 }

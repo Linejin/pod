@@ -1,3 +1,5 @@
+// Pod patch: calendar, date_picker and time_field (chrono) build only with the `date-time` feature.
+// Change notice per Apache-2.0 section 4(b); see POD-PATCHES.md.
 #[cfg(feature = "gpui-fast")]
 extern crate gpui_fast as gpui;
 
@@ -15,6 +17,7 @@ mod inspector;
 mod root;
 mod sizing;
 mod styled;
+#[cfg(feature = "date-time")]
 mod time;
 mod title_bar;
 mod touch_selection;
@@ -116,6 +119,7 @@ pub use resizable::{
 };
 pub use styled::*;
 pub use theme::*;
+#[cfg(feature = "date-time")]
 pub use time::{calendar, date_picker, time_field};
 pub use title_bar::*;
 pub use virtual_list::{VirtualList, VirtualListScrollHandle, h_virtual_list, v_virtual_list};
@@ -136,6 +140,7 @@ pub fn init(cx: &mut App) {
     gpui_base::init(cx);
     input::init(cx);
     diff::init(cx);
+    #[cfg(feature = "date-time")]
     date_picker::init(cx);
     dock::init(cx);
     sheet::init(cx);
