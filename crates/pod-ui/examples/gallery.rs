@@ -30,7 +30,7 @@ fn state_of(i: usize) -> (Look, ControlState) {
         _ => (Look::Rest, ControlState::Ready),
     }
 }
-const CELL: f32 = 148.;
+const CELL: f32 = 128.;
 fn matrix_row(name: &str, cells: Vec<AnyElement>, t: &Tokens) -> Div {
     div()
         .flex()
@@ -38,7 +38,7 @@ fn matrix_row(name: &str, cells: Vec<AnyElement>, t: &Tokens) -> Div {
         .min_h(px(44.))
         .child(
             div()
-                .w(px(112.))
+                .w(px(88.))
                 .flex_shrink_0()
                 .text_color(color(t.text_secondary))
                 .child(name.to_string()),
@@ -46,7 +46,7 @@ fn matrix_row(name: &str, cells: Vec<AnyElement>, t: &Tokens) -> Div {
         .children(
             cells
                 .into_iter()
-                .map(|c| div().w(px(CELL)).flex_shrink_0().child(c)),
+                .map(|c| div().w(px(CELL)).flex_shrink_0().flex().child(c)),
         )
 }
 struct Gallery {
@@ -334,7 +334,7 @@ impl Render for Gallery {
                     SegmentedControl::new(
                         ("seg-state", i),
                         "보기",
-                        [Segment::new("나란히"), Segment::new("한 줄로")],
+                        [Segment::new("나란히"), Segment::new("한 줄")],
                     )
                     .state(state)
                     .look(1, look)
@@ -522,13 +522,27 @@ impl Render for Gallery {
                     }),
                 ),
             );
-        let controls = Frame::new(
-            "controls",
-            FrameKind::List,
-            "컨트롤 일곱 상태 (W5)",
-            "주 · ghost · 위험 버튼, 분절, 입력, 배지, 상태 표시 · 외곽선은 입력에만",
-        )
-        .render(mode, [matrix.into_any_element(), live.into_any_element()]);
+        // A plain surface card (not a Frame): the matrix needs the full window width.
+        let controls =
+            div()
+                .id("controls")
+                .flex()
+                .flex_col()
+                .gap(px(12.))
+                .p(px(16.))
+                .rounded(px(pod_ui::themes::metrics().radius.card))
+                .bg(color(t.bg_surface))
+                .child(
+                    div()
+                        .text_size(px(16.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child("컨트롤 일곱 상태 (W5)"),
+                )
+                .child(div().text_color(color(t.text_muted)).child(
+                    "주 · ghost · 위험 버튼, 분절, 입력, 배지, 상태 표시 · 외곽선은 입력에만",
+                ))
+                .child(matrix)
+                .child(live);
         let left = div()
             .flex_1()
             .min_w_0()
