@@ -389,6 +389,9 @@ impl IconButton {
             .tab_index(if enabled { 0 } else { -1 })
             .size(px(hit_area()))
             .rounded(px(crate::themes::metrics().radius.control))
+            // Transparent, never drawn: keeps the pre-W5 box so hosts' hit geometry is unchanged.
+            .border_2()
+            .border_color(gpui_kit::transparent_black())
             .flex()
             .items_center()
             .justify_center()

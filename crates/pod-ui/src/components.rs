@@ -24,7 +24,7 @@ pub use focus::{
 };
 pub use frames::{Frame, FrameKind, banner, toast_timeout};
 pub use icons::{Icon, icon, icon_sized, icon_text, kit_icon};
-pub use rows::{TreeRow, status_dot};
+pub use rows::{TrailingStatus, TreeRow, status_dot, tree_row_name};
 pub use segmented::{
     Segment, SegmentRole, SegmentedControl, choice, radio_group, segment, segment_step, segmented,
 };

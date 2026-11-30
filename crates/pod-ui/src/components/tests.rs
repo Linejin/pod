@@ -154,6 +154,26 @@ fn counts_cap_visually_only() {
     }
 }
 #[test]
+fn icon_only_rows_move_the_word_into_the_name_except_attention() {
+    use pod_status::AgentState as S;
+    let working = crate::StatusBadge::fixture(S::Working);
+    let error = crate::StatusBadge::fixture(S::Error);
+    assert_eq!(
+        tree_row_name("Worker 0", Some(&working), TrailingStatus::IconOnly),
+        "Worker 0, 작업 중"
+    );
+    assert_eq!(
+        tree_row_name("Worker 0", Some(&working), TrailingStatus::Word),
+        "Worker 0"
+    );
+    assert_eq!(
+        tree_row_name("Worker 3", Some(&error), TrailingStatus::IconOnly),
+        "Worker 3",
+        "the seal keeps its visible word"
+    );
+    assert_eq!(tree_row_name("x", None, TrailingStatus::IconOnly), "x");
+}
+#[test]
 fn list_items_expose_position_and_selection() {
     let item = crate::ListItemA11y::new("src/main.rs", 0, 3).selected(true);
     assert_eq!(item.position(), 1);
