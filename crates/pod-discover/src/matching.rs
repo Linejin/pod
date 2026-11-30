@@ -188,9 +188,11 @@ mod tests {
     #[test]
     fn linked_root_respects_prefix_boundary() {
         assert!(match_cwd(r"C:\orca\ws\pod-feat-old", &linked_fixture(), &[]).is_empty());
-        assert!(match_cwd(r"C:\orca\ws\pod-feat-old\x", &linked_fixture(), &[])
-            .worktree
-            .is_none());
+        assert!(
+            match_cwd(r"C:\orca\ws\pod-feat-old\x", &linked_fixture(), &[])
+                .worktree
+                .is_none()
+        );
     }
 
     #[test]
