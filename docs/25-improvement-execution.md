@@ -57,6 +57,7 @@
   - 사용 중: `pod-improvements`, `pod-development-build`, 원래 체크아웃(`main`), 실행 중인 `ui-w4-tokens-theme`과 `ui-e4-r1`
   - 사용자 결정으로 유지: `pod-coordinator-rules`(병합 전 운영 규칙 문서), `pod-signed-installer`(커밋하지 않은 변경), `pod-ai-usage-monitor`(추적하지 않는 `reports/`)
   - `coordination-improvements`와 `coordination-validation`은 Git worktree가 아닌 폴더라 대상에서 뺐다.
+- 이후 정리(같은 규칙, [AGENTS.md](../AGENTS.md#cleaning-up-finished-worktrees)): `ui-e4-r1`(E4 1라운드 판정 뒤), `ui-w4-tokens-theme`·`ui-e4-r2`(W4 통합 `f40b629` 뒤). 증거는 `qa-archive/<이름>/`에 있다.
 
 ## 2026-11-30 발견된 세션의 대화 보기
 
