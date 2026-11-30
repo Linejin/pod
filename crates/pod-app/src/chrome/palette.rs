@@ -1,7 +1,7 @@
 //! The jump palette (Ctrl+K: terminals, tasks and every command, recents
 //! first) and the pickers other features open over their own entries.
 use gpui_kit::component::WindowExt;
-use gpui_kit::component::button::Button;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dialog::Dialog;
 use gpui_kit::component::input::{Enter, Input, InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder;
@@ -305,6 +305,7 @@ impl Render for Palette {
                 d.child(crate::strings::NO_MATCHING_ITEMS_CLEAR_THE_SEARCH_TO_SHOW_ALL_COMMANDS)
                     .child(
                         Button::new("clear-search")
+                            .ghost()
                             .label(crate::strings::CLEAR_SEARCH)
                             .on_click(cx.listener(|p, _, window, cx| {
                                 p.input.update(cx, |i, cx| i.set_value("", window, cx));

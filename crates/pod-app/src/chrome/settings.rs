@@ -2,6 +2,8 @@
 //! settings page (모양 · 글꼴 · 일반) the chrome panel shows.
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
+use pod_ui::TypeRole;
+use pod_ui::tokens::SPACE;
 
 use super::inspector::ChromePanel;
 use crate::theme::{Settings, mode};
@@ -172,7 +174,7 @@ impl ChromePanel {
         };
         let content = match category {
             0 => appearance_section(&settings, &ws, &sel, cx),
-            1 => fonts_section(&settings, &sel),
+            1 => fonts_section(&settings, &sel, cx),
             crate::machines_ui::SETTINGS_CATEGORY => {
                 let board = ws.upgrade().map(|w| w.read(cx).machines.clone());
                 crate::machines_ui::settings_section(board, cx)
@@ -312,13 +314,13 @@ fn switch_line(id: &str, label: &str, on: bool, next: Settings, ws: &WeakEntity<
 }
 
 /// Settings › 글꼴: UI and terminal font and size selects.
-fn fonts_section(settings: &Settings, sel: &Selects) -> Div {
+fn fonts_section(settings: &Settings, sel: &Selects, cx: &App) -> Div {
     let size = |f: f32| f.to_string();
     div()
         .flex()
         .flex_col()
         .gap_3()
-        .child(section_title(crate::strings::SETTINGS_FONTS))
+        .child(section_title(crate::strings::SETTINGS_FONTS, cx))
         .child(sel.values(
             "font",
             crate::strings::setting_label("Font"),
@@ -380,7 +382,7 @@ fn general_section(settings: &Settings, ws: &WeakEntity<Workspace>, cx: &mut App
         .flex()
         .flex_col()
         .gap_3()
-        .child(section_title(crate::strings::SETTINGS_GENERAL))
+        .child(section_title(crate::strings::SETTINGS_GENERAL, cx))
         .child(switch_line(
             "motion",
             crate::strings::REDUCE_MOTION,
@@ -465,13 +467,42 @@ fn appearance_notices(
     out
 }
 
-fn section_title(text: &'static str) -> Div {
-    div()
-        .pt_2()
-        .text_size(px(15.))
-        .line_height(px(24.))
-        .font_weight(FontWeight::SEMIBOLD)
+fn section_title(text: &'static str, cx: &App) -> Div {
+    TypeRole::Title
+        .step(cx)
+        .apply(div())
+        .pt(px(SPACE[2]))
         .child(text)
+}
+
+/// Width of one preset card: the 120 schematic plus the card's padding and outline.
+const PRESET_CARD_W: f32 = 132.;
+
+/// The gallery's families (W7). Every preset appears once; the built-in default leads.
+const PRESET_GROUPS: [(&str, &[&str]); 5] = [
+    (crate::strings::PRESET_GROUP_DEFAULT, &["19"]),
+    (
+        crate::strings::PRESET_GROUP_WORKBENCH,
+        &["01", "17", "18", "02", "03"],
+    ),
+    (crate::strings::PRESET_GROUP_QUIET, &["04", "15", "16"]),
+    (
+        crate::strings::PRESET_GROUP_SURFACES,
+        &["05", "08", "07", "09", "10", "14"],
+    ),
+    (
+        crate::strings::PRESET_GROUP_LAYOUTS,
+        &["06", "11", "12", "13"],
+    ),
+];
+
+/// One line under each preset card: what sets this preset (style + layout) apart from its
+/// neighbours. Keyed by preset number, since 01–03 share a style and differ by layout.
+fn preset_note(number: &str) -> &'static str {
+    crate::strings::PRESET_NOTES
+        .iter()
+        .find(|(n, _)| *n == number)
+        .map_or("", |(_, note)| note)
 }
 
 /// A schematic of a style in its own colours and surface model (settings cards).
@@ -593,6 +624,8 @@ fn appearance_section(
     let dark = crate::theme::mode() == pod_ui::Mode::Dark;
     let tk = crate::theme::tokens();
     let current = settings.preset();
+    let m = pod_ui::themes::metrics();
+    let (meta, label) = (TypeRole::Meta.step(cx), TypeRole::Label.step(cx));
     let layouts = cx.try_global::<crate::layout_mode::LayoutRegistry>();
     let choice =
         |id: String, text: String, name: String, selected: bool, enabled: bool, next: Settings| {
@@ -608,91 +641,137 @@ fn appearance_section(
                 move |window, cx| commit_settings(next.clone(), &ws, window, cx),
             )
         };
-    // Preset cards: one radio group (the selection is the checked state, not only the border colour).
+    // Preset gallery (W7): one radio group (the selection is the checked state and a check
+    // mark, not only the border colour), grouped by family so the 19 near-identical schematics
+    // read as choices: each card carries its own one-line descriptor, the built-in default
+    // (`ink-seal`) leads with a "기본값" mark, and the selected card alone is outlined.
     let mut cards = div()
         .id("theme-presets")
         .role(Role::RadioGroup)
         .aria_label(crate::strings::THEME_PRESETS)
         .flex()
-        .flex_wrap()
-        .gap_2();
-    for p in PRESETS {
-        let Some(spec) = reg.get(p.style) else {
-            continue;
-        };
-        let selected = current == Some(p);
-        let ready = layouts.is_none_or(|r| {
-            crate::layout_mode::LayoutMode::from_id(p.layout).is_some_and(|m| r.available(m))
-        });
-        let next = settings.with_preset(&p);
-        let ws = ws.clone();
-        let name = format!("프리셋: {} {}", p.number, p.name);
-        let tip = if ready {
-            format!("{} {} · {}", p.number, p.name, spec.source)
-        } else {
-            format!(
-                "{} {} · {} · {}",
-                p.number,
-                p.name,
-                spec.source,
-                crate::strings::LAYOUT_NOT_READY
-            )
-        };
+        .flex_col()
+        .gap(px(SPACE[4]));
+    for (group, numbers) in PRESET_GROUPS {
+        let mut row = div().flex().flex_wrap().gap(px(SPACE[2]));
+        for number in numbers {
+            let Some(p) = PRESETS.iter().copied().find(|p| p.number == *number) else {
+                continue;
+            };
+            let Some(spec) = reg.get(p.style) else {
+                continue;
+            };
+            let selected = current == Some(p);
+            let is_default = p.style == pod_ui::themes::DEFAULT_STYLE;
+            let ready = layouts.is_none_or(|r| {
+                crate::layout_mode::LayoutMode::from_id(p.layout).is_some_and(|m| r.available(m))
+            });
+            let next = settings.with_preset(&p);
+            let ws = ws.clone();
+            let name = format!("프리셋: {} {}", p.number, p.name);
+            let note = preset_note(p.number);
+            let tip = if ready {
+                format!("{} {} · {}", p.number, p.name, spec.source)
+            } else {
+                format!(
+                    "{} {} · {} · {}",
+                    p.number,
+                    p.name,
+                    spec.source,
+                    crate::strings::LAYOUT_NOT_READY
+                )
+            };
+            let ink = if selected {
+                tk.text_primary
+            } else {
+                tk.text_secondary
+            };
+            row = row.child(
+                div()
+                    .id(SharedString::from(format!("preset-{}", p.number)))
+                    .role(Role::RadioButton)
+                    .aria_label(name)
+                    .aria_toggled(if selected {
+                        Toggled::True
+                    } else {
+                        Toggled::False
+                    })
+                    .tab_index(0)
+                    .w(px(PRESET_CARD_W))
+                    .p(px(SPACE[1]))
+                    .flex()
+                    .flex_col()
+                    .gap(px(SPACE[1]))
+                    .rounded(px(m.radius.card))
+                    .border_2()
+                    .border_color(rgb(if selected {
+                        tk.accent_fg
+                    } else {
+                        tk.bg_surface
+                    }))
+                    .when(selected, |d| d.bg(rgb(tk.bg_selected)))
+                    .cursor_pointer()
+                    .when(!selected, |d| d.hover(|s| s.bg(rgb(tk.bg_hover))))
+                    .focus_visible(|s| pod_ui::focus_style(s, crate::theme::mode()))
+                    .child(theme_preview(&spec, dark))
+                    .child(
+                        meta.apply(div())
+                            .flex()
+                            .items_center()
+                            .gap(px(SPACE[1]))
+                            .min_w_0()
+                            .text_color(rgb(ink))
+                            .when(selected, |d| {
+                                d.child(pod_ui::icon_sized(
+                                    pod_ui::Icon::Check,
+                                    meta.size,
+                                    tk.accent_fg,
+                                ))
+                            })
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .truncate()
+                                    .when(selected, |d| {
+                                        d.font_weight(FontWeight(label.weight as f32))
+                                    })
+                                    .child(p.name),
+                            )
+                            .child(
+                                div()
+                                    .flex_shrink_0()
+                                    .text_color(rgb(tk.text_muted))
+                                    .child(p.number),
+                            ),
+                    )
+                    // The descriptor wraps between words (up to two short lines), never cut.
+                    .child(
+                        meta.apply(pod_ui::keep_all_start(&if is_default {
+                            format!("{} · {note}", crate::strings::PRESET_DEFAULT)
+                        } else {
+                            note.to_string()
+                        }))
+                        .text_color(rgb(tk.text_muted)),
+                    )
+                    .tooltip(move |window, cx| {
+                        gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+                    })
+                    // Enter/Space arrive as GPUI's native keyboard click on the focused card.
+                    .on_click(move |_, window, cx| commit_settings(next.clone(), &ws, window, cx)),
+            );
+        }
         cards = cards.child(
             div()
-                .id(SharedString::from(format!("preset-{}", p.number)))
-                .role(Role::RadioButton)
-                .aria_label(name)
-                .aria_toggled(if selected {
-                    Toggled::True
-                } else {
-                    Toggled::False
-                })
-                .tab_index(0)
-                .w(px(132.))
-                .p(px(5.))
                 .flex()
                 .flex_col()
-                .gap_1()
-                .rounded(px(6.))
-                .border_2()
-                .border_color(rgb(if selected {
-                    tk.accent_fg
-                } else {
-                    tk.border_subtle
-                }))
-                .cursor_pointer()
-                .hover(|s| s.bg(rgb(tk.bg_hover)))
-                .focus_visible(|s| pod_ui::focus_style(s, crate::theme::mode()))
-                .child(theme_preview(&spec, dark))
+                .gap(px(SPACE[2]))
                 .child(
-                    div()
-                        .flex()
-                        .gap_1()
-                        .text_xs()
-                        .min_w_0()
-                        .child(
-                            div()
-                                .flex_shrink_0()
-                                .text_color(rgb(tk.text_muted))
-                                .child(p.number),
-                        )
-                        .child(div().flex_1().min_w_0().truncate().child(p.name)),
+                    meta.apply(div())
+                        .text_color(rgb(tk.text_muted))
+                        .child(group),
                 )
-                .tooltip(move |window, cx| {
-                    gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
-                })
-                .on_click({
-                    let next = next.clone();
-                    let ws = ws.clone();
-                    move |_, window, cx| commit_settings(next.clone(), &ws, window, cx)
-                })
-                .on_key_down(move |e, window, cx| {
-                    if matches!(e.keystroke.key.as_str(), "enter" | "space") {
-                        commit_settings(next.clone(), &ws, window, cx);
-                        cx.stop_propagation();
-                    }
-                }),
+                .child(row),
         );
     }
     // Style select (built-in + user themes: a long list).
@@ -797,7 +876,7 @@ fn appearance_section(
         .flex()
         .flex_col()
         .gap_3()
-        .child(section_title(crate::strings::APPEARANCE))
+        .child(section_title(crate::strings::APPEARANCE, cx))
         .child(cards)
         .child(sel.row("style", crate::strings::THEME_STYLE, style_labels, style_at, style_nexts))
         .child(setting_row("Theme", crate::strings::setting_label("Theme"), modes))

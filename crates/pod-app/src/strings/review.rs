@@ -16,6 +16,8 @@ pub const SPLIT: &str = "나란히";
 pub const SIDE_BY_SIDE_NEEDS_A_WIDE_PANEL_HIDE_FILES_COMMENTS: &str =
     "나란히 보기 (넓은 패널 필요 · 파일/의견을 숨겨보세요)";
 pub const INLINE: &str = "한 줄로";
+/// Accessible name of the 나란히 / 한 줄로 segmented control (W7).
+pub const DIFF_VIEW: &str = "diff 보기";
 pub const EXPAND: &str = "펼치기";
 pub const COLLAPSE: &str = "접기";
 pub const SHOW_OR_FOLD_UNCHANGED_LINES: &str = "변경 없는 줄 펼치기·접기";
@@ -54,6 +56,11 @@ pub const SUBMIT_UNCONFIRMED: &str = "제출 확인 안 됨: 입력칸에 남아
 pub const REVIEW_SUBMIT_UNCONFIRMED: &str = "리뷰 제출 확인 안 됨";
 pub const CHECKED_COMMENTS_ALL_RESOLVED: &str = "체크한 코멘트가 모두 해결됨 상태라 보낼 코멘트가 없습니다. 열린 코멘트를 체크하거나 체크를 모두 풀면 열린 코멘트 전체를 보냅니다.";
 pub const PRESS_ENTER: &str = "Enter 누르기";
+/// UIA name of a comment card's check box (B23); the comment id follows.
+pub const INCLUDE_IN_SEND: &str = "보내기에 포함";
+pub const REFRESH: &str = "새로 고침";
+pub const NO_CHANGES_DETAIL: &str =
+    "작업 폴더에서 파일을 고치거나 커밋한 뒤 새로 고침하면 여기에 나타납니다.";
 
 pub const OPEN_IN_EDITOR: &str = "편집기에서 열기";
 pub const OPEN_IN_EDITOR_SHORT: &str = "↗ 편집";

@@ -169,18 +169,20 @@ pub(crate) fn open(
 
 // ───────────────────────────── shared bits ─────────────────────────────
 
-fn heading(text: impl Into<SharedString>) -> Div {
-    div()
-        .text_lg()
-        .font_weight(FontWeight::SEMIBOLD)
+/// Page title (`TypeRole::Headline` steps on the theme's body size).
+fn heading(text: impl Into<SharedString>, cx: &App) -> Div {
+    pod_ui::TypeRole::Headline
+        .step(cx)
+        .apply(div())
         .child(text.into())
 }
 
-pub(super) fn subheading(text: impl Into<SharedString>) -> Div {
-    div()
-        .pt_2()
-        .text_sm()
-        .font_weight(FontWeight::SEMIBOLD)
+/// Section title (`TypeRole::Title`): more space above than below (W7 rhythm).
+pub(super) fn subheading(text: impl Into<SharedString>, cx: &App) -> Div {
+    pod_ui::TypeRole::Title
+        .step(cx)
+        .apply(div())
+        .pt(px(pod_ui::tokens::SPACE[3]))
         .child(text.into())
 }
 
@@ -219,7 +221,7 @@ pub(super) fn nav(here: Page, ws: &WeakEntity<Workspace>, cx: &App) -> Div {
         .flex_wrap()
         .items_center()
         .gap_2()
-        .child(div().flex_1().min_w_0().child(heading(here.title())));
+        .child(div().flex_1().min_w_0().child(heading(here.title(), cx)));
     let inbox_label = if q > 0 {
         format!("{} · {}: {q}", s::INBOX, s::OPEN_QUESTIONS)
     } else {
@@ -231,7 +233,9 @@ pub(super) fn nav(here: Page, ws: &WeakEntity<Workspace>, cx: &App) -> Div {
             .label(inbox_label.clone())
             .compact()
             .icon(pod_ui::kit_icon(pod_ui::Icon::MessageSquare))
+            // W7: one primary at most (the inbox while questions wait), the rest ghosts.
             .when(q > 0, |b| b.primary())
+            .when(q == 0, |b| b.ghost())
             .accessibility_label(format!("{inbox_label} (Ctrl+Shift+M)"))
             .on_click(move |_, window, cx| {
                 let _ = w.update(cx, |w, cx| super::open_inbox(w, window, cx));
@@ -246,6 +250,7 @@ pub(super) fn nav(here: Page, ws: &WeakEntity<Workspace>, cx: &App) -> Div {
             Button::new(SharedString::from(format!("orch-nav-{}", p.panel_name())))
                 .label(p.title())
                 .compact()
+                .ghost()
                 .accessibility_label(p.title())
                 .on_click(move |_, window, cx| {
                     let _ = w.update(cx, |w, cx| super::open_page(w, p, window, cx));

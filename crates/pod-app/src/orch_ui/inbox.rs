@@ -302,6 +302,7 @@ impl Render for InboxPanel {
             .child({
                 let w = ws.clone();
                 Button::new("orch-inbox-board")
+                    .ghost()
                     .label(s::BOARD)
                     .compact()
                     .accessibility_label(format!("{} (Ctrl+Shift+J)", s::BOARD))
@@ -513,6 +514,7 @@ fn thread(
             let (w, id, c) = (ws.clone(), root.id.clone(), choice.clone());
             row = row.child(
                 Button::new(SharedString::from(format!("orch-choice-{}-{n}", root.id)))
+                    .ghost()
                     .label(choice.clone())
                     .compact()
                     .accessibility_label(format!("{} {}: {choice}", root.id, s::CHOICE))

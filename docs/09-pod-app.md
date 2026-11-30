@@ -206,10 +206,12 @@ Task 하나의 변경을 앱 안에서 리뷰하고, 줄 코멘트를 podd에 �
 └───────────────────────┴────────────────────────────────────────────┴───────────────────────────────┘
 ```
 
+그림의 `💬`와 `☐`는 자리 표시다. 화면에서는 그린 의견 아이콘과 체크 상자로 그린다(W7).
+
 - **열기**: 사이드바 Task 헤더의 `±` 버튼(열린 코멘트가 있으면 `± 3`), Task 헤더 우클릭 메뉴 "Review changes", Task 상세 다이얼로그의 "Review changes", 단축키 **Ctrl+Shift+R**(포커스된 터미널의 Task, 없으면 첫 Task), 명령줄 `pod-app --review <task>`. Task마다 패널은 하나(이미 열려 있으면 그 탭으로 이동). 도크 탭으로 열리고, 앱 재시작 때 Task가 남아 있으면 같은 자리에 복원된다(fix2 B7, §2.3).
-- **diff**: 기본은 **Inline**. `Split`(좌우)은 두 칼럼이 들어갈 폭이 필요해서 켤 때 줄바꿈도 같이 켠다. 패널이 좁으면 `Files`/`Comments`로 양옆 패널을 숨긴다. `Expand`/`Collapse`는 변경 없는 줄 접기(문맥 3줄). 구문 강조·단어 단위 강조·접기·가상화는 gpui-component `Diff` 그대로다(05).
-- **코멘트**: 코드 줄을 클릭하면 그 줄(new/old 쪽 그대로)에 입력창이 열린다. 줄 번호를 **드래그**해 여러 줄을 고르면 드래그가 끝날 때 범위 입력창이 열린다. Enter = 저장(`review.comments.add`, 리뷰어가 본 코드를 `code`로 같이 보냄), Shift+Enter = 줄바꿈. 저장된 코멘트는 diff 안(해당 줄 아래 카드)과 오른쪽 목록에 나오고, 상태(`open`/`queued`/`sent`/`resolved`)를 색으로 표시한다. Resolve/Reopen(`review.comments.resolve`), Delete(`review.comments.remove`). 목록 카드를 누르면 그 줄로 스크롤(접힌 구간이면 펼침). 해결된 코멘트는 "Show N resolved"로 본다. 파일 목록에 파일별 미해결 코멘트 수 `💬n`. 줄바꿈(CRLF/LF)만 바뀐 파일에는 "줄바꿈만 바뀜"이 붙는다(05).
-- **Send to agent**: ☐로 고른 코멘트를, 고른 것이 없으면 열린 코멘트 전부(`all_open`)를 지시문과 함께 `review.send`로 보낸다. 결과:
+- **diff**: 기본은 **Inline**. 나란히 / 한 줄로는 공용 세그먼트 컨트롤(탭 역할)로 고른다. `Split`(좌우)은 두 칼럼이 들어갈 폭이 필요해서 켤 때 줄바꿈도 같이 켠다. 패널이 좁으면 `Files`/`Comments`로 양옆 패널을 숨긴다. `Expand`/`Collapse`는 변경 없는 줄 접기(문맥 3줄). 구문 강조·단어 단위 강조·접기·가상화는 gpui-component `Diff` 그대로다(05).
+- **코멘트**: 코드 줄을 클릭하면 그 줄(new/old 쪽 그대로)에 입력창이 열린다. 줄 번호를 **드래그**해 여러 줄을 고르면 드래그가 끝날 때 범위 입력창이 열린다. Enter = 저장(`review.comments.add`, 리뷰어가 본 코드를 `code`로 같이 보냄), Shift+Enter = 줄바꿈. 저장된 코멘트는 diff 안(해당 줄 아래 카드)과 오른쪽 목록에 나오고, 상태(`open`/`queued`/`sent`/`resolved`)를 색으로 표시한다. Resolve/Reopen(`review.comments.resolve`), Delete(`review.comments.remove`). 목록 카드를 누르면 그 줄로 스크롤(접힌 구간이면 펼침). 해결된 코멘트는 "Show N resolved"로 본다. 파일 목록에 파일별 미해결 코멘트 수(의견 아이콘 + 숫자). 파일 목록·코멘트 목록은 이름 있는 목록(UIA List)이고 각 줄은 위치("1 / N")와 선택을 가진 목록 항목이다. 코멘트 카드는 Tab으로 가고 Enter/Space로 그 줄을 보여 준다. 바뀐 파일이 없으면 원인과 **새로 고침**이 있는 차분한 배너 하나를 보인다(불러오기 실패는 같은 모양의 오류 배너 + **다시 시도**). 줄바꿈(CRLF/LF)만 바뀐 파일에는 "줄바꿈만 바뀜"이 붙는다(05).
+- **Send to agent**: 체크 상자(`보내기에 포함 · <id>`, UIA CheckBox, Tab 이동, Space/Enter로 한 번씩 토글)로 고른 코멘트를, 고른 것이 없으면 열린 코멘트 전부(`all_open`)를 지시문과 함께 `review.send`로 보낸다. 결과:
   - `delivered` → 성공 토스트, 코멘트 `sent`, 지시문 칸 비움.
   - `queued`(에이전트 working) → 안내 토스트, 전달 목록에 노란 `queued until the agent is idle` + Cancel(`review.cancel`). 전달되면 "Review delivered" 토스트와 초록 `delivered to t1 (idle)`.
   - 거절(`AGENT_BLOCKED`, `TERMINAL_EXITED`, 보낼 것 없음 `INVALID_STATE`) → 경고 토스트와 빨간 설명 줄. 코멘트는 `open` 그대로, 전달 기록 없음.

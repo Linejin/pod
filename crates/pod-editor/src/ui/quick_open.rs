@@ -231,23 +231,45 @@ impl Render for QuickOpen {
                     .child(status),
             )
             .child(
-                uniform_list(
-                    "quick-open-results",
+                // B25: the named list wraps the virtual list and takes its size, so the
+                // rows stay inside the popup (the list itself cannot carry a role).
+                pod_ui::list_role_sized(
+                    div().id("quick-open-list"),
+                    super::strings::QUICK_OPEN_RESULTS,
                     count,
-                    cx.processor(move |this, range: Range<usize>, _, cx| {
-                        let t = Tokens::for_mode(this.mode);
-                        range
-                            .map(|ix| {
-                                let h = &this.hits[ix];
-                                let (name, nr, dir, dr) = split_highlights(&h.rel, &h.indices);
-                                let sel = ix == this.selected;
-                                let rel = h.rel.clone();
-                                let name_text = StyledText::new(name)
-                                    .with_highlights(nr.into_iter().map(|r| (r, hl)));
-                                let dir_text = StyledText::new(dir)
-                                    .with_highlights(dr.into_iter().map(|r| (r, hl)));
-                                div()
-                                    .id(("qo", ix))
+                )
+                .w_full()
+                .min_h_0()
+                .h(px((count.min(12) as f32) * ROW_H))
+                .child(
+                    uniform_list(
+                        "quick-open-results",
+                        count,
+                        cx.processor(move |this, range: Range<usize>, _, cx| {
+                            let t = Tokens::for_mode(this.mode);
+                            range
+                                .map(|ix| {
+                                    let h = &this.hits[ix];
+                                    let (name, nr, dir, dr) = split_highlights(&h.rel, &h.indices);
+                                    let sel = ix == this.selected;
+                                    let rel = h.rel.clone();
+                                    let name_text = StyledText::new(name)
+                                        .with_highlights(nr.into_iter().map(|r| (r, hl)));
+                                    let dir_text = StyledText::new(dir)
+                                        .with_highlights(dr.into_iter().map(|r| (r, hl)));
+                                    // B25: list item with selection and position (UIA).
+                                    let item_name = if h.recent {
+                                        format!("{} · {}", h.rel, super::strings::QUICK_OPEN_RECENT)
+                                    } else {
+                                        h.rel.to_string()
+                                    };
+                                    pod_ui::list_item_role(
+                                        div().id(("qo", ix)),
+                                        item_name,
+                                        ix,
+                                        count,
+                                        sel,
+                                    )
                                     .debug_selector(move || format!("quick-open-row-{ix}"))
                                     .w_full()
                                     .h(px(ROW_H))
@@ -285,16 +307,16 @@ impl Render for QuickOpen {
                                                 .flex_none()
                                                 .text_size(px(12.))
                                                 .text_color(tc(t.text_muted))
-                                                .child("최근"),
+                                                .child(super::strings::QUICK_OPEN_RECENT),
                                         )
                                     })
-                            })
-                            .collect()
-                    }),
-                )
-                .track_scroll(&self.scroll)
-                .min_h_0()
-                .h(px((count.min(12) as f32) * ROW_H)),
+                                })
+                                .collect()
+                        }),
+                    )
+                    .track_scroll(&self.scroll)
+                    .size_full(),
+                ),
             )
             .child(div().h(px(8.)))
     }

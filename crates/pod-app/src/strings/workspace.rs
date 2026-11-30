@@ -225,6 +225,35 @@ pub const THEME_FILE_SKIPPED: &str = "테마 파일을 건너뛰었습니다";
 pub const AGENT_MARK_SKIPPED: &str = "에이전트 그림 파일을 건너뛰었습니다";
 pub const THEME_LOW_CONTRAST: &str = "사용자 테마의 글자 대비가 부족합니다";
 pub const THEME_PRESETS: &str = "프리셋";
+/// Settings › 모양 preset gallery families (W7) and the built-in default's mark.
+pub const PRESET_GROUP_DEFAULT: &str = "기본";
+pub const PRESET_GROUP_WORKBENCH: &str = "작업대";
+pub const PRESET_GROUP_QUIET: &str = "조용한 편집기";
+pub const PRESET_GROUP_SURFACES: &str = "면·밀도·색";
+pub const PRESET_GROUP_LAYOUTS: &str = "다른 레이아웃";
+pub const PRESET_DEFAULT: &str = "기본값";
+/// One line per preset card, keyed by the preset number (W7 settings gallery).
+pub const PRESET_NOTES: &[(&str, &str)] = &[
+    ("19", "한지 면 · 인주는 주의에만"),
+    ("01", "트리 작업대 · 파란 강조"),
+    ("02", "작업 하나에 집중하는 레일"),
+    ("03", "응답 대기 줄이 먼저"),
+    ("17", "작업대 · 중립 회색"),
+    ("18", "작업대 · 녹청 강조"),
+    ("04", "평평한 면 · 얇은 선"),
+    ("15", "조용한 편집기 · 청록 강조"),
+    ("16", "조용한 편집기 · 보라 강조"),
+    ("05", "패널 사이 간격 · 층"),
+    ("08", "둥근 섬 패널"),
+    ("07", "고밀도 · 세부 열"),
+    ("09", "단색 · 강조 최소"),
+    ("10", "따뜻한 중성 회색"),
+    ("14", "고대비 · 굵은 선"),
+    ("06", "관제 · 응답 줄"),
+    ("11", "명령 블록 터미널"),
+    ("12", "작업을 칸반 열로"),
+    ("13", "diff 리뷰 중심"),
+];
 pub const THEME_PRESET_DETAIL: &str = "프리셋 · 스타일과 레이아웃";
 pub const THEME_MODE_DETAIL: &str = "다크 · 라이트 · 시스템";
 pub const THEME_RELOAD: &str = "테마: 사용자 테마 다시 읽기";

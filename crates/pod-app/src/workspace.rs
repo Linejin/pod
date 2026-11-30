@@ -40,7 +40,7 @@ mod task_entry_qa;
 mod tests;
 
 pub use commands::WorkspaceAction;
-pub(crate) use dialogs::browse_button;
+pub(crate) use dialogs::{browse_button, form};
 pub use dock::{
     AppGlobals, RestoreCtx, RestoredPanel, build_editor_panel, build_gates_panel,
     build_graph_panel, build_group_panel, build_panel, build_review_panel, build_tree_panel,

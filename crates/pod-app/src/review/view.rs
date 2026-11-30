@@ -65,14 +65,6 @@ impl ReviewPanel {
                 .tooltip(tip)
                 .accessibility_label(name)
         };
-        let segment = |id: &'static str, glyph: pod_ui::Icon, label: &'static str, on: bool| {
-            Button::new(id)
-                .icon(pod_ui::kit_icon(glyph))
-                .label(label)
-                .small()
-                .ghost()
-                .when(on, |b| gpui_kit::component::Selectable::selected(b, true))
-        };
         div()
             .flex()
             .flex_wrap()
@@ -116,31 +108,30 @@ impl ReviewPanel {
                 )
             })
             .child(div().flex_1())
-            // Segmented "나란히 / 한 줄로": neutral selected face, no filled accent.
-            .child(
-                pod_ui::segmented(crate::theme::mode())
-                    .child(
-                        segment(
-                            "rv-split",
-                            pod_ui::Icon::Columns2,
-                            crate::strings::SPLIT,
-                            self.split,
-                        )
-                        .tooltip(
-                            crate::strings::SIDE_BY_SIDE_NEEDS_A_WIDE_PANEL_HIDE_FILES_COMMENTS,
-                        )
-                        .on_click(cx.listener(|p, _, _, cx| p.set_split(true, cx))),
+            // "나란히 / 한 줄로": the shared W5 segmented control (tabs: it switches the view
+            // below; Left/Right/Home/End move it). The side-by-side hint is its tooltip.
+            .child({
+                let me = cx.entity().downgrade();
+                pod_ui::SegmentedControl::new(
+                    "rv-view",
+                    crate::strings::DIFF_VIEW,
+                    [
+                        pod_ui::Segment::new(crate::strings::SPLIT).icon(pod_ui::Icon::Columns2),
+                        pod_ui::Segment::new(crate::strings::INLINE).icon(pod_ui::Icon::Rows2),
+                    ],
+                )
+                .selected(if self.split { 0 } else { 1 })
+                .tabs()
+                .render(crate::theme::mode(), move |i, _, cx| {
+                    let _ = me.update(cx, |p, cx| p.set_split(i == 0, cx));
+                })
+                .tooltip(|window, cx| {
+                    gpui_kit::component::tooltip::Tooltip::new(
+                        crate::strings::SIDE_BY_SIDE_NEEDS_A_WIDE_PANEL_HIDE_FILES_COMMENTS,
                     )
-                    .child(
-                        segment(
-                            "rv-unified",
-                            pod_ui::Icon::Rows2,
-                            crate::strings::INLINE,
-                            !self.split,
-                        )
-                        .on_click(cx.listener(|p, _, _, cx| p.set_split(false, cx))),
-                    ),
-            )
+                    .build(window, cx)
+                })
+            })
             .child(
                 Button::new("rv-collapse")
                     .icon(pod_ui::kit_icon(pod_ui::Icon::ChevronsUpDown))
@@ -253,133 +244,145 @@ impl ReviewPanel {
         let files = self.files.clone();
         let per_file = Rc::new(notes_per_file(&self.comments));
         let current = self.current_file;
-        div()
-            .w(px(250.))
-            .flex_none()
-            .h_full()
-            .flex()
-            .flex_col()
-            .bg(rgb(color::pane()))
-            .border_r_1()
-            .border_color(rgb(color::border()))
-            .child(
-                div()
-                    .px_3()
-                    .py_1()
-                    .text_xs()
-                    .text_color(rgb(color::muted()))
-                    .child(crate::tr!(FILES_182; ; files.len())),
-            )
-            .child(
-                uniform_list(
-                    "rv-files",
-                    files.len(),
-                    cx.processor(move |this, range: Range<usize>, _window, cx| {
-                        range
-                            .map(|ix| {
-                                let f = &this.files[ix];
-                                let (letter, mark) = f.status_mark();
-                                let notes = per_file.get(f.path.as_ref()).copied().unwrap_or(0);
-                                div()
-                                    .id(("rv-file", ix))
-                                    .flex()
-                                    .items_center()
-                                    .gap_2()
-                                    .px_3()
-                                    .h(px(24.))
-                                    .text_xs()
-                                    .cursor_pointer()
-                                    .when(ix == current, |d| d.bg(rgb(color::selected())))
-                                    .hover(|s| s.bg(rgb(color::hover())))
-                                    .on_click(cx.listener(move |p, e: &ClickEvent, window, cx| {
-                                        if e.click_count() > 1 {
-                                            let path = p.files[ix].path.to_string();
-                                            p.open_in_editor(path, None, window, cx);
-                                        } else {
-                                            p.go_file(ix, cx);
-                                        }
-                                    }))
-                                    .context_menu({
-                                        let (weak, path) =
-                                            (cx.entity().downgrade(), f.path.to_string());
-                                        move |menu, _, _| {
-                                            let (weak, path) = (weak.clone(), path.clone());
-                                            menu.item(
-                                                PopupMenuItem::new(crate::strings::OPEN_IN_EDITOR)
-                                                    .on_click(move |_, window, cx| {
-                                                        let _ = weak.update(cx, |p, cx| {
-                                                            p.open_in_editor(
-                                                                path.clone(),
-                                                                None,
-                                                                window,
-                                                                cx,
-                                                            )
-                                                        });
-                                                    }),
-                                            )
-                                        }
-                                    })
-                                    .child(div().flex_none().text_color(rgb(mark)).child(letter))
-                                    .child({
-                                        // Ellipsized path; the whole path is the tooltip (no mid-word wrap).
-                                        let tip = f.path.clone();
-                                        div()
-                                            .id(("rv-file-path", ix))
-                                            .flex_1()
-                                            .min_w_0()
-                                            .truncate()
-                                            .tooltip(move |window, cx| {
-                                                gpui_kit::component::tooltip::Tooltip::new(
-                                                    tip.clone(),
-                                                )
-                                                .build(window, cx)
-                                            })
-                                            .child(f.path.clone())
-                                    })
-                                    .when(notes > 0, |d| {
-                                        d.child(
-                                            div()
-                                                .flex_none()
-                                                .text_color(rgb(color::info()))
-                                                .child(format!("💬{notes}")),
-                                        )
-                                    })
-                                    .when(f.eol_only, |d| {
-                                        d.child(
-                                            div()
-                                                .flex_none()
-                                                .text_color(rgb(color::muted()))
-                                                .child(crate::strings::EOL_ONLY),
-                                        )
-                                    })
-                                    .when(f.binary, |d| {
-                                        d.child(
-                                            div()
-                                                .flex_none()
-                                                .text_color(rgb(color::muted()))
-                                                .child(crate::strings::BINARY),
-                                        )
-                                    })
-                                    .when(!f.binary, |d| {
-                                        d.child(
-                                            div()
-                                                .flex_none()
-                                                .text_color(rgb(color::add()))
-                                                .child(format!("+{}", f.additions)),
-                                        )
-                                        .child(
-                                            div()
-                                                .flex_none()
-                                                .text_color(rgb(color::del()))
-                                                .child(format!("−{}", f.deletions)),
-                                        )
-                                    })
+        let count = files.len();
+        // B25: a named list whose rows are list items with selection and position.
+        pod_ui::list_role_sized(
+            div().id("rv-file-list"),
+            crate::tr!(FILES_182; ; count),
+            count,
+        )
+        .w(px(250.))
+        .flex_none()
+        .h_full()
+        .flex()
+        .flex_col()
+        .bg(rgb(color::pane()))
+        .border_r_1()
+        .border_color(rgb(color::border()))
+        .child(
+            div()
+                .px_3()
+                .py_1()
+                .text_xs()
+                .text_color(rgb(color::muted()))
+                .child(crate::tr!(FILES_182; ; files.len())),
+        )
+        .child(
+            uniform_list(
+                "rv-files",
+                files.len(),
+                cx.processor(move |this, range: Range<usize>, _window, cx| {
+                    range
+                        .map(|ix| {
+                            let f = &this.files[ix];
+                            let (letter, mark) = f.status_mark();
+                            let notes = per_file.get(f.path.as_ref()).copied().unwrap_or(0);
+                            let name = if f.binary {
+                                format!("{letter} {} · {}", f.path, crate::strings::BINARY)
+                            } else {
+                                format!("{letter} {} +{} −{}", f.path, f.additions, f.deletions)
+                            };
+                            pod_ui::list_item_role(
+                                div().id(("rv-file", ix)),
+                                name,
+                                ix,
+                                count,
+                                ix == current,
+                            )
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .px_3()
+                            .h(px(24.))
+                            .text_xs()
+                            .cursor_pointer()
+                            .when(ix == current, |d| d.bg(rgb(color::selected())))
+                            .hover(|s| s.bg(rgb(color::hover())))
+                            .on_click(cx.listener(move |p, e: &ClickEvent, window, cx| {
+                                if e.click_count() > 1 {
+                                    let path = p.files[ix].path.to_string();
+                                    p.open_in_editor(path, None, window, cx);
+                                } else {
+                                    p.go_file(ix, cx);
+                                }
+                            }))
+                            .context_menu({
+                                let (weak, path) = (cx.entity().downgrade(), f.path.to_string());
+                                move |menu, _, _| {
+                                    let (weak, path) = (weak.clone(), path.clone());
+                                    menu.item(
+                                        PopupMenuItem::new(crate::strings::OPEN_IN_EDITOR)
+                                            .on_click(move |_, window, cx| {
+                                                let _ = weak.update(cx, |p, cx| {
+                                                    p.open_in_editor(path.clone(), None, window, cx)
+                                                });
+                                            }),
+                                    )
+                                }
                             })
-                            .collect()
-                    }),
-                )
-                .flex_1(),
+                            .child(div().flex_none().text_color(rgb(mark)).child(letter))
+                            .child({
+                                // Ellipsized path; the whole path is the tooltip (no mid-word wrap).
+                                let tip = f.path.clone();
+                                div()
+                                    .id(("rv-file-path", ix))
+                                    .flex_1()
+                                    .min_w_0()
+                                    .truncate()
+                                    .tooltip(move |window, cx| {
+                                        gpui_kit::component::tooltip::Tooltip::new(tip.clone())
+                                            .build(window, cx)
+                                    })
+                                    .child(f.path.clone())
+                            })
+                            .when(notes > 0, |d| {
+                                // A drawn icon, not an emoji (DESIGN.md Shapes).
+                                d.child(
+                                    pod_ui::icon_text(
+                                        pod_ui::Icon::MessageSquare,
+                                        color::muted(),
+                                        notes.to_string(),
+                                    )
+                                    .flex_none()
+                                    .text_color(rgb(color::muted())),
+                                )
+                            })
+                            .when(f.eol_only, |d| {
+                                d.child(
+                                    div()
+                                        .flex_none()
+                                        .text_color(rgb(color::muted()))
+                                        .child(crate::strings::EOL_ONLY),
+                                )
+                            })
+                            .when(f.binary, |d| {
+                                d.child(
+                                    div()
+                                        .flex_none()
+                                        .text_color(rgb(color::muted()))
+                                        .child(crate::strings::BINARY),
+                                )
+                            })
+                            .when(!f.binary, |d| {
+                                d.child(
+                                    div()
+                                        .flex_none()
+                                        .text_color(rgb(color::add()))
+                                        .child(format!("+{}", f.additions)),
+                                )
+                                .child(
+                                    div()
+                                        .flex_none()
+                                        .text_color(rgb(color::del()))
+                                        .child(format!("−{}", f.deletions)),
+                                )
+                            })
+                        })
+                        .collect()
+                }),
             )
+            .flex_1(),
+        )
     }
 
     /// "코멘트 | PR" switch at the top of the sidebar (P6).
@@ -395,8 +398,10 @@ impl ReviewPanel {
                 .xsmall()
                 .tooltip(tip)
                 .when(pr, |b| b.accessibility_label(tip))
-                .when(on, |b| b.primary())
-                .when(!on, |b| b.ghost())
+                // Selected = the toolbar toggles' neutral selected face, not a second filled
+                // primary next to "보내기" (W7: one primary per panel).
+                .ghost()
+                .when(on, |b| gpui_kit::component::Selectable::selected(b, true))
                 .on_click(cx.listener(move |p, _, _, cx| p.set_pr_tab(pr, cx)))
         };
         let pr_label = self
@@ -461,26 +466,35 @@ impl ReviewPanel {
             self.outcome.as_ref(),
         );
         let weak = cx.entity().downgrade();
-        let mut list = div()
-            .id("rv-comments")
-            .flex()
-            .flex_col()
-            .gap_2()
-            .p_2()
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll();
+        let mut list = pod_ui::list_role_sized(
+            div().id("rv-comments"),
+            crate::strings::COMMENTS_179,
+            plan.visible.len(),
+        )
+        .flex()
+        .flex_col()
+        .gap_2()
+        .p_2()
+        .flex_1()
+        .min_h_0()
+        .overflow_y_scroll();
         if plan.visible.is_empty() {
             list = list.child(
                 words(crate::strings::NO_COMMENTS_YET_CLICK_A_LINE_OR_DRAG_LINE_NUMBERS_THEN_TO_COMMENT, "rv-hint").text_xs().text_color(rgb(color::muted())),
             );
         }
-        for c in &plan.visible {
+        let md = crate::theme::mode();
+        let shown = plan.visible.len();
+        for (i, c) in plan.visible.iter().enumerate() {
             let c2 = c.clone();
+            // B23: the card is a list item with a Tab stop; Enter shows its line in the diff.
+            // Its own buttons (check, resolve, delete) stay separate Tab stops inside it.
             list = list.child(
-                div()
-                    .id(SharedString::from(format!("rv-card-{}", c.id)))
+                comment_item(c, i, shown)
+                    .rounded(px(pod_ui::themes::metrics().radius.card))
                     .cursor_pointer()
+                    .focus_visible(move |s| pod_ui::focus_style(s, md))
+                    // Enter/Space arrive as GPUI's native keyboard click.
                     .on_click(cx.listener(move |p, _, _, cx| p.scroll_to_comment(&c2, cx)))
                     .child(comment_card(c, true, self.checked.contains(&c.id), &weak)),
             );
@@ -650,8 +664,12 @@ impl ReviewPanel {
         let weak = cx.entity().downgrade();
         let (weak_ann, weak_click, weak_add, weak_hover, weak_open) =
             (weak.clone(), weak.clone(), weak.clone(), weak.clone(), weak);
+        // The kit diff paints the kit `background` (= bg.canvas) inside a full outline; on
+        // the review sheet it takes the surface step and the columns' own dividers instead.
         Diff::new(&self.state)
             .size_full()
+            .bg(rgb(color::bg()))
+            .border_0()
             .soft_wrap(self.wrap)
             .hover_highlight(DiffHoverHighlight::Both)
             .annotations(annotations)
@@ -781,25 +799,26 @@ fn comment_card(
         .text_xs()
         .text_color(rgb(color::muted()))
         .when(in_sidebar && !resolved, |d| {
+            // B23: a real check box (Tab, Space/Enter, UIA Toggle with its state).
+            let name = format!("{} · {}", crate::strings::INCLUDE_IN_SEND, c.id);
+            let mark = format!("rv-chk:{}", c.id);
             d.child(
-                div()
-                    .id(key("chk"))
-                    .cursor_pointer()
-                    .px_1()
-                    .child(if checked { "☑" } else { "☐" })
-                    .on_click(move |_, _, cx| {
-                        cx.stop_propagation();
-                        let _ = w_chk.update(cx, |p, cx| p.toggle_checked(&id_chk, cx));
-                    }),
+                check_box(key("chk"), checked, name.into(), move |cx| {
+                    let _ = w_chk.update(cx, |p, cx| p.toggle_checked(&id_chk, cx));
+                })
+                .qa_id(move || mark),
             )
         })
+        .when(!in_sidebar, |d| {
+            // A drawn icon marks an inline comment, not an emoji (DESIGN.md Shapes).
+            d.child(pod_ui::icon_sized(
+                pod_ui::Icon::MessageSquare,
+                14.,
+                color::muted(),
+            ))
+        })
         .child({
-            let place: SharedString = if in_sidebar {
-                format!("{} · {}", c.id, location(c))
-            } else {
-                format!("💬 {} · {}", c.id, location(c))
-            }
-            .into();
+            let place: SharedString = format!("{} · {}", c.id, location(c)).into();
             let tip = place.clone();
             div()
                 .id(key("place"))
@@ -843,18 +862,13 @@ fn comment_card(
                     let _ = w_rm.update(cx, |p, cx| p.remove(id_rm.clone(), cx));
                 }),
         );
+    // One raised step on the sheet, no outline (no card-in-card); the check box carries "checked".
     div()
         .flex()
         .flex_col()
         .gap_1()
         .p_2()
-        .rounded_md()
-        .border_1()
-        .border_color(rgb(if checked {
-            color::accent()
-        } else {
-            color::border()
-        }))
+        .rounded(px(pod_ui::themes::metrics().radius.card))
         .bg(rgb(if in_sidebar {
             color::card()
         } else {
@@ -877,6 +891,87 @@ fn comment_card(
             )
         })
         .child(actions)
+}
+
+/// B23: a comment card in the comment list: a list item (name `의견 <id> · <위치> · <상태>`,
+/// position of `shown`) and a Tab stop. The host adds the face and the click.
+pub(super) fn comment_item(c: &ReviewComment, i: usize, shown: usize) -> Stateful<Div> {
+    let mark = format!("rv-card:{}", c.id);
+    pod_ui::list_item_role(
+        div().id(SharedString::from(format!("rv-card-{}", c.id))),
+        format!(
+            "{} {} · {} · {}",
+            crate::strings::COMMENTS_179,
+            c.id,
+            location(c),
+            state_label(c.state)
+        ),
+        i,
+        shown,
+        false,
+    )
+    .tab_index(0)
+    .qa_id(move || mark)
+}
+
+/// A check box: UIA CheckBox with its toggled state, a Tab stop, Space/Enter toggle.
+/// The box is a control-radius square in `border.control`; checked fills it with the
+/// accent and draws a check, so the state is shape as well as colour.
+pub(super) fn check_box(
+    id: SharedString,
+    checked: bool,
+    name: SharedString,
+    toggle: impl Fn(&mut App) + 'static,
+) -> Stateful<Div> {
+    let t = crate::theme::tokens();
+    let md = crate::theme::mode();
+    let m = pod_ui::themes::metrics();
+    div()
+        .id(id)
+        .role(Role::CheckBox)
+        .aria_label(name)
+        .aria_toggled(if checked {
+            Toggled::True
+        } else {
+            Toggled::False
+        })
+        .tab_index(0)
+        .flex_none()
+        .size(px(pod_ui::hit_area()))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(m.radius.control))
+        .cursor_pointer()
+        .hover(|s| s.bg(rgb(t.bg_hover)))
+        .focus_visible(move |s| pod_ui::focus_style(s, md))
+        .child(
+            div()
+                .size(px(pod_ui::tokens::ICON_SIZE))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(m.radius.control.min(pod_ui::tokens::SPACE[1])))
+                .border(px(m.border_width.max(1.)))
+                .border_color(rgb(if checked {
+                    t.action_primary_bg
+                } else {
+                    t.border_control
+                }))
+                .when(checked, |d| {
+                    d.bg(rgb(t.action_primary_bg)).child(pod_ui::icon_sized(
+                        pod_ui::Icon::Check,
+                        pod_ui::tokens::ICON_SIZE - pod_ui::tokens::SPACE[1],
+                        t.action_primary_fg,
+                    ))
+                }),
+        )
+        // A focused element with a click handler gets GPUI's native keyboard click
+        // (Enter/Space key up), so no key handler here: one press toggles once.
+        .on_click(move |_, _, cx| {
+            cx.stop_propagation();
+            toggle(cx);
+        })
 }
 
 /// Prose that wraps only between words (CSS `word-break: keep-all`, docs/10 §D4.6):
@@ -932,10 +1027,8 @@ impl gpui_kit::component::dock::Panel for ReviewPanel {
             .child(crate::tr!(REVIEW; ; self.task_id))
             .when(open > 0, |d| {
                 d.child(
-                    div()
-                        .text_xs()
-                        .text_color(rgb(color::info()))
-                        .child(format!("💬{open}")),
+                    pod_ui::icon_text(pod_ui::Icon::MessageSquare, color::info(), open.to_string())
+                        .text_xs(),
                 )
             })
     }
@@ -984,15 +1077,32 @@ impl Render for ReviewPanel {
                 .p_4()
                 .into_any_element()
         } else if self.files.is_empty() {
+            // The empty state: one calm banner in the error banner's shape, with the cause
+            // and a refresh (no empty box).
             div()
                 .size_full()
                 .p_4()
                 .text_sm()
-                .text_color(rgb(color::muted()))
-                .child(words(
-                    crate::strings::NO_CHANGES_AGAINST_THE_TASK_BASE_YET,
-                    "rv-no-changes",
-                ))
+                .child(
+                    pod_ui::banner(
+                        pod_ui::Tone::Muted,
+                        crate::theme::mode(),
+                        crate::strings::NO_CHANGES_AGAINST_THE_TASK_BASE_YET,
+                        Some(crate::strings::NO_CHANGES_DETAIL.into()),
+                    )
+                    .id("rv-no-changes")
+                    .qa_id(|| "rv-no-changes".into())
+                    .child(
+                        div().flex_shrink_0().child(
+                            Button::new("rv-empty-refresh")
+                                .icon(pod_ui::kit_icon(pod_ui::Icon::RefreshCw))
+                                .label(crate::strings::REFRESH)
+                                .small()
+                                .ghost()
+                                .on_click(cx.listener(|p, _, _, cx| p.refresh_all(cx))),
+                        ),
+                    ),
+                )
                 .into_any_element()
         } else {
             self.render_diff(cx).into_any_element()

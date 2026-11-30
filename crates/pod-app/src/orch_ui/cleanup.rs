@@ -150,6 +150,7 @@ fn cleanup_row(
         let (w, attempt) = (ws.clone(), r.attempt.clone());
         row = row.child(
             Button::new(id("release"))
+                .ghost()
                 .label(s::RELEASE)
                 .compact()
                 .loading(busy.contains(&super::busy_key(&r.attempt, WorkerVerb::Release)))
@@ -163,6 +164,7 @@ fn cleanup_row(
         let (w, attempt) = (ws.clone(), r.attempt.clone());
         row = row.child(
             Button::new(id("keep"))
+                .ghost()
                 .label(s::KEEP)
                 .compact()
                 .accessibility_label(format!("{title} {}", s::KEEP))
@@ -177,6 +179,7 @@ fn cleanup_row(
             let (w, task) = (ws.clone(), task.clone());
             row = row.child(
                 Button::new(id("archive"))
+                    .ghost()
                     .label(s::ARCHIVE)
                     .compact()
                     .loading(loading)
@@ -188,6 +191,7 @@ fn cleanup_row(
             let w = ws.clone();
             row = row.child(
                 Button::new(id("resume"))
+                    .ghost()
                     .label(s::RESUME)
                     .compact()
                     .loading(loading)

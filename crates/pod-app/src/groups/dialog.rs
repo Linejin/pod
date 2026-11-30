@@ -22,6 +22,7 @@ use super::model::{member_preview, pick_others};
 use super::{AgentCounts, GroupPanel, check_argv, copy, validate};
 use crate::orch::{tc, tokens};
 use crate::workspace::Workspace;
+use crate::workspace::form;
 
 impl Workspace {
     /// The New Group dialog (the capability check is the facade's,
@@ -68,11 +69,6 @@ impl Workspace {
                 name.focus_handle(cx).focus(window, cx);
             }
             let t = tokens();
-            let label =
-                move |s: &'static str| div().text_xs().text_color(tc(t.text_secondary)).child(s);
-            let field = move |l: &'static str, el: AnyElement| {
-                div().flex().flex_col().gap_1().child(label(l)).child(el)
-            };
 
             // Repository choice (same as New task).
             let selected_repo = repo.borrow().clone();
@@ -132,19 +128,18 @@ impl Workspace {
                     .items_center()
                     .gap_2()
                     .child(div().w(px(80.)).text_sm().child(title))
-                    .child(
-                        Button::new((id, 0usize))
-                            .label("−")
-                            .accessibility_label(copy::decrease(title))
-                            .compact()
-                            .disabled(n == 0)
-                            .on_click(move |_, window, _| {
-                                let mut c = minus.borrow_mut();
-                                let v = get(&c).saturating_sub(1);
-                                set(&mut c, v);
-                                window.refresh();
-                            }),
-                    )
+                    .child(step_button(
+                        (id, 0usize),
+                        pod_ui::Icon::Minus,
+                        copy::decrease(title),
+                        n > 0,
+                        move |window| {
+                            let mut c = minus.borrow_mut();
+                            let v = get(&c).saturating_sub(1);
+                            set(&mut c, v);
+                            window.refresh();
+                        },
+                    ))
                     .child(
                         div()
                             .w(px(24.))
@@ -153,19 +148,18 @@ impl Workspace {
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(n.to_string()),
                     )
-                    .child(
-                        Button::new((id, 1usize))
-                            .label("+")
-                            .accessibility_label(copy::increase(title))
-                            .compact()
-                            .disabled(n >= 16)
-                            .on_click(move |_, window, _| {
-                                let mut c = plus.borrow_mut();
-                                let v = get(&c) + 1;
-                                set(&mut c, v);
-                                window.refresh();
-                            }),
-                    )
+                    .child(step_button(
+                        (id, 1usize),
+                        pod_ui::Icon::Plus,
+                        copy::increase(title),
+                        n < 16,
+                        move |window| {
+                            let mut c = plus.borrow_mut();
+                            let v = get(&c) + 1;
+                            set(&mut c, v);
+                            window.refresh();
+                        },
+                    ))
                     .child(div().text_xs().text_color(tc(t.text_muted)).child(hint))
             };
             let agents = div()
@@ -219,53 +213,57 @@ impl Workspace {
                 check.clone(),
             );
             dialog
-                .title(crate::strings::NEW_GROUP_FAN_OUT_ONE_PROMPT_TO_SEVERAL_AGENTS)
+                .bg(form::sheet())
+                .title(form::title(
+                    crate::strings::NEW_GROUP_FAN_OUT_ONE_PROMPT_TO_SEVERAL_AGENTS,
+                    cx,
+                ))
                 .w(px(640.))
                 .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_3()
-                        .child(field(
+                    form::grid()
+                        .child(form::field(
+                            "field-repository",
                             crate::strings::REPOSITORY,
-                            repo_row.into_any_element(),
+                            repo_row,
                         ))
                         .when(selected_repo.is_none(), |d| d.child(Input::new(&repo_path)))
                         .child(
                             div()
                                 .flex()
-                                .gap_3()
-                                .child(div().flex_1().child(field(
+                                .gap(px(pod_ui::tokens::SPACE[4]))
+                                .child(div().flex_1().child(form::field(
+                                    "field-name",
                                     crate::strings::NAME,
-                                    Input::new(&name).into_any_element(),
+                                    Input::new(&name),
                                 )))
-                                .child(div().flex_1().child(field(
+                                .child(div().flex_1().child(form::field(
+                                    "field-base",
                                     crate::strings::BASE,
-                                    Input::new(&base).into_any_element(),
+                                    Input::new(&base),
                                 ))),
                         )
-                        .child(field(
+                        .child(form::field(
+                            "field-prompt",
                             crate::strings::PROMPT,
-                            Textarea::new(&prompt).into_any_element(),
+                            Textarea::new(&prompt),
                         ))
-                        .child(field(crate::strings::AGENT, agents.into_any_element()))
-                        .child(field(
+                        .child(form::field("field-agent", crate::strings::AGENT, agents))
+                        .child(form::field(
+                            "field-check-optional",
                             crate::strings::CHECK_OPTIONAL,
-                            Input::new(&check).into_any_element(),
+                            Input::new(&check),
                         ))
-                        .child(div().text_xs().text_color(tc(t.text_muted)).child(preview))
+                        .child(form::help(&preview, cx))
                         .when_some(err, |d, e| {
                             d.child(div().text_sm().text_color(tc(t.danger_fg)).child(e))
                         }),
                 )
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
+                    form::footer()
                         .child(
                             Button::new("grp-cancel")
                                 .label(crate::strings::CANCEL)
+                                .ghost()
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         )
                         .child(
@@ -328,13 +326,13 @@ impl GroupPanel {
         let delete_branch = Rc::new(Cell::new(false));
         let me = cx.entity().downgrade();
         let group = self.group_id.clone();
-        window.open_dialog(cx, move |dialog: Dialog, _, _| {
+        window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let t = tokens();
             let (r, d) = (remove.get(), delete_branch.get());
             let (rc, dc) = (remove.clone(), delete_branch.clone());
             let (me_ok, task_ok, rm_ok, del_ok) = (me.clone(), task.clone(), remove.clone(), delete_branch.clone());
             dialog
-                .title(crate::tr!(PICK_TASK_AS_THE_WINNER; task;))
+                .bg(form::sheet()).title(form::title(crate::tr!(PICK_TASK_AS_THE_WINNER; task;), cx))
                 .w(px(560.))
                 .child(
                     div()
@@ -368,11 +366,8 @@ impl GroupPanel {
                         }),
                 )
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
-                        .child(Button::new("pick-cancel").label(crate::strings::CANCEL).on_click(|_, window, cx| window.close_dialog(cx)))
+                    form::footer()
+                        .child(Button::new("pick-cancel").label(crate::strings::CANCEL).ghost().on_click(|_, window, cx| window.close_dialog(cx)))
                         .child(Button::new("pick-ok").label(crate::strings::PICK_WINNER).primary().on_click(move |_, window, cx| {
                             window.close_dialog(cx);
                             let (rm, del) = (rm_ok.get(), rm_ok.get() && del_ok.get());
@@ -392,11 +387,11 @@ impl GroupPanel {
         cx: &mut Context<Self>,
     ) {
         let me = cx.entity().downgrade();
-        window.open_dialog(cx, move |dialog: Dialog, _, _| {
+        window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let t = tokens();
             let (me_ok, task_ok) = (me.clone(), task.clone());
             dialog
-                .title(crate::strings::PODD_KEPT_SOME_MEMBERS)
+                .bg(form::sheet()).title(form::title(crate::strings::PODD_KEPT_SOME_MEMBERS, cx))
                 .w(px(600.))
                 .child(
                     div()
@@ -414,11 +409,8 @@ impl GroupPanel {
                         .child(crate::strings::REMOVING_ANYWAY_DELETES_THEIR_WORKTREES_WITH_UNCOMMITTED_CHANGES_),
                 )
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
-                        .child(Button::new("force-keep").label(crate::strings::KEEP_THEM).on_click(|_, window, cx| window.close_dialog(cx)))
+                    form::footer()
+                        .child(Button::new("force-keep").label(crate::strings::KEEP_THEM).ghost().on_click(|_, window, cx| window.close_dialog(cx)))
                         .child(Button::new("force-rm").label(crate::strings::REMOVE_ANYWAY).danger().on_click(move |_, window, cx| {
                             window.close_dialog(cx);
                             let _ = me_ok.update(cx, |p, cx| p.pick(task_ok.clone(), true, true, delete_branch, window, cx));
@@ -426,4 +418,35 @@ impl GroupPanel {
                 )
         });
     }
+}
+
+/// A count stepper's − / + (W7): a drawn Minus / Plus icon on a quiet raised step at the
+/// hit area, so the target reads as a control without an outline. The accessible name
+/// stays `copy::decrease` / `copy::increase`. The toolkit button takes Enter/Space once
+/// (GPUI's keyboard click); a disabled one is no Tab stop.
+fn step_button(
+    id: impl Into<ElementId>,
+    icon: pod_ui::Icon,
+    name: impl Into<SharedString>,
+    enabled: bool,
+    step: impl Fn(&mut Window) + 'static,
+) -> Div {
+    let t = crate::theme::tokens();
+    let side = px(pod_ui::hit_area());
+    div()
+        .size(side)
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(pod_ui::themes::metrics().radius.control))
+        .when(enabled, |d| d.bg(rgb(t.bg_raised)))
+        .child(
+            Button::new(id)
+                .ghost()
+                .icon(pod_ui::kit_icon(icon))
+                .accessibility_label(name.into())
+                .size_full()
+                .disabled(!enabled)
+                .on_click(move |_, window, _| step(window)),
+        )
 }
