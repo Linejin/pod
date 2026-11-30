@@ -106,7 +106,7 @@ W2 제품 맥락 ─┴─▶ [G1 PRODUCT.md 승인] ─▶ W3 시각 방향 시
 | W3 | E3 | 방향마다 장면 6개 × 다크·라이트 캡처 완비. 각 방향이 "부드럽게"와 "또렷·개성"을 어떻게 만족하는지 근거가 있음. 텍스트 4.5:1, 비텍스트 3:1. 방향끼리 실제로 다름(색만 바꾼 변형 금지). 장면별 impeccable 평가 점수 표 |
 | W4 | E4 | 새 테마가 `gen.py`로만 생성됨. 대비 시험(텍스트 4.5, 테두리·포커스·컨트롤 3.0, hover·선택 배경 포함)이 모든 테마·모드에서 통과. 기본값 변경과 `quiet` 보존. 글자 단계 토큰이 DESIGN.md 계약과 일치 |
 | W5 | E5 | 버튼 3종·분절·입력·배지·상태의 7개 상태를 갤러리 캡처로 확인. 접근성 이름 유지, B25 role. `pod-ui` 시험·clippy 통과. impeccable 4(일관성)·8(미적) 각 3점 이상 |
-| W6 | E6 | workspace·agents 장면에서 평상 상태가 회색이고 주의 상태만 색. 잘린 이름에 툴팁. 내부 용어 제거. Gate 배지에 포커스·role. impeccable 8(미적) 3점 이상, 1(상태 가시성) 하락 없음 |
+| W6 | E6 | workspace·agents 장면에서 평상 상태가 회색이고 주의 상태만 색. 잘린 이름에 툴팁. 개발자 용어(podd·worker·Run·worktree·Gate)는 유지. Gate 배지에 포커스·role. impeccable 8(미적) 3점 이상, 1(상태 가시성) 하락 없음 |
 | W7 | E7 | new-task·settings·orch-board·review·gates 장면 정리. B23의 지정 위치 전부를 키보드와 UIA로 확인. 빈 열과 카드 테두리 감소. impeccable 4·8 각 3점 이상 |
 | W8 | E8 | 기본 테마 impeccable 합계 **32/40 이상**(이전 27). 17개 테마 회귀에서 깨진 장면 0. 기준 이미지 차이를 모두 검토함. 대비 시험 통과. P0·P1 0건 |
 
@@ -168,7 +168,7 @@ W2 제품 맥락 ─┴─▶ [G1 PRODUCT.md 승인] ─▶ W3 시각 방향 시
   - 사이드바, 에이전트 트리, 상태 표시줄, 제목줄의 색 소음을 줄이고 정렬을 맞춘다.
   - 잘린 작업 이름에 툴팁을 달고, 행 오른쪽 정보를 줄인다.
   - 사이드바 머리 아이콘의 인식성을 높인다.
-  - `podd 연결됨` 같은 내부 용어를 사용자 용어로 바꾼다.
+  - 화면 용어는 개발자 용어를 그대로 쓴다(사용자 결정 2026-11-30). 용어를 바꾸지 말고, 표기 일관성(대소문자·띄어쓰기)만 맞춘다.
   - B23 중 `orch.rs`의 Gate 배지를 고친다.
 - **소유:** `crates/pod-app/src/workspace/{sidebar.rs,status_bar.rs,shell.rs}`, `crates/pod-app/src/tree.rs`, `crates/pod-app/src/layouts/workbench*`, `crates/pod-app/src/orch.rs`, 해당 `strings` 항목.
 - **W5와의 경계:** 공용 컴포넌트의 모양은 W5가, 그 컴포넌트를 쓰는 배치는 W6이 맡는다. 컴포넌트 API가 필요하면 `ask`로 묻는다.
