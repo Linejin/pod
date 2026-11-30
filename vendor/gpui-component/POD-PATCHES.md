@@ -28,12 +28,20 @@ Unset (the app), the dialog renders exactly as before.
 The input accessibility regression now checks AccessKit's read-only flag
 alongside SetValue availability through editable/protected/editable states.
 The production flag is supplied by the companion gpui-base/gpui-pre patches.
+The date components (`calendar`, `date_picker`, `time_field` modules and
+`date_picker::init`) and the `chrono` dependency build only with the
+non-default `date-time` feature, which also enables `gpui-base/date-time`.
+Pod does not use them, so its default build has no `chrono`
+(RUSTSEC-2026-0543). An application that needs them enables
+`gpui-component/date-time`.
 Modified files (each starts with a `Pod patch:` change notice, Apache-2.0
 4(b); `tools/check-vendor-notices.ps1` checks this list):
 
+- `Cargo.toml`
 - `src/dialog/dialog.rs`
 - `src/dock/tab_panel.rs`
 - `src/input/input.rs`
+- `src/lib.rs`
 - `src/root.rs`
 - `locales/ui.yml`
 

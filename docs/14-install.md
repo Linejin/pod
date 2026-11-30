@@ -8,6 +8,8 @@ Pod를 매일 쓸 수 있게 **사용자별(관리자 권한 없음)** 설치 �
 
 개선 브랜치의 2026-11-24 배포 정책 검사는 `chrono` 유지보수 중단 권고로 실패했다. 해당 검증에서 새 설치 EXE와 포터블 ZIP 생성, 설치·업그레이드·제거 재시험은 미실행이다. [검사 결과와 대상 커밋](27-feature-validation-results.md#2026-11-24-추가-검증)
 
+2026-11-30부터 기본 빌드의 의존성에 `chrono`가 없다(`RUSTSEC-2026-0543`). GPUI 툴킷의 날짜 컴포넌트(Calendar·DatePicker·TimeField)는 기본이 아닌 `date-time` feature로 분리했고, 스케줄러 시계는 `vendor/gpui-pre-scheduler`에서 `SystemTime`을 쓴다. `deny.toml`에 이 권고의 예외는 두지 않는다. 변경 내용은 각 `vendor/*/POD-PATCHES.md`에 있다.
+
 ---
 
 ## 1. 결정: Inno Setup 6

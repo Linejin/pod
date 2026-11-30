@@ -1,3 +1,5 @@
+// Pod patch: the TimeField probe runs only with the `date-time` feature.
+// Change notice per Apache-2.0 section 4(b); see POD-PATCHES.md.
 //! Disabled semantics on a control's accessibility node.
 //!
 //! GPUI has no `aria_disabled` setter, so a disabled control would reach
@@ -151,9 +153,11 @@ mod tests {
 
     use super::*;
     use crate::{
-        Button, Checkbox, DatePicker, Link, Radio, Select, Slider, Switch, Tab, TimeField,
-        TimeFieldState, Toggle, slider::SliderState,
+        Button, Checkbox, DatePicker, Link, Radio, Select, Slider, Switch, Tab, Toggle,
+        slider::SliderState,
     };
+    #[cfg(feature = "date-time")]
+    use crate::{TimeField, TimeFieldState};
 
     /// The accessibility node a rendered control writes.
     fn node_of(element: impl IntoElement) -> accesskit::Node {
@@ -175,6 +179,7 @@ mod tests {
             canvas(
                 move |_, window, cx| {
                     let slider = cx.new(|_| SliderState::new());
+                    #[cfg(feature = "date-time")]
                     let time = cx.new(|cx| TimeFieldState::new(window, cx));
                     let focus = cx.focus_handle();
                     let mut nodes = captured.lock().unwrap();
@@ -233,6 +238,7 @@ mod tests {
                                     .render(window, cx),
                             ),
                         ));
+                        #[cfg(feature = "date-time")]
                         nodes.push((
                             "time_field",
                             disabled,
@@ -264,7 +270,8 @@ mod tests {
         cx.update(|window, cx| window.draw(cx).clear(cx));
 
         let nodes = captured.lock().unwrap();
-        assert_eq!(nodes.len(), 22);
+        let expected = if cfg!(feature = "date-time") { 22 } else { 20 };
+        assert_eq!(nodes.len(), expected);
         for (name, disabled, node) in nodes.iter() {
             assert_ne!(node.role(), gpui::Role::Unknown, "{name} wrote no node");
             assert_eq!(node.is_disabled(), *disabled, "{name}, disabled {disabled}");

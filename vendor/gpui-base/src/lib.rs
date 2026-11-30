@@ -1,3 +1,5 @@
+// Pod patch: Calendar and TimeField (chrono) build only with the `date-time` feature.
+// Change notice per Apache-2.0 section 4(b); see POD-PATCHES.md.
 //! Behavior and infrastructure foundations for GPUI applications.
 //!
 //! Primitives deliberately avoid presentation styles. Layout, positioning,
@@ -19,6 +21,7 @@ pub mod async_util;
 mod auto_scroll;
 mod avatar;
 mod button;
+#[cfg(feature = "date-time")]
 mod calendar;
 mod checkbox;
 mod collapsible;
@@ -77,6 +80,7 @@ mod text_boundary;
 mod text_selection;
 mod theme;
 pub mod theme_tokens;
+#[cfg(feature = "date-time")]
 mod time_field;
 mod toast;
 mod toggle;
@@ -96,6 +100,7 @@ pub use alert_dialog::{
 pub use auto_scroll::AutoScroll;
 pub use avatar::{Avatar, AvatarFallback, AvatarImage};
 pub use button::{Button, ButtonStyles};
+#[cfg(feature = "date-time")]
 pub use calendar::{
     Calendar, CalendarEvent, CalendarItem, CalendarItemKind, CalendarItemState, CalendarState,
     CalendarView, Date, IntervalMatcher, Matcher, RangeMatcher,
@@ -202,6 +207,7 @@ pub use theme_tokens::{
     ColorTokens, RadiusTokens, SemanticThemeTokens, ShadowTokens, SpacingTokens, TextStyleToken,
     TypographyTokens,
 };
+#[cfg(feature = "date-time")]
 pub use time_field::{
     HourCycle, TimeField, TimeFieldEvent, TimeFieldSegment, TimeFieldSegmentState, TimeFieldState,
     TimePrecision, TimeSegment,
@@ -248,6 +254,7 @@ pub fn init(cx: &mut App) {
     color_picker::init(cx);
     select::init(cx);
     number_input::init(cx);
+    #[cfg(feature = "date-time")]
     time_field::init(cx);
     input::init(cx);
     tree::init(cx);
