@@ -2,6 +2,7 @@
 //! `pod_ui::components::*` paths (and the crate root's) as explicit re-exports.
 mod badges;
 mod buttons;
+mod disabled;
 mod field;
 mod focus;
 mod frames;
@@ -17,6 +18,7 @@ pub use buttons::{
     ActionButton, BUSY_LABEL, ButtonKind, ButtonKindExt, ButtonSize, ControlState, IconButton,
     Look, button, hit_area, semantic_button,
 };
+pub use disabled::{A11yDisabled, A11yDisabledExt};
 pub use field::{Field, LOADING_LABEL, input_error};
 pub use focus::{
     FocusReturn, FocusStack, ListSelection, ModalClose, ModalNext, ModalPrevious, focus_ring,

@@ -29,6 +29,11 @@ impl ControlState {
     pub fn interactive(&self) -> bool {
         matches!(self, Self::Ready | Self::Error(_))
     }
+    /// Keeps its Tab stop: everything but `Disabled`. A loading control stays focusable but
+    /// inert, so pressing Enter on it never drops keyboard focus while the action runs.
+    pub fn focusable(&self) -> bool {
+        !matches!(self, Self::Disabled)
+    }
     /// The error message, if any.
     pub fn error(&self) -> Option<&str> {
         match self {
@@ -65,12 +70,14 @@ pub enum ButtonKind {
 }
 impl ButtonKind {
     pub const ALL: [Self; 3] = [Self::Primary, Self::Ghost, Self::Danger];
-    /// The kind for a legacy semantic tone: danger stays danger, success/info (approve,
-    /// send, add) become the primary action, everything else is ghost.
+    /// The kind for a legacy semantic tone: danger stays danger, success (approve, confirm)
+    /// is the primary action, everything else (info included) is ghost, so a group of
+    /// legacy tones never shows two primaries. Call sites that need another primary pass
+    /// [`ButtonKind::Primary`] explicitly.
     pub fn from_tone(tone: crate::Tone) -> Self {
         match tone {
             crate::Tone::Danger => Self::Danger,
-            crate::Tone::Success | crate::Tone::Info => Self::Primary,
+            crate::Tone::Success => Self::Primary,
             _ => Self::Ghost,
         }
     }
@@ -223,7 +230,7 @@ impl ActionButton {
             .id(self.id)
             .role(Role::Button)
             .aria_label(name)
-            .tab_index(if enabled { 0 } else { -1 })
+            .tab_index(if self.state.focusable() { 0 } else { -1 })
             .h(px(self.size.height()))
             .px(px(SPACE[3]))
             .flex()
@@ -243,6 +250,7 @@ impl ActionButton {
                     .active(move |s| s.bg(color(pressed)))
                     .focus_visible(move |s| focus_style(s, mode))
             })
+            .when(loading, |d| d.focus_visible(move |s| focus_style(s, mode)))
             .when(self.look == Look::Focus && enabled, |d| {
                 d.shadow(focus_ring(mode))
             })
@@ -354,6 +362,7 @@ impl IconButton {
     ) -> Stateful<Div> {
         let t = Tokens::for_mode(mode);
         let enabled = self.state.interactive();
+        let loading = self.state == ControlState::Loading;
         let action = std::rc::Rc::new(on_activate);
         let key = action.clone();
         let label = self
@@ -386,7 +395,7 @@ impl IconButton {
             .when_some(self.state.error().map(|e| e.to_string()), |d, e| {
                 d.aria_description(e)
             })
-            .tab_index(if enabled { 0 } else { -1 })
+            .tab_index(if self.state.focusable() { 0 } else { -1 })
             .size(px(hit_area()))
             .rounded(px(crate::themes::metrics().radius.control))
             // Transparent, never drawn: keeps the pre-W5 box so hosts' hit geometry is unchanged.
@@ -403,6 +412,7 @@ impl IconButton {
                     .active(|s| s.bg(color(t.bg_pressed)))
                     .focus_visible(|s| focus_style(s, mode))
             })
+            .when(loading, |d| d.focus_visible(|s| focus_style(s, mode)))
             .when(self.look == Look::Focus && enabled, |d| {
                 d.shadow(focus_ring(mode))
             })

@@ -1,6 +1,9 @@
 use super::buttons::button_text;
 use super::*;
 use crate::Tone;
+use gpui_kit::{
+    Element as _, InteractiveElement as _, IntoElement, Role, StatefulInteractiveElement as _, div,
+};
 // GPUI's glob exports its own `test` attribute; these are plain Rust tests.
 use core::prelude::v1::test;
 #[test]
@@ -111,8 +114,21 @@ fn three_button_kinds_and_tones_map_onto_them() {
     assert_eq!(ButtonKind::ALL.len(), 3);
     assert_eq!(ButtonKind::from_tone(Tone::Danger), ButtonKind::Danger);
     assert_eq!(ButtonKind::from_tone(Tone::Success), ButtonKind::Primary);
-    assert_eq!(ButtonKind::from_tone(Tone::Info), ButtonKind::Primary);
-    for tone in [Tone::Warning, Tone::Secondary, Tone::Muted] {
+    // One primary per screen: a group of legacy tones yields at most one filled button.
+    let tones = [
+        Tone::Success,
+        Tone::Info,
+        Tone::Warning,
+        Tone::Danger,
+        Tone::Secondary,
+        Tone::Muted,
+    ];
+    let primaries = tones
+        .iter()
+        .filter(|t| ButtonKind::from_tone(**t) == ButtonKind::Primary)
+        .count();
+    assert_eq!(primaries, 1);
+    for tone in [Tone::Info, Tone::Warning, Tone::Secondary, Tone::Muted] {
         assert_eq!(ButtonKind::from_tone(tone), ButtonKind::Ghost);
     }
     for mode in [crate::Mode::Dark, crate::Mode::Light] {
@@ -180,6 +196,69 @@ fn list_items_expose_position_and_selection() {
     assert!(item.selected);
     assert_eq!(crate::ListItemA11y::new("x", 5, 3).position(), 3, "clamped");
     assert_eq!(crate::ListItemA11y::new("x", 0, 0).position(), 1);
+}
+/// The accessibility node an element writes (what AccessKit hands to UIA).
+fn node_of(element: impl IntoElement) -> gpui_kit::accesskit::Node {
+    let element = element.into_element();
+    let mut node = gpui_kit::accesskit::Node::new(element.a11y_role().unwrap_or(Role::Unknown));
+    element.write_a11y_info(&mut node);
+    node
+}
+#[test]
+fn list_nodes_carry_a_zero_based_position_and_the_size_on_the_list() {
+    // accesskit_windows reports PositionInSet = value + 1 and reads SizeOfSet from the
+    // container, so the first item must write 0 and the list must carry the size.
+    let first = node_of(crate::list_item_role(div().id("a"), "a", 0, 3, true));
+    assert_eq!(first.position_in_set(), Some(0), "UIA reads 1 of 3");
+    let last = node_of(crate::list_item_role(div().id("c"), "c", 2, 3, false));
+    assert_eq!(last.position_in_set(), Some(2), "UIA reads 3 of 3");
+    let list = node_of(crate::list_role_sized(div().id("l"), "변경된 파일", 3));
+    assert_eq!(list.role(), Role::List);
+    assert_eq!(list.size_of_set(), Some(3));
+    assert_eq!(
+        crate::ListItemA11y::new("x", 7, 3).a11y_position(),
+        2,
+        "clamped"
+    );
+}
+#[test]
+fn a11y_disabled_marks_only_the_flagged_node() {
+    use crate::A11yDisabledExt as _;
+    let on = node_of(div().id("b").role(Role::Button).a11y_disabled(true));
+    assert_eq!(on.role(), Role::Button);
+    assert!(on.is_disabled());
+    let off = node_of(div().id("b").role(Role::Button).a11y_disabled(false));
+    assert!(!off.is_disabled());
+}
+#[test]
+fn a_hovered_segment_never_looks_more_selected_than_the_selection() {
+    use crate::tokens::contrast;
+    let reg = crate::themes::ThemeRegistry::builtin();
+    for style in &reg.styles {
+        for palette in style.colors.keys() {
+            let t = style.tokens(palette, None).unwrap();
+            if let Some(face) = super::segmented::pointer_face(&t) {
+                let span = contrast(face, t.bg_raised);
+                assert!(
+                    span > contrast(t.bg_canvas, t.bg_raised) && span > contrast(face, t.bg_canvas),
+                    "{}/{palette}: the pointer face sinks below the track",
+                    style.id
+                );
+            }
+        }
+    }
+    // ink-seal: light sinks into bg.pressed; in dark bg.pressed would outshine the
+    // selected face, so the pointer shows as the text change only.
+    let ink = reg.get("ink-seal").unwrap();
+    assert!(super::segmented::pointer_face(&ink.tokens("light", None).unwrap()).is_some());
+    assert!(super::segmented::pointer_face(&ink.tokens("dark", None).unwrap()).is_none());
+}
+#[test]
+fn loading_keeps_the_tab_stop_disabled_drops_it() {
+    assert!(ControlState::Loading.focusable());
+    assert!(!ControlState::Loading.interactive());
+    assert!(ControlState::Error("x".into()).focusable());
+    assert!(!ControlState::Disabled.focusable());
 }
 #[test]
 fn list_selection_survives_refresh_and_ime_never_executes() {

@@ -5,6 +5,10 @@
 //! [`Field`] adds the label above, the hint or message below, and the shared states:
 //! disabled (muted label), loading (spinner + 불러오는 중…), error (octagon + message,
 //! seal-coloured input outline via [`input_error`]).
+//!
+//! The input's accessible name must be the field label, never its placeholder: use
+//! [`Field::render_input`] for a toolkit `Input`, or give a custom control the label with
+//! `aria_label` before passing it to [`Field::render`].
 use super::buttons::ControlState;
 use super::icons::{Icon, icon_sized};
 use crate::tokens::{SPACE, WEIGHT_STRONG, color};
@@ -50,6 +54,30 @@ impl Field {
         self.required = true;
         self
     }
+    /// The accessible name a field gives its input: the label (without the visible `*`).
+    pub fn input_name(&self) -> SharedString {
+        self.label.clone()
+    }
+    /// Render a toolkit `Input` inside the field: the input is named by the label (Narrator
+    /// reads `브랜치`, not the placeholder), disabled with the field, and outlined in the
+    /// seal colour on error.
+    pub fn render_input(
+        self,
+        mode: Mode,
+        input: gpui_kit::component::input::Input,
+    ) -> Stateful<Div> {
+        let input = input
+            .aria_label(self.input_name())
+            .disabled(self.state == ControlState::Disabled);
+        if self.state.error().is_some() {
+            let input = input_error(input, mode);
+            self.render(mode, input)
+        } else {
+            self.render(mode, input)
+        }
+    }
+    /// Label, `control` and message. The host names `control` with the label; prefer
+    /// [`Self::render_input`] for a toolkit `Input`.
     pub fn render(self, mode: Mode, control: impl IntoElement) -> Stateful<Div> {
         let t = Tokens::for_mode(mode);
         let disabled = self.state == ControlState::Disabled;

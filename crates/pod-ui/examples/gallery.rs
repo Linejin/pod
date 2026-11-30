@@ -32,13 +32,17 @@ fn state_of(i: usize) -> (Look, ControlState) {
 }
 const CELL: f32 = 128.;
 fn matrix_row(name: &str, cells: Vec<AnyElement>, t: &Tokens) -> Div {
+    // Top-aligned: a cell with a message under its control (error, loading) grows down,
+    // never shifts the control above the row's line.
     div()
         .flex()
-        .items_center()
+        .items_start()
         .min_h(px(44.))
+        .py(px(6.))
         .child(
             div()
                 .w(px(88.))
+                .pt(px(6.))
                 .flex_shrink_0()
                 .text_color(color(t.text_secondary))
                 .child(name.to_string()),
@@ -302,10 +306,12 @@ impl Render for Gallery {
                 (0..7)
                     .map(|i| {
                         let (look, state) = state_of(i);
+                        let off = state == ControlState::Disabled;
                         ActionButton::new((name, i), label, kind)
                             .state(state)
                             .look(look)
                             .render(mode, |_, _| {})
+                            .a11y_disabled(off)
                             .into_any_element()
                     })
                     .collect(),
@@ -317,10 +323,12 @@ impl Render for Gallery {
             (0..7)
                 .map(|i| {
                     let (look, state) = state_of(i);
+                    let off = state == ControlState::Disabled;
                     IconButton::new(("icon-state", i), Icon::RefreshCw, "새로 고침")
                         .state(state)
                         .look(look)
                         .render(mode, |_, _| {})
+                        .a11y_disabled(off)
                         .into_any_element()
                 })
                 .collect(),
@@ -334,7 +342,8 @@ impl Render for Gallery {
                     SegmentedControl::new(
                         ("seg-state", i),
                         "보기",
-                        [Segment::new("나란히"), Segment::new("한 줄")],
+                        // Two-syllable labels keep the loading face (spinner + label) inside the 128px cell.
+                        [Segment::new("분할"), Segment::new("통합")],
                     )
                     .state(state)
                     .look(1, look)
@@ -351,15 +360,13 @@ impl Render for Gallery {
                 .enumerate()
                 .map(|(i, f)| {
                     let (_, state) = state_of(i);
-                    let input = Input::new(f).disabled(state == ControlState::Disabled);
-                    let input = if state.error().is_some() {
-                        input_error(input, mode)
-                    } else {
-                        input
-                    };
-                    Field::new(("field-state", i), "브랜치")
-                        .state(state)
-                        .render(mode, div().w(px(CELL - 12.)).child(input))
+                    div()
+                        .w(px(CELL - 12.))
+                        .child(
+                            Field::new(("field-state", i), "브랜치")
+                                .state(state)
+                                .render_input(mode, Input::new(f)),
+                        )
                         .into_any_element()
                 })
                 .collect(),
@@ -370,12 +377,14 @@ impl Render for Gallery {
             (0..7)
                 .map(|i| {
                     let (look, state) = state_of(i);
+                    let off = state == ControlState::Disabled;
                     Badge::new(("badge-state", i), "Gate")
                         .icon(Icon::ShieldQuestion)
                         .count(2)
                         .state(state)
                         .look(look)
                         .render_button(mode, |_, _| {})
+                        .a11y_disabled(off)
                         .into_any_element()
                 })
                 .collect(),
@@ -505,8 +514,8 @@ impl Render for Gallery {
                 }),
             )
             .child(
-                list_role(div().id("files").flex().gap(px(8.)), "변경된 파일 (B25)").children(
-                    (0..3).map(|i| {
+                list_role_sized(div().id("files").flex().gap(px(8.)), "변경된 파일 (B25)", 3)
+                    .children((0..3).map(|i| {
                         list_item_role(
                             div()
                                 .id(("file", i))
@@ -519,8 +528,7 @@ impl Render for Gallery {
                             i == 1,
                         )
                         .child(format!("file{i}.rs"))
-                    }),
-                ),
+                    })),
             );
         // A plain surface card (not a Frame): the matrix needs the full window width.
         let controls =

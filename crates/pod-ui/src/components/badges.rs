@@ -192,11 +192,15 @@ impl Badge {
         activate: impl Fn(&mut Window, &mut App) + 'static,
     ) -> Stateful<Div> {
         let enabled = self.state.interactive();
+        let focusable = self.state.focusable();
         let activate = std::rc::Rc::new(activate);
         let key = activate.clone();
         self.face(mode, true)
             .role(Role::Button)
-            .tab_index(if enabled { 0 } else { -1 })
+            .tab_index(if focusable { 0 } else { -1 })
+            .when(focusable && !enabled, |d| {
+                d.focus_visible(|s| focus_style(s, mode))
+            })
             .on_click(move |_, w, cx| {
                 if enabled {
                     activate(w, cx);

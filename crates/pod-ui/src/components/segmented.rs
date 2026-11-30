@@ -1,11 +1,20 @@
 //! The one segmented control (W5): view toggles, `Git 작업 / 로컬 폴더`, `셸 / Claude / Codex`.
 //!
-//! The track is the frame tone (`bg.canvas`); the selected segment is a raised face
-//! (`bg.overlay`, `border.subtle`) with the strong weight and `text.primary`, so the choice
-//! reads without colour. Unselected segments are `text.secondary` and take `bg.pressed`
-//! under the pointer. Every segment exposes its selection to UIA (radio: toggled; tab:
-//! selected) plus its position in the set.
+//! The track is the frame tone (`bg.canvas`); the selected segment is the raised face
+//! (`bg.raised`, `border.subtle`, elevation 1) with the strong weight and `text.primary`, so
+//! the choice reads without colour. Unselected segments are `text.secondary`; under the
+//! pointer they turn `text.primary` and, where `bg.pressed` sinks below the track (light
+//! themes), take that face ([`pointer_face`]). Where it would rise towards the selected face
+//! (dark ink-seal), the text change alone marks the pointer, so a hovered option never looks
+//! more selected than the real one.
+//!
+//! Every segment exposes its selection to UIA (radio: toggled; tab: selected), its position
+//! (`aria_position_in_set` is 0-based; accesskit_windows adds 1) and, through the track,
+//! the set size (UIA reads `SizeOfSet` from the container only). Only the selected segment
+//! is a Tab stop; arrows move inside the group. Disabled segments are marked disabled for
+//! UIA; while the control is loading the segments stay focusable but inert.
 use super::buttons::{ControlState, Look};
+use super::disabled::A11yDisabledExt;
 use super::focus::{focus_ring, focus_style};
 use super::icons::{Icon, icon_sized};
 use crate::tokens::{HALF_SPACE, HEIGHTS, SPACE, WEIGHT_REGULAR, WEIGHT_STRONG, color};
@@ -130,6 +139,18 @@ impl SegmentedControl {
         let len = self.segments.len();
         let selected = self.selected.min(len.saturating_sub(1));
         let usable: Vec<bool> = self.segments.iter().map(|s| s.enabled && enabled).collect();
+        // Roving Tab stop: the selected segment, or the first one that can take focus.
+        let focusable: Vec<bool> = self
+            .segments
+            .iter()
+            .map(|s| s.enabled && self.state != ControlState::Disabled)
+            .collect();
+        let stop = if focusable.get(selected).copied().unwrap_or(false) {
+            Some(selected)
+        } else {
+            focusable.iter().position(|f| *f)
+        };
+        let control_disabled = self.state == ControlState::Disabled;
         let error = self
             .state
             .error()
@@ -146,6 +167,7 @@ impl SegmentedControl {
                 SegmentRole::Tab => Role::TabList,
             })
             .aria_label(self.name)
+            .aria_size_of_set(len)
             .aria_orientation(Orientation::Horizontal)
             .when_some(error.clone(), |d, e| d.aria_description(e))
             .when(self.wrap, |d| d.flex_wrap().min_w_0())
@@ -173,6 +195,7 @@ impl SegmentedControl {
                 } else {
                     s.glyph
                 };
+                let disabled = control_disabled || !s.enabled;
                 let mut el = segment_face(
                     ("segment", i),
                     s.label.clone(),
@@ -180,17 +203,19 @@ impl SegmentedControl {
                     glyph,
                     i == selected,
                     usable[i],
+                    stop == Some(i),
                     self.role,
                     look,
                     mode,
                     move |w, cx| pick(i, w, cx),
                 )
-                .aria_position_in_set(i + 1)
+                .aria_position_in_set(i)
                 .aria_size_of_set(len);
                 if let Some(h) = self.focus.get(i) {
+                    h.clone().tab_index(0).tab_stop(stop == Some(i));
                     el = el.track_focus(h);
                 }
-                el
+                el.a11y_disabled(disabled)
             }));
         div()
             .flex()
@@ -211,6 +236,17 @@ impl SegmentedControl {
             })
             .id(id)
     }
+}
+
+/// The face an unselected segment takes under the pointer: `bg.pressed` when it sinks below
+/// the track, i.e. the track (`bg.canvas`) lies between it and the selected face
+/// (`bg.raised`), so hover reads as sinking, never as selection; otherwise `None` (the text
+/// colour change alone marks the pointer).
+pub fn pointer_face(t: &Tokens) -> Option<u32> {
+    use crate::tokens::contrast;
+    let (pressed, track, raised) = (t.bg_pressed, t.bg_canvas, t.bg_raised);
+    let span = contrast(pressed, raised);
+    (span > contrast(track, raised) && span > contrast(pressed, track)).then_some(pressed)
 }
 
 /// Left/Right/Home/End over the enabled segments; `None` = not a navigation key.
@@ -237,6 +273,7 @@ fn segment_face(
     glyph: Option<Icon>,
     selected: bool,
     enabled: bool,
+    tab_stop: bool,
     role: SegmentRole,
     look: Look,
     mode: Mode,
@@ -245,20 +282,22 @@ fn segment_face(
     let t = Tokens::for_mode(mode);
     let activate = std::rc::Rc::new(activate);
     let key = activate.clone();
+    let pointed = enabled && !selected && matches!(look, Look::Hover | Look::Pressed);
     let fg = if !enabled {
         t.text_disabled
-    } else if selected {
+    } else if selected || pointed {
         t.text_primary
     } else {
         t.text_secondary
     };
+    // Face steps (DESIGN.md 면 단계): the selected segment is the one raised face.
+    let hover_face = pointer_face(&t);
     let face = if selected {
-        Some(t.bg_overlay)
+        Some(t.bg_raised)
+    } else if pointed {
+        hover_face
     } else {
-        match look {
-            Look::Hover | Look::Pressed if enabled => Some(t.bg_pressed),
-            _ => None,
-        }
+        None
     };
     let el = div().id(id);
     let el = match role {
@@ -270,7 +309,7 @@ fn segment_face(
         SegmentRole::Tab => el.role(Role::Tab).aria_selected(selected),
     };
     el.aria_label(name)
-        .tab_index(if enabled { 0 } else { -1 })
+        .tab_index(if tab_stop { 0 } else { -1 })
         .h(px(HEIGHTS[2]))
         .px(px(SPACE[3] - 2.))
         .flex()
@@ -294,10 +333,17 @@ fn segment_face(
         .when_some(face, |d, bg| d.bg(color(bg)))
         .when(selected, |d| d.shadow(crate::tokens::elevation(1, mode)))
         .when(enabled && !selected, |d| {
-            d.cursor_pointer()
-                .hover(|s| s.bg(color(t.bg_pressed)).text_color(color(t.text_primary)))
+            d.cursor_pointer().hover(move |s| {
+                let s = s.text_color(color(t.text_primary));
+                match hover_face {
+                    Some(f) => s.bg(color(f)),
+                    None => s,
+                }
+            })
         })
-        .when(enabled, |d| d.focus_visible(|s| focus_style(s, mode)))
+        .when(enabled || tab_stop, |d| {
+            d.focus_visible(|s| focus_style(s, mode))
+        })
         .when(enabled && look == Look::Focus, |d| {
             d.shadow(focus_ring(mode))
         })
@@ -357,6 +403,7 @@ pub fn choice(
         name.into(),
         glyph,
         selected,
+        enabled,
         enabled,
         SegmentRole::Radio,
         Look::Rest,
