@@ -316,6 +316,7 @@ const DISCOVERY: &[MethodRegistration] = &[
     unary::<SessionsRegister>(dispatch_discovery),
     unary::<SessionsResume>(dispatch_discovery),
     unary::<SessionsHide>(dispatch_discovery),
+    unary::<SessionsTranscriptMethod>(dispatch_discovery),
 ];
 
 fn dispatch_discovery(d: Arc<Daemon>, m: &str, p: Value) -> RpcFuture<'_> {

@@ -742,3 +742,170 @@ fn discovery_links_sessions_in_linked_worktrees() {
     drop(d);
     let _ = std::fs::remove_dir_all(&scratch);
 }
+
+/// Every file under `dir` (recursively).
+fn files_under(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return out;
+    };
+    for e in rd.flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            out.extend(files_under(&p));
+        } else {
+            out.push(p);
+        }
+    }
+    out
+}
+
+fn claude_line(kind: &str, id: &str, cwd: &Path, text: &str) -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    format!(
+        r#"{{"type":"{kind}","sessionId":"{id}","cwd":{},"timestamp":"{}","message":{{"role":"{}","content":{}}}}}"#,
+        json_str(&cwd.display().to_string()),
+        rfc3339(now),
+        if kind == "user" { "user" } else { "assistant" },
+        json_str(text)
+    ) + "\n"
+}
+
+/// docs/18 §8: `sessions.transcript` reads a listed session's conversation
+/// only on request and only while discovery is on, returns only lines added
+/// after the cursor, resets when the file is replaced, and never writes the
+/// text into the daemon's state.
+#[test]
+fn transcript_rpc_reads_on_demand_and_never_persists() {
+    const TX: &str = "99999999-2222-4333-8444-555555555555";
+    const MARKER: &str = "TRANSCRIPT-MARKER-7f3c1a";
+    let scratch = std::env::temp_dir().join(unique("sessions-transcript"));
+    let work = scratch.join("work");
+    std::fs::create_dir_all(&work).unwrap();
+    let store = scratch.join("stores");
+    stores(&store, &work);
+    let (claude_dir, codex_dir) = (store.join("claude"), store.join("codex"));
+    let file = claude_dir
+        .join("projects")
+        .join("live")
+        .join(format!("{TX}.jsonl"));
+    // The first prompt is the list preview (stored by design); the marker is
+    // only in conversation text that just this RPC reads.
+    let first = claude_line("user", TX, &work, "first prompt")
+        + &claude_line("assistant", TX, &work, &format!("first answer {MARKER}"));
+    std::fs::write(&file, &first).unwrap();
+    let d = Daemon::start_env(
+        "sessions-transcript",
+        &[
+            ("POD_DISCOVER_CLAUDE_DIR", claude_dir.to_str().unwrap()),
+            ("POD_DISCOVER_CODEX_DIR", codex_dir.to_str().unwrap()),
+        ],
+    );
+    let mut c = d.client();
+    let req = |after: Option<u64>| SessionsTranscriptParams {
+        agent: Some(DiscoveredAgent::Claude),
+        id: TX.into(),
+        after,
+    };
+
+    // Off: refused before anything is read.
+    assert_eq!(
+        rpc_code(c.call::<SessionsTranscriptMethod>(&req(None))),
+        sessions_codes::DISCOVERY_OFF
+    );
+
+    c.call::<SessionsScan>(&SessionsScanParams {
+        enable: true,
+        include_hidden: false,
+    })
+    .unwrap();
+    let t = c.call::<SessionsTranscriptMethod>(&req(None)).unwrap();
+    assert_eq!(t.key, format!("claude:{TX}"));
+    assert_eq!(t.items.len(), 2, "{:?}", t.items);
+    assert_eq!(t.items[0].role, TranscriptRole::User);
+    assert_eq!(t.items[1].role, TranscriptRole::Agent);
+    assert!(t.items[1].text.contains(MARKER));
+    assert!(!t.truncated && !t.reset);
+    assert_eq!(t.next, first.len() as u64);
+    assert!(t.cwd_exists);
+    assert!(t.running.is_none());
+
+    // Appended lines: only those come back after the cursor.
+    let more = claude_line("user", TX, &work, "second prompt")
+        + &claude_line("assistant", TX, &work, "second answer");
+    {
+        use std::io::Write;
+        let mut f = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&file)
+            .unwrap();
+        f.write_all(more.as_bytes()).unwrap();
+    }
+    let t2 = c
+        .call::<SessionsTranscriptMethod>(&req(Some(t.next)))
+        .unwrap();
+    let texts: Vec<&str> = t2.items.iter().map(|i| i.text.as_str()).collect();
+    assert_eq!(texts, ["second prompt", "second answer"]);
+    assert_eq!(t2.next, (first.len() + more.len()) as u64);
+
+    // A key or id prefix works without `agent`, like the other methods.
+    let by_key = c
+        .call::<SessionsTranscriptMethod>(&SessionsTranscriptParams {
+            agent: None,
+            id: format!("claude:{TX}"),
+            after: Some(t2.next),
+        })
+        .unwrap();
+    assert!(by_key.items.is_empty() && !by_key.reset);
+
+    // Replaced by shorter content: reset.
+    std::fs::write(&file, claude_line("user", TX, &work, "new")).unwrap();
+    let t3 = c
+        .call::<SessionsTranscriptMethod>(&req(Some(t2.next)))
+        .unwrap();
+    assert!(t3.reset && t3.items.is_empty());
+
+    // Unknown session: not found.
+    assert_eq!(
+        rpc_code(
+            c.call::<SessionsTranscriptMethod>(&SessionsTranscriptParams {
+                agent: Some(DiscoveredAgent::Claude),
+                id: "00000000-2222-4333-8444-555555555555".into(),
+                after: None,
+            })
+        ),
+        sessions_codes::SESSION_NOT_FOUND
+    );
+
+    // Nothing of the conversation is in the daemon's state.
+    let leaked: Vec<PathBuf> = files_under(&d.state_dir)
+        .into_iter()
+        .filter(|p| {
+            std::fs::read(p)
+                .map(|b| String::from_utf8_lossy(&b).contains(MARKER))
+                .unwrap_or(false)
+        })
+        .collect();
+    assert!(leaked.is_empty(), "transcript text on disk: {leaked:?}");
+    assert!(
+        d.state_dir.join("sessions").join("cache.json").exists(),
+        "the scan cache was written (the check above looked at it)"
+    );
+
+    // Off again: refused.
+    c.call::<SessionsSettings>(&SessionsSettingsParams {
+        enabled: Some(false),
+        preview: None,
+    })
+    .unwrap();
+    assert_eq!(
+        rpc_code(c.call::<SessionsTranscriptMethod>(&req(Some(0)))),
+        sessions_codes::DISCOVERY_OFF
+    );
+    drop(c);
+    drop(d);
+    let _ = std::fs::remove_dir_all(&scratch);
+}

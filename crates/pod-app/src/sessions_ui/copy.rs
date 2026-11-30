@@ -47,6 +47,22 @@ pub(crate) mod s {
     pub const RETRY: &str = "다시 시도";
     /// The way to the page from a view that shows part of the list.
     pub const OPEN_ALL: &str = "발견된 세션 전체 보기";
+    /// Opens a session's read-only conversation (docs/18 §8).
+    pub const VIEW_CONVERSATION: &str = "대화 보기";
+    pub const TRANSCRIPT_NOTICE: &str = "다른 앱의 대화를 요청할 때만 읽고 저장하지 않습니다. 이 탭을 닫으면 내용도 버립니다. 첫 프롬프트 표시 설정과 관계없이 이 탭에서만 보입니다.";
+    pub const TRANSCRIPT_LOADING: &str = "대화를 불러오는 중…";
+    pub const TRANSCRIPT_OFF: &str =
+        "세션 찾기가 꺼져 있어 대화를 읽지 않습니다. 켜면 다시 열 수 있습니다.";
+    pub const TRANSCRIPT_EMPTY: &str = "표시할 대화가 없습니다.";
+    pub const TRANSCRIPT_TRUNCATED: &str = "앞부분은 표시하지 않았습니다(최근 대화만 읽습니다).";
+    pub const TRANSCRIPT_READ_ONLY: &str = "다른 앱의 터미널에서 실행 중입니다. 새 내용이 이어서 보이며 여기서는 입력할 수 없습니다. 세션이 끝나면 여기서 재개할 수 있습니다.";
+    pub const TRANSCRIPT_FOLLOWING: &str = "실행 중: 새 내용을 이어서 읽는 중";
+    pub const ROLE_USER: &str = "사용자";
+    pub const ROLE_AGENT: &str = "에이전트";
+    pub const ROLE_TOOL: &str = "도구";
+    pub const SHOW_OUTPUT: &str = "출력 보기";
+    pub const HIDE_OUTPUT: &str = "출력 접기";
+    pub const OUTPUT_TRUNCATED: &str = "(출력이 길어 앞부분만 표시)";
 }
 
 /// Before the opt-in: what the saved first-prompt setting will do on the
@@ -184,4 +200,47 @@ pub(super) fn registered(heading: &str, place: &str) -> String {
 
 pub(super) fn resumed(title: &str, terminal: &str) -> String {
     format!("{title} · {terminal}")
+}
+
+// ---- conversation tab -------------------------------------------------------
+
+/// The tab title of a session's conversation.
+pub(crate) fn transcript_tab(title: &str) -> String {
+    format!("대화: {}", short(title, 40))
+}
+
+/// At most `max` characters of a title, with `…`.
+pub(crate) fn short(s: &str, max: usize) -> String {
+    if s.chars().count() <= max {
+        return s.to_string();
+    }
+    let mut out: String = s.chars().take(max).collect();
+    out.push('…');
+    out
+}
+
+/// Lines skipped because they could not be read.
+pub(crate) fn transcript_skipped(n: u32) -> String {
+    format!("읽을 수 없는 줄 {n}개는 건너뛰었습니다.")
+}
+
+pub(crate) fn transcript_failed(message: &str) -> String {
+    format!("대화를 읽지 못했습니다: {message}")
+}
+
+/// A conversation button's UIA name.
+pub(crate) fn view_conversation_name(title: &str) -> String {
+    format!("{title} {}", s::VIEW_CONVERSATION)
+}
+
+/// A tool item's output toggle UIA name.
+pub(crate) fn output_toggle_name(tool: &str, shown: bool) -> String {
+    format!(
+        "{tool} {}",
+        if shown {
+            s::HIDE_OUTPUT
+        } else {
+            s::SHOW_OUTPUT
+        }
+    )
 }

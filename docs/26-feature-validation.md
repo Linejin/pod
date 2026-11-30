@@ -198,6 +198,7 @@ A는 상태·저장·프로토콜·입력 바이트 자동 검사, U는 GPUI와 
 | DISC01 | 외부 Claude·Codex 세션 탐색 | fixture session store로 off/on·수동 scan·preview off·숨김·오래됨·손상·대용량·예산 초과를 검사한다. 제한된 정보만 읽고 truncated·시각·출처를 표시한다. | [discovery](../crates/podd/tests/discovery.rs), [parsers](../crates/pod-discover/tests/parsers.rs), [세션 UI 시험](../crates/pod-app/src/sessions_ui/tests.rs), A+U |
 | DISC02 | 세션 연결·저장소 등록·숨김 | cwd가 등록 Task·하위 폴더·외부 저장소인 세션을 연결·등록·숨긴다. longest path 경계를 지키고 기존 cwd를 유지하며 새 worktree를 임의 생성하지 않는다. | discovery, A+U |
 | DISC03 | 외부 세션 재개·실행 중 보호 | UUID·없는 cwd·설치 안 된 CLI·이미 실행 중을 검사한다. 재개 인자와 cwd가 맞고 중복 실행을 거부한다. 실제 CLI에서 기존 대화가 이어지는지는 별도 확인한다. | discovery, sessions, A+U+R |
+| DISC04 | 발견된 세션 대화 보기(읽기 전용) | 격리된 release 앱·데몬(고유 pipe, 전용 appdata·state·worktree), `POD_DISCOVER_CLAUDE_DIR`의 가짜 Claude 기록, `POD_SESSIONS_CLAUDE_EXE`의 가짜 재개 에이전트를 쓴다. "다른 앱"을 흉내 낸 프로세스가 세션의 pid 기록을 가진 채 줄을 추가하면 **대화 보기** 탭에 기존 턴과 추가한 턴이 이어서 보이고 입력·재개 수단이 없다. 도구 출력은 접혀 있다. 프로세스를 끝내면 **이 세션 재개**가 나타나고 가짜 재개 에이전트가 원래 cwd에서 실행된다. 탭을 닫으면 데몬 로그의 `sessions.transcript` 요청이 멈춘다. 상태 폴더·로그에 대화 본문이 없다. 사용자의 실제 세션과 기본 데몬은 쓰지 않는다. | [transcript](../crates/pod-discover/tests/transcript.rs), discovery, [sessions_show](../crates/pod-cli/tests/sessions_show.rs), 세션 UI 시험, A+U+R |
 | REMOTE01 | 머신 프로필·연결·오류 진단 | 잘못된 host·실행 경로·중복 이름·인증/버전 실패를 검사한다. local/remote 대상을 혼동하지 않고 시스템 SSH의 기존 신뢰 정책을 완화하지 않는다. | [remote_ssh](../crates/pod-cli/tests/remote_ssh.rs), [machine UI 시험](../crates/pod-app/src/machines_ui/tests.rs), A+U+R |
 | REMOTE02 | stdio 전송·프레이밍·버전·backpressure | UTF-8 분할·반쪽 줄·과대 응답·stdout 배너·동시 read/write·EOF를 주입한다. bounded 버퍼를 유지하고 프로토콜 아닌 출력은 명시적으로 실패한다. | [remote](../crates/podd/tests/remote.rs), [remote_stdio](../crates/pod-cli/tests/remote_stdio.rs), A |
 | REMOTE03 | 원격 attach·재접속·입력 중복 방지 | 지연·60초 단절·응답 유실·원격 daemon 재시작·같은 프로필 뒤 다른 머신을 주입한다. snapshot/stream 순서를 복구하고 입력을 무조건 재전송하지 않는다. | [remote_attach](../crates/podd/tests/remote_attach.rs), [remote_resilience](../crates/pod-cli/tests/remote_resilience.rs), A+U+R |
@@ -265,7 +266,7 @@ cargo build --workspace --exclude pod-spike --exclude diff-spike --locked
 | ORCH | cargo test -p pod-orch --locked; daemon runner의 orch_runs, worker_endpoint, worker_commit_boundary, worker_commit_filters, worker_commit_env | ORCH01–14 |
 | FORGE | cargo test -p pod-forge --locked; daemon runner의 pr | PR01–03, fake gh 기반 |
 | MODS | cargo test -p pod-mods --locked; daemon runner의 mods | MOD01–04 |
-| DISCOVERY | cargo test -p pod-discover --locked; daemon runner의 discovery | DISC01–03 |
+| DISCOVERY | cargo test -p pod-discover --locked; daemon runner의 discovery; cargo test -p pod-cli --test sessions_show --locked | DISC01–04 |
 | REMOTE | cargo test -p pod-remote --locked; pod-cli의 remote_stdio, remote_ssh, remote_resilience, remote_files; daemon runner의 remote, remote_attach, files | REMOTE01–05, fake 전송과 fault proxy 기반 |
 | MOBILE | daemon runner의 mobile | MOBILE01–02, M1 로컬 API 범위 |
 | CONTRACT | cargo test -p pod-cli --test command_contract --test refactor_acceptance --locked; daemon runner의 protocol_wire, protocol_compat, rpc_routes, client_compat, refactor_acceptance | SYS06–08와 전체 공개 계약 |

@@ -496,6 +496,9 @@ fn terminal_flow_matches_the_baseline() {
 // `pod a2a` (docs/a2a-client.md) added one command: the `pod --help` page
 // (one line more) and the seven `help [a2a ...]` pages, re-recorded and
 // reviewed; no other line changed.
+// `pod sessions show` (docs/18 §8) changed `help [sessions]` (one line more),
+// added `help [sessions show]` and `server schema` (the additive
+// `sessions.transcript`); no other line changed.
 
 const HELP_GOLDEN: &str = r##"
 version -> exit 0 stdout "pod <VERSION>\n" stderr ""
@@ -594,13 +597,14 @@ help [pr status] -> exit 0 stdout 9af9a822af688965 (13 lines) stderr cbf29ce4842
 help [pr create] -> exit 0 stdout 31cae783d034adbd (18 lines) stderr cbf29ce484222325
 help [pr merge] -> exit 0 stdout cbcf227a904aa7f9 (14 lines) stderr cbf29ce484222325
 help [pr open] -> exit 0 stdout 997e9a6ba2188533 (13 lines) stderr cbf29ce484222325
-help [sessions] -> exit 0 stdout 392e52fdae38926f (18 lines) stderr cbf29ce484222325
+help [sessions] -> exit 0 stdout dde0acfbc065c139 (19 lines) stderr cbf29ce484222325
 help [sessions list] -> exit 0 stdout eb4a247d71c2e6a5 (10 lines) stderr cbf29ce484222325
 help [sessions scan] -> exit 0 stdout 9bd2d7cfd5bda8b4 (10 lines) stderr cbf29ce484222325
 help [sessions settings] -> exit 0 stdout 1657ab3e8acb04a8 (11 lines) stderr cbf29ce484222325
 help [sessions register] -> exit 0 stdout 4ce6740e7da95fc8 (14 lines) stderr cbf29ce484222325
 help [sessions resume] -> exit 0 stdout 6743e43803200cef (13 lines) stderr cbf29ce484222325
 help [sessions hide] -> exit 0 stdout 2e67a2baba041cc7 (13 lines) stderr cbf29ce484222325
+help [sessions show] -> exit 0 stdout f85258a57fa613fd (15 lines) stderr cbf29ce484222325
 help [mobile] -> exit 0 stdout 2dd01e2906d7d04e (17 lines) stderr cbf29ce484222325
 help [mobile devices] -> exit 0 stdout 8d04fa4953aba426 (9 lines) stderr cbf29ce484222325
 help [mobile revoke] -> exit 0 stdout be7ee926e59086c1 (13 lines) stderr cbf29ce484222325
@@ -630,7 +634,7 @@ help [a2a task show] -> exit 0 stdout 596614e30e682461 (20 lines) stderr cbf29ce
 help [a2a task list] -> exit 0 stdout 39aa8f1b5779ebff (22 lines) stderr cbf29ce484222325
 help [a2a task cancel] -> exit 0 stdout 59686bb90c79733c (19 lines) stderr cbf29ce484222325
 guide -> exit 0 stdout c52b43dc98440dd9 (8 lines) stderr ""
---pipe <RUN> server schema -> exit 0 stdout b755f8d03f5f0273 (39638 lines) stderr ""
+--pipe <RUN> server schema -> exit 0 stdout 75a703c2de35401a (39900 lines) stderr ""
 "##;
 
 const FLOW_GOLDEN: &str = r##"

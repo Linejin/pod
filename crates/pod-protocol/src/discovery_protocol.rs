@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 pub use pod_discover::Agent as DiscoveredAgent;
 pub use pod_discover::matching::CwdMatch;
+pub use pod_discover::transcript::{TranscriptItem, TranscriptRole};
 
 use crate::protocol::{Method, TerminalInfo};
 
@@ -46,6 +47,12 @@ method!(
     SessionsHideParams,
     DiscoveredSession
 );
+method!(
+    SessionsTranscriptMethod,
+    "sessions.transcript",
+    SessionsTranscriptParams,
+    SessionsTranscript
+);
 
 /// `sessions.changed` on `status.subscribe` with `lifecycle: true`: the
 /// discovered sessions, their state or the settings changed. Re-read with
@@ -59,6 +66,7 @@ pub const SESSIONS_METHODS: &[&str] = &[
     SessionsRegister::NAME,
     SessionsResume::NAME,
     SessionsHide::NAME,
+    SessionsTranscriptMethod::NAME,
 ];
 
 /// Application error codes added with protocol v12.
@@ -239,4 +247,46 @@ pub struct SessionsChangedEvent {
     pub enabled: bool,
     pub count: usize,
     pub running: usize,
+}
+
+/// `sessions.transcript`: read one discovered session's conversation on
+/// request (docs/18 §8). Read-only, bounded, never stored by the daemon.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema, PartialEq)]
+pub struct SessionsTranscriptParams {
+    /// With `id`, the exact session; without, `id` may be a key
+    /// (`"<agent>:<id>"`) or a unique id prefix.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<DiscoveredAgent>,
+    pub id: String,
+    /// Byte cursor (`next` of an earlier result): only complete lines added
+    /// after it. Absent: the end of the conversation (bounded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<u64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema, PartialEq)]
+pub struct SessionsTranscript {
+    /// `"<agent>:<id>"`.
+    pub key: String,
+    pub agent: DiscoveredAgent,
+    pub id: String,
+    /// Oldest first.
+    #[serde(default)]
+    pub items: Vec<TranscriptItem>,
+    /// The `after` of the next request.
+    pub next: u64,
+    /// Older turns were left out (the read was bounded).
+    #[serde(default)]
+    pub truncated: bool,
+    /// Broken, unknown or oversized lines skipped.
+    #[serde(default)]
+    pub skipped: u32,
+    /// The file no longer matches `after` (truncated or replaced): request
+    /// again without `after`.
+    #[serde(default)]
+    pub reset: bool,
+    pub state: SessionState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub running: Option<SessionRunning>,
+    pub cwd_exists: bool,
 }

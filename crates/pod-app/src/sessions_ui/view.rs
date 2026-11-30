@@ -364,6 +364,20 @@ fn card(ws: &WeakEntity<Workspace>, x: &DiscoveredSession, pending: bool, now: u
     }
     let a = actions(x);
     let mut row = div().flex().flex_wrap().items_center().gap_2();
+    // 대화 보기 (docs/18 §8): read on request, never stored.
+    {
+        let (ws, x2, t2) = (ws.clone(), x.clone(), title.clone());
+        row = row.child(
+            Button::new(id("conversation"))
+                .label(s::VIEW_CONVERSATION)
+                .compact()
+                .accessibility_label(copy::view_conversation_name(&title))
+                .qa_id(|| id("conversation").to_string())
+                .on_click(move |_, window, cx| {
+                    super::view_conversation(&ws, &x2, t2.clone(), window, cx)
+                }),
+        );
+    }
     if let Some(term) = a.open_terminal {
         let ws = ws.clone();
         row = row.child(

@@ -194,6 +194,7 @@ mod wire_golden {
         SessionsRegister,
         SessionsResume,
         SessionsHide,
+        SessionsTranscriptMethod,
         ConnectionHello,
         TerminalInputOnce,
         FsStat,

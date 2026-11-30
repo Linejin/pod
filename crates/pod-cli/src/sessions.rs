@@ -54,6 +54,74 @@ pub enum SessionsCmd {
         #[arg(long)]
         show: bool,
     },
+    /// Print a session's conversation, read-only (the end of it; tool
+    /// outputs are collapsed unless --tool-output). Nothing is stored.
+    Show {
+        /// `claude:<id>`, `codex:<id>` or a unique id prefix.
+        session: String,
+        /// The agent, when `session` is a bare id.
+        #[arg(long, value_parser = agent_arg)]
+        agent: Option<DiscoveredAgent>,
+        /// Keep printing new turns (every 2 s) until interrupted.
+        #[arg(long)]
+        follow: bool,
+        /// Print tool outputs too.
+        #[arg(long)]
+        tool_output: bool,
+    },
+}
+
+fn agent_arg(s: &str) -> Result<DiscoveredAgent, String> {
+    DiscoveredAgent::parse(s).ok_or_else(|| "use claude or codex".into())
+}
+
+/// Poll period of `pod sessions show --follow`.
+const FOLLOW_EVERY: std::time::Duration = std::time::Duration::from_secs(2);
+
+fn print_items(t: &SessionsTranscript, tool_output: bool) {
+    for i in &t.items {
+        match i.role {
+            TranscriptRole::User => println!("user: {}", i.text),
+            TranscriptRole::Agent => println!("agent: {}", i.text),
+            TranscriptRole::Tool => {
+                let name = i.tool.as_deref().unwrap_or("tool");
+                if i.text.is_empty() {
+                    println!("tool {name}");
+                } else {
+                    println!("tool {name}: {}", i.text);
+                }
+                if let Some(out) = &i.tool_output {
+                    if tool_output {
+                        for l in out.lines() {
+                            println!("  | {l}");
+                        }
+                        if i.output_truncated {
+                            println!("  | (output truncated)");
+                        }
+                    } else {
+                        println!(
+                            "  (output: {} chars{}; --tool-output shows it)",
+                            out.chars().count(),
+                            if i.output_truncated { "+" } else { "" }
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn print_notes(t: &SessionsTranscript) {
+    let mut notes = Vec::new();
+    if t.truncated {
+        notes.push("earlier turns not shown".to_string());
+    }
+    if t.skipped > 0 {
+        notes.push(format!("{} unreadable line(s) skipped", t.skipped));
+    }
+    if !notes.is_empty() {
+        println!("({})", notes.join("; "));
+    }
 }
 
 fn on_off(s: &str) -> Result<bool, String> {
@@ -228,6 +296,53 @@ pub fn run(cmd: SessionsCmd, c: &mut Client, json: bool) -> anyhow::Result<ExitC
                 crate::print_json(&s);
             } else {
                 println!("{} {}", s.key, if s.hidden { "hidden" } else { "shown" });
+            }
+        }
+        SessionsCmd::Show {
+            session,
+            agent,
+            follow,
+            tool_output,
+        } => {
+            let req = |after: Option<u64>| SessionsTranscriptParams {
+                agent,
+                id: session.clone(),
+                after,
+            };
+            let mut t = c.call::<SessionsTranscriptMethod>(&req(None))?;
+            if json {
+                crate::print_json(&t);
+            } else {
+                println!(
+                    "{} ({}; read-only, not stored)",
+                    t.key,
+                    state_label(t.state)
+                );
+                print_notes(&t);
+                print_items(&t, tool_output);
+            }
+            if !follow {
+                return Ok(ExitCode::SUCCESS);
+            }
+            loop {
+                std::thread::sleep(FOLLOW_EVERY);
+                let mut next = c.call::<SessionsTranscriptMethod>(&req(Some(t.next)))?;
+                if next.reset {
+                    next = c.call::<SessionsTranscriptMethod>(&req(None))?;
+                    if !json {
+                        println!("(the session record was replaced; showing its end)");
+                    }
+                }
+                if json {
+                    if !next.items.is_empty() || next.reset {
+                        crate::print_json(&next);
+                    }
+                } else {
+                    print_items(&next, tool_output);
+                }
+                use std::io::Write;
+                let _ = std::io::stdout().flush();
+                t = next;
             }
         }
     }

@@ -441,6 +441,56 @@ fn resolve(found: &[Found], s: &str) -> Result<(Agent, String), RpcError> {
     }
 }
 
+/// Transcript reads (tests prove nothing is read while discovery is off).
+#[cfg(test)]
+static TRANSCRIPT_READS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// The session file to read for `sessions.transcript`: discovery must be on
+/// and the session in the scanned list. The path comes from the scan, never
+/// from the client.
+fn transcript_source(
+    st: &State,
+    p: &SessionsTranscriptParams,
+) -> Result<(Agent, String, PathBuf), RpcError> {
+    if !st.stored.enabled {
+        return Err(off());
+    }
+    let (agent, id) = match p.agent {
+        Some(a) => (a, p.id.trim().to_ascii_lowercase()),
+        None => resolve(&st.found, &p.id)?,
+    };
+    st.found
+        .iter()
+        .find(|f| f.agent == agent && f.meta.id == id)
+        .map(|f| (agent, id.clone(), f.path.clone()))
+        .ok_or_else(|| not_found(&session_key(agent, &id)))
+}
+
+/// Read a session's conversation (docs/18 §8). The text is returned to the
+/// caller only: never cached, written or logged (the log gets counts).
+fn read_session_transcript(
+    path: &Path,
+    agent: Agent,
+    after: Option<u64>,
+) -> Result<pod_discover::transcript::TranscriptChunk, RpcError> {
+    #[cfg(test)]
+    TRANSCRIPT_READS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    pod_discover::transcript::read_transcript(
+        agent,
+        path,
+        after,
+        &pod_discover::transcript::TranscriptLimits::default(),
+    )
+    .map_err(|e| {
+        let code = if e.kind() == std::io::ErrorKind::NotFound {
+            sessions_codes::SESSION_NOT_FOUND
+        } else {
+            codes::INTERNAL_ERROR
+        };
+        RpcError::new(code, format!("cannot read the session record: {e}"))
+    })
+}
+
 /// The resume program for an agent (`POD_SESSIONS_<AGENT>_EXE` for tests).
 pub(super) fn resume_exe(agent: Agent) -> Option<String> {
     let var = match agent {
@@ -1172,6 +1222,42 @@ pub(super) async fn dispatch(
             }
             to_value(daemon.sessions_hide(params(p)?)?)
         }
+        SessionsTranscriptMethod::NAME => {
+            if !state().lock().unwrap().stored.enabled {
+                return Err(off());
+            }
+            let p: SessionsTranscriptParams = params(p)?;
+            // Checked and resolved under the lock; read outside it.
+            let (agent, id, path) = transcript_source(&state().lock().unwrap(), &p)?;
+            let view = daemon.one_view(agent, &id)?;
+            let after = p.after;
+            let chunk =
+                tokio::task::spawn_blocking(move || read_session_transcript(&path, agent, after))
+                    .await
+                    .map_err(|e| RpcError::new(codes::INTERNAL_ERROR, e.to_string()))??;
+            log(&format!(
+                "sessions.transcript {}: after={after:?} items={} next={} truncated={} skipped={} reset={}",
+                view.key,
+                chunk.items.len(),
+                chunk.next,
+                chunk.truncated,
+                chunk.skipped,
+                chunk.reset
+            ));
+            to_value(SessionsTranscript {
+                key: view.key,
+                agent,
+                id,
+                items: chunk.items,
+                next: chunk.next,
+                truncated: chunk.truncated,
+                skipped: chunk.skipped,
+                reset: chunk.reset,
+                state: view.state,
+                running: view.running,
+                cwd_exists: view.cwd_exists,
+            })
+        }
         other => Err(RpcError::new(
             codes::METHOD_NOT_FOUND,
             format!("unknown method {other:?}"),
@@ -1233,6 +1319,73 @@ mod tests {
         add_linked_roots(true, &mut repos);
         assert_eq!(reads(), before + 2);
         assert_eq!(repos.len(), 2, "no worktrees: no extra roots");
+    }
+
+    /// `sessions.transcript` checks `enabled` and the scanned list before any
+    /// read: off reads nothing (even for a listed session), unknown ids read
+    /// nothing, and the path is the scanned one.
+    #[test]
+    fn transcript_is_not_read_while_off_or_unlisted() {
+        use std::sync::atomic::Ordering;
+        let id = "99999999-2222-4333-8444-555555555555";
+        let dir = temp_dir("transcript-gate");
+        let path = dir.join(format!("{id}.jsonl"));
+        std::fs::write(
+            &path,
+            "{\"type\":\"user\",\"message\":{\"content\":\"hi\"}}
+",
+        )
+        .unwrap();
+        let mut st = State::default();
+        st.found.push(Found {
+            agent: Agent::Claude,
+            meta: pod_discover::SessionMeta {
+                id: id.into(),
+                cwd: dir.display().to_string(),
+                ..Default::default()
+            },
+            path: path.clone(),
+            mtime_ms: 0,
+        });
+        let p = |id: &str| SessionsTranscriptParams {
+            agent: Some(Agent::Claude),
+            id: id.into(),
+            after: None,
+        };
+        let gated = |st: &State, p: &SessionsTranscriptParams| {
+            transcript_source(st, p)
+                .and_then(|(a, _, path)| read_session_transcript(&path, a, p.after))
+        };
+        let before = TRANSCRIPT_READS.load(Ordering::SeqCst);
+        st.stored.enabled = false;
+        let e = gated(&st, &p(id)).unwrap_err();
+        assert_eq!(e.code, sessions_codes::DISCOVERY_OFF);
+        assert_eq!(
+            TRANSCRIPT_READS.load(Ordering::SeqCst),
+            before,
+            "off: no read"
+        );
+
+        st.stored.enabled = true;
+        let e = gated(&st, &p("00000000-2222-4333-8444-555555555555")).unwrap_err();
+        assert_eq!(e.code, sessions_codes::SESSION_NOT_FOUND);
+        assert_eq!(
+            TRANSCRIPT_READS.load(Ordering::SeqCst),
+            before,
+            "unknown: no read"
+        );
+
+        let chunk = gated(&st, &p(id)).unwrap();
+        assert_eq!(chunk.items.len(), 1);
+        assert_eq!(TRANSCRIPT_READS.load(Ordering::SeqCst), before + 1);
+        let by_key = SessionsTranscriptParams {
+            agent: None,
+            id: format!("claude:{id}"),
+            after: None,
+        };
+        let (_, _, from) = transcript_source(&st, &by_key).unwrap();
+        assert_eq!(from, path, "the scanned path");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

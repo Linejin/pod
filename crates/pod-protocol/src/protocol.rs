@@ -1418,6 +1418,7 @@ pub fn schema() -> Value {
         entry::<SessionsRegister>(),
         entry::<SessionsResume>(),
         entry::<SessionsHide>(),
+        entry::<SessionsTranscriptMethod>(),
         entry::<ConnectionHello>(),
         entry::<TerminalInputOnce>(),
         entry::<FsStat>(),

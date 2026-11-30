@@ -1006,3 +1006,481 @@ fn a_pending_resume_is_not_sent_twice() {
     h.settle();
     assert!(!pending(&mut h));
 }
+
+// ---- the conversation tab (docs/18 §8) -------------------------------------
+
+use super::transcript::{self, Next, Offer, Status, Target, TranscriptModel, offer};
+use podd::protocol::{SessionsTranscript, TranscriptItem, TranscriptRole};
+
+fn item(role: TranscriptRole, text: &str) -> TranscriptItem {
+    TranscriptItem {
+        role,
+        ts_ms: None,
+        text: text.into(),
+        tool: None,
+        tool_output: None,
+        output_truncated: false,
+    }
+}
+
+fn tool(name: &str, input: &str, output: &str) -> TranscriptItem {
+    TranscriptItem {
+        role: TranscriptRole::Tool,
+        ts_ms: None,
+        text: input.into(),
+        tool: Some(name.into()),
+        tool_output: Some(output.into()),
+        output_truncated: false,
+    }
+}
+
+fn target(x: &DiscoveredSession) -> Target {
+    Target {
+        key: x.key.clone(),
+        agent: x.agent,
+        id: x.id.clone(),
+        title: heading(x),
+    }
+}
+
+fn reply(x: &DiscoveredSession, items: Vec<TranscriptItem>, next: u64) -> SessionsTranscript {
+    SessionsTranscript {
+        key: x.key.clone(),
+        agent: x.agent,
+        id: x.id.clone(),
+        items,
+        next,
+        truncated: false,
+        skipped: 0,
+        reset: false,
+        state: x.state,
+        running: x.running.clone(),
+        cwd_exists: x.cwd_exists,
+    }
+}
+
+fn off_error() -> SourceError {
+    SourceError {
+        code: Some(sessions_codes::DISCOVERY_OFF),
+        message: "session discovery is off".into(),
+    }
+}
+
+/// The scripted podd's records: per session key, the items appended so far
+/// (the cursor is the item count).
+type Records =
+    std::rc::Rc<std::cell::RefCell<std::collections::BTreeMap<String, Vec<TranscriptItem>>>>;
+
+fn transcript_answer(
+    list: &SessionsList,
+    records: &Records,
+    p: &Value,
+) -> Result<Value, SourceError> {
+    if !list.enabled {
+        return Err(off_error());
+    }
+    let id = p.get("id").and_then(Value::as_str).unwrap_or_default();
+    let Some(x) = list.sessions.iter().find(|x| x.id == id) else {
+        return Err(SourceError {
+            code: Some(sessions_codes::SESSION_NOT_FOUND),
+            message: format!("no session {id}"),
+        });
+    };
+    let all = records.borrow().get(&x.key).cloned().unwrap_or_default();
+    let after = p.get("after").and_then(Value::as_u64);
+    let mut r = reply(x, vec![], all.len() as u64);
+    match after {
+        Some(n) if n as usize > all.len() => r.reset = true,
+        Some(n) => r.items = all[n as usize..].to_vec(),
+        None => r.items = all,
+    }
+    Ok(serde_json::to_value(r).unwrap())
+}
+
+/// A harness whose `sessions.*` answers come from `d` and whose
+/// `sessions.transcript` answers come from `records`.
+fn transcript_harness(name: &'static str, d: &Shared, records: &Records) -> Harness {
+    let (d, records) = (d.clone(), records.clone());
+    Harness::new(name, move |b| {
+        b.rpc = Some(Box::new(move |method, params| {
+            if method == "sessions.transcript" {
+                return Some(transcript_answer(&d.borrow().list, &records, params));
+            }
+            method
+                .starts_with("sessions.")
+                .then(|| d.borrow_mut().answer(method, params))
+        }));
+    })
+}
+
+fn transcript_calls(h: &mut Harness) -> Vec<Value> {
+    sent(h)
+        .into_iter()
+        .filter(|(m, _)| m == "sessions.transcript")
+        .map(|(_, p)| p)
+        .collect()
+}
+
+fn wait_poll(h: &mut Harness) {
+    h.cx.executor().advance_clock(transcript::POLL_EVERY);
+    h.settle();
+}
+
+fn close_tab(h: &mut Harness, key: &str) {
+    let ws = h.ws.clone();
+    let key = key.to_string();
+    h.cx.update(|window, cx| {
+        let p = transcript::panel_of(&key, cx).expect("the tab is open");
+        ws.update(cx, |w, cx| {
+            w.dock.update(cx, |a, cx| a.remove_panel(p, window, cx))
+        });
+    });
+    h.settle();
+}
+
+/// The tab reads the end of the record when opened, then follows a running
+/// session about every two seconds with the cursor, one request at a time;
+/// a session that does not run is read once; closing the tab stops it.
+#[test]
+fn transcript_panel_polls_only_while_open_and_running() {
+    let d = Daemon::shared(listed(vec![resumable(), elsewhere()]));
+    let records: Records = Default::default();
+    records.borrow_mut().insert(
+        "codex:3".into(),
+        vec![
+            item(TranscriptRole::User, "hello"),
+            item(TranscriptRole::Agent, "hi"),
+        ],
+    );
+    let mut h = transcript_harness("transcript-polls", &d, &records);
+    open(&mut h);
+    h.settle();
+    sent(&mut h);
+
+    click(&mut h, "session-codex:3-conversation");
+    h.settle();
+    assert_eq!(
+        transcript_calls(&mut h),
+        vec![json!({"agent": "codex", "id": "3"})]
+    );
+    assert!(h.bounds("transcript-item:1").is_some(), "two turns shown");
+    assert!(h.bounds("transcript-following").is_some());
+
+    records
+        .borrow_mut()
+        .get_mut("codex:3")
+        .unwrap()
+        .push(item(TranscriptRole::Agent, "appended"));
+    wait_poll(&mut h);
+    assert_eq!(
+        transcript_calls(&mut h),
+        vec![json!({"agent": "codex", "id": "3", "after": 2})]
+    );
+    assert!(h.bounds("transcript-item:2").is_some(), "the appended turn");
+    wait_poll(&mut h);
+    assert_eq!(
+        transcript_calls(&mut h),
+        vec![json!({"agent": "codex", "id": "3", "after": 3})]
+    );
+
+    close_tab(&mut h, "codex:3");
+    let gone =
+        h.cx.update(|_, cx| transcript::panel_of("codex:3", cx).is_none());
+    assert!(gone, "the tab is gone");
+    wait_poll(&mut h);
+    wait_poll(&mut h);
+    assert!(
+        transcript_calls(&mut h).is_empty(),
+        "closed: no more requests"
+    );
+
+    // Not running: read once, never polled.
+    open(&mut h);
+    h.settle();
+    sent(&mut h);
+    click(&mut h, &format!("session-{KEY}-conversation"));
+    h.settle();
+    assert_eq!(transcript_calls(&mut h).len(), 1);
+    wait_poll(&mut h);
+    wait_poll(&mut h);
+    assert!(
+        transcript_calls(&mut h).is_empty(),
+        "an ended session is not polled"
+    );
+    assert!(h.bounds("transcript-following").is_none());
+}
+
+/// A reset (the record was truncated or replaced) re-reads the tail once;
+/// a second reset in a row waits for the next poll.
+#[test]
+fn reset_rereads_tail_once() {
+    let x = elsewhere();
+    let mut m = TranscriptModel::new(target(&x));
+    assert!(m.request().unwrap().after.is_none());
+    assert!(m.request().is_none(), "one request in flight");
+    assert_eq!(
+        m.answered(Ok(reply(&x, vec![item(TranscriptRole::User, "a")], 10))),
+        Next::Later
+    );
+    assert_eq!(m.request().unwrap().after, Some(10));
+    let mut reset = reply(&x, vec![], 4);
+    reset.reset = true;
+    assert_eq!(m.answered(Ok(reset.clone())), Next::Now, "re-read the tail");
+    assert_eq!(m.request().unwrap().after, None);
+    assert_eq!(
+        m.answered(Ok(reset.clone())),
+        Next::Later,
+        "not at once again"
+    );
+    assert_eq!(m.request().unwrap().after, None);
+    assert_eq!(
+        m.answered(Ok(reply(&x, vec![item(TranscriptRole::User, "new")], 4))),
+        Next::Later
+    );
+    assert_eq!(m.items.len(), 1, "the tail replaces the old turns");
+    assert_eq!(m.items[0].text, "new");
+    assert_eq!(m.request().unwrap().after, Some(4));
+    assert_eq!(
+        m.answered(Ok(reset)),
+        Next::Now,
+        "a later reset re-reads again"
+    );
+}
+
+/// Discovery off (the poll's error, or the re-read list) forgets the text and
+/// stops; the tab then asks nothing.
+#[test]
+fn discovery_off_clears_and_stops() {
+    let x = elsewhere();
+    let mut m = TranscriptModel::new(target(&x));
+    m.request();
+    m.answered(Ok(reply(&x, vec![item(TranscriptRole::User, "secret")], 5)));
+    m.request();
+    assert_eq!(m.answered(Err(off_error())), Next::Stop);
+    assert_eq!(m.status, Status::Off);
+    assert!(m.items.is_empty() && m.next.is_none());
+    assert!(m.request().is_none(), "nothing asked while off");
+    assert!(!m.following());
+
+    let mut m = TranscriptModel::new(target(&x));
+    m.request();
+    m.answered(Ok(reply(&x, vec![item(TranscriptRole::User, "secret")], 5)));
+    assert!(!m.listed(&SessionsList::default()), "off list");
+    assert_eq!(m.status, Status::Off);
+    assert!(m.items.is_empty());
+
+    // In the window: turning discovery off clears the open tab.
+    let d = Daemon::shared(listed(vec![elsewhere()]));
+    let records: Records = Default::default();
+    records
+        .borrow_mut()
+        .insert("codex:3".into(), vec![item(TranscriptRole::User, "secret")]);
+    let mut h = transcript_harness("transcript-off", &d, &records);
+    open(&mut h);
+    h.settle();
+    click(&mut h, "session-codex:3-conversation");
+    h.settle();
+    assert!(h.bounds("transcript-item:0").is_some());
+    open(&mut h);
+    h.settle();
+    click(&mut h, "sessions-disable");
+    h.settle();
+    let ws = h.ws.clone();
+    h.cx.update(|window, cx| {
+        let p = transcript::panel_of("codex:3", cx).unwrap();
+        ws.update(cx, |w, cx| {
+            w.dock.update(cx, |a, cx| {
+                a.select_panel(
+                    gpui_kit::component::dock::PanelId::from(p.entity_id()),
+                    window,
+                    cx,
+                )
+            })
+        });
+    });
+    h.settle();
+    assert!(h.bounds("transcript-off").is_some());
+    assert!(h.bounds("transcript-item:0").is_none(), "the text is gone");
+    sent(&mut h);
+    wait_poll(&mut h);
+    assert!(transcript_calls(&mut h).is_empty(), "polling stopped");
+}
+
+/// A session in another app's terminal: a read-only note, no resume, no
+/// terminal and nothing to type into.
+#[test]
+fn running_elsewhere_has_no_input_or_resume() {
+    let x = elsewhere();
+    assert_eq!(offer(x.running.as_ref(), true), Offer::ReadOnly);
+    let d = Daemon::shared(listed(vec![x]));
+    let records: Records = Default::default();
+    records.borrow_mut().insert(
+        "codex:3".into(),
+        vec![item(TranscriptRole::Agent, "working")],
+    );
+    let mut h = transcript_harness("transcript-elsewhere", &d, &records);
+    open(&mut h);
+    h.settle();
+    click(&mut h, "session-codex:3-conversation");
+    h.settle();
+    assert!(h.bounds("transcript-read-only").is_some());
+    assert!(h.bounds("transcript-resume").is_none());
+    assert!(h.bounds("transcript-open").is_none());
+    assert!(
+        h.bounds("transcript-notice").is_some(),
+        "read on request, not stored"
+    );
+    assert!(
+        !sent(&mut h)
+            .iter()
+            .any(|(m, _)| m == "sessions.resume" || m.starts_with("terminal.")),
+        "nothing sent to the session"
+    );
+}
+
+/// An ended session offers the protected resume; once it runs in a Pod
+/// terminal (seen in the re-read list) the tab offers that terminal and
+/// never resume, and starts following it.
+#[test]
+fn ended_session_offers_resume_and_pod_running_offers_open_terminal() {
+    let x = resumable();
+    let mut m = TranscriptModel::new(target(&x));
+    m.request();
+    assert_eq!(m.answered(Ok(reply(&x, vec![], 0))), Next::Stop);
+    assert_eq!(m.offer(), Offer::Resume);
+    let mut gone = x.clone();
+    gone.cwd_exists = false;
+    assert_eq!(offer(None, gone.cwd_exists), Offer::NoFolder);
+
+    let mut now = x.clone();
+    now.state = SessionState::RunningPod;
+    now.running = Some(SessionRunning {
+        pid: 9,
+        pod_terminal: Some("t9".into()),
+        guessed: false,
+    });
+    assert!(m.listed(&listed(vec![now.clone()])), "starts following");
+    assert_eq!(m.offer(), Offer::OpenTerminal("t9".into()));
+
+    // In the window: resume from the tab, then the terminal replaces it.
+    let d = Daemon::shared(listed(vec![resumable()]));
+    let records: Records = Default::default();
+    let mut h = transcript_harness("transcript-resume", &d, &records);
+    open(&mut h);
+    h.settle();
+    click(&mut h, &format!("session-{KEY}-conversation"));
+    h.settle();
+    sent(&mut h);
+    click(&mut h, "transcript-resume");
+    h.settle();
+    let calls = sent(&mut h);
+    assert!(
+        calls.contains(&req("sessions.resume", json!({"session": KEY}))),
+        "the existing protected resume: {calls:?}"
+    );
+    d.borrow_mut().list.sessions[0] = now;
+    h.backend
+        .terminals
+        .push(TestBackend::terminal("t9", "claude resume", None, "idle"));
+    h.backend.publish();
+    let _ = h
+        .backend
+        .events
+        .unbounded_send(crate::source::SourceEvent::SessionsChanged);
+    h.settle();
+    let ws = h.ws.clone();
+    h.cx.update(|window, cx| {
+        let p = transcript::panel_of(KEY, cx).unwrap();
+        ws.update(cx, |w, cx| {
+            w.dock.update(cx, |a, cx| {
+                a.select_panel(
+                    gpui_kit::component::dock::PanelId::from(p.entity_id()),
+                    window,
+                    cx,
+                )
+            })
+        });
+    });
+    h.settle();
+    assert!(h.bounds("transcript-open").is_some(), "its Pod terminal");
+    assert!(
+        h.bounds("transcript-resume").is_none(),
+        "never resume while it runs"
+    );
+}
+
+/// Tool outputs are collapsed until the user opens one.
+#[test]
+fn tool_output_collapsed_by_default() {
+    let d = Daemon::shared(listed(vec![resumable()]));
+    let records: Records = Default::default();
+    records.borrow_mut().insert(
+        KEY.into(),
+        vec![
+            item(TranscriptRole::User, "run it"),
+            tool("Bash", "cargo test", "TOOL-OUTPUT-TEXT"),
+        ],
+    );
+    let mut h = transcript_harness("transcript-tool-output", &d, &records);
+    open(&mut h);
+    h.settle();
+    click(&mut h, &format!("session-{KEY}-conversation"));
+    h.settle();
+    assert!(h.bounds("transcript-output:1").is_some(), "a toggle");
+    assert!(h.bounds("transcript-output-text:1").is_none(), "collapsed");
+    click(&mut h, "transcript-output:1");
+    h.settle();
+    assert!(
+        h.bounds("transcript-output-text:1").is_some(),
+        "shown on request"
+    );
+    click(&mut h, "transcript-output:1");
+    h.settle();
+    assert!(h.bounds("transcript-output-text:1").is_none());
+
+    let mut m = TranscriptModel::new(target(&resumable()));
+    m.request();
+    m.answered(Ok(reply(&resumable(), vec![tool("Bash", "x", "y")], 1)));
+    assert!(m.expanded.is_empty());
+}
+
+/// The page's cards offer 대화 보기 only while discovery is on (there are no
+/// cards while it is off); the tab is not written into the saved layout.
+#[test]
+fn history_and_page_rows_have_conversation_button_only_when_discovery_on() {
+    let d = Daemon::shared(listed(vec![resumable(), in_pod(), elsewhere()]));
+    let records: Records = Default::default();
+    let mut h = transcript_harness("transcript-buttons", &d, &records);
+    open(&mut h);
+    h.settle();
+    for key in [KEY, "claude:2", "codex:3"] {
+        assert!(
+            h.bounds(&format!("session-{key}-conversation")).is_some(),
+            "{key}"
+        );
+    }
+    assert!(
+        transcript_calls(&mut h).is_empty(),
+        "nothing read until asked"
+    );
+    click(&mut h, &format!("session-{KEY}-conversation"));
+    h.settle();
+    let state = h.cx.update(|_, cx| {
+        let p = transcript::panel_of(KEY, cx).unwrap();
+        gpui_kit::base::dock::Panel::dump(p.read(cx), cx)
+    });
+    let saved = serde_json::to_string(&state).unwrap();
+    assert!(saved.contains(transcript::PANEL_NAME));
+    assert!(
+        !saved.contains("fix login"),
+        "no content in the layout: {saved}"
+    );
+
+    open(&mut h);
+    h.settle();
+    click(&mut h, "sessions-disable");
+    h.settle();
+    open(&mut h);
+    h.settle();
+    assert!(h.bounds(&format!("session-{KEY}-conversation")).is_none());
+}
