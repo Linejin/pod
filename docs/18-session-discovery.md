@@ -5,7 +5,7 @@
 발견의 옵트인 기본값은 그대로이며 `guessed`나 cwd 일치만으로 채팅 내용을
 읽거나 메시지를 보낼 수 없다. 전환은 `sessions.resume`을 호출하지 않는다.
 
-작성일: 2026-11-10 · 코드: `crates/pod-discover`, `crates/podd/src/server/discovery.rs`·`discovery_protocol.rs`, `crates/pod-cli/src/sessions.rs`, `crates/pod-app/src/sessions_ui.rs` · 관련: [03 (podd 프로토콜)](03-podd-p0.md), [08 (저장소·작업)](08-tasks.md), [04](04-status-detection-research.md)·[07 (상태)](07-pod-status.md)
+작성일: 2026-11-10 (대화 보기 §8: 2026-11-30) · 코드: `crates/pod-discover`, `crates/podd/src/server/discovery.rs`·`discovery_protocol.rs`, `crates/pod-cli/src/sessions.rs`, `crates/pod-app/src/sessions_ui.rs` · 관련: [03 (podd 프로토콜)](03-podd-p0.md), [08 (저장소·작업)](08-tasks.md), [04](04-status-detection-research.md)·[07 (상태)](07-pod-status.md)
 
 Pod 밖에서 시작한 Claude Code·Codex 세션(지난 세션과 지금 도는 세션)을 찾아 "발견된 세션" 목록에 보여 주고, Pod 저장소·작업에 연결하고, Pod 터미널에서 이어서 실행(재개)할 수 있게 한다.
 
@@ -97,18 +97,53 @@ external processes are deferred because the existing session and terminal fields
 | `sessions.register` | `{session, task?, add_repo?}` | `DiscoveredSession` |
 | `sessions.resume` | `{session, name?}` | `TerminalInfo` |
 | `sessions.hide` | `{session, hidden?=true}` | `DiscoveredSession` |
+| `sessions.transcript` (2026-11-30, v22에 추가) | `{agent?, id, after?}` | `SessionsTranscript = {key, agent, id, items: TranscriptItem[], next, truncated, skipped, reset, state, running?, cwd_exists}`. 꺼져 있으면 `DISCOVERY_OFF`, 목록에 없으면 `SESSION_NOT_FOUND`(§8) |
 
 `DiscoveredSession = {key, agent, id, cwd, title?, preview?, model?, branch?, version?, origin?, started_ms?, last_ms?, messages?, state, running?: {pid, pod_terminal?, guessed}, match?: {repo?, task?}, link?: {repo?, task?}, hidden, cwd_exists, resume_argv}`. `key = "<agent>:<id>"`. `state`: `running_pod | running_other | resumable | stale`.
 
 알림 `sessions.changed {seq, enabled, count, running}`(`status.subscribe`, `lifecycle: true`). 새 오류 코드: `-32040 SESSION_NOT_FOUND`, `-32041 SESSION_RUNNING`, `-32042 DISCOVERY_OFF`, `-32043 PERSIST_FAILED`(변경은 적용됐지만 디스크 반영 실패, 위 §1 저장).
 
-CLI: `pod sessions list [--all] [--json]`, `pod sessions scan [--enable]`, `pod sessions settings [--enabled on|off] [--preview on|off]`, `pod sessions register <key> [--task T] [--add-repo]`, `pod sessions resume <key>`, `pod sessions hide <key> [--show]`. `<key>`는 `claude:<id>`, `codex:<id>` 또는 유일한 id 앞부분.
+CLI: `pod sessions list [--all] [--json]`, `pod sessions scan [--enable]`, `pod sessions settings [--enabled on|off] [--preview on|off]`, `pod sessions register <key> [--task T] [--add-repo]`, `pod sessions resume <key>`, `pod sessions hide <key> [--show]`, `pod sessions show <key> [--agent claude|codex] [--follow] [--tool-output]`(§8). `<key>`는 `claude:<id>`, `codex:<id>` 또는 유일한 id 앞부분.
 
 ## 7. 앱
 
 명령 팔레트 "발견된 세션"이 가운데 독에 페이지를 연다(`sessions_ui.rs`, 기존 pod-ui 컴포넌트와 토큰만 사용). 꺼져 있으면 설명, 저장된 첫 프롬프트 설정(podd가 꺼진 동안에도 보관하며 기본값은 켜짐)과 "세션 찾기 켜기"를 보인다. 미리보기가 켜져 있으면 "첫 프롬프트 없이 켜기"도 있어 `sessions.settings {enabled: true, preview: false}` 한 번으로 켠 뒤 스캔하므로 첫 스캔부터 첫 프롬프트를 읽어 저장하지 않는다. 설정 변경은 한 번에 하나만 보내고(응답 전 버튼은 대기 표시), podd가 거절하면 토스트와 함께 화면에 오류와 같은 변경을 다시 보내는 "다시 시도"가 남는다. 켜져 있으면 미리보기 토글·다시 찾기·세션 카드(제목/미리보기, 에이전트·cwd·브랜치·마지막 활동·메시지 수, 상태 칩, 연결된 작업)와 "이 세션 재개"·"작업으로 등록"(또는 "저장소 등록")·"숨기기". 다른 터미널에서 실행 중이면 버튼 대신 "다른 앱의 터미널에서 실행 중입니다. 그 세션이 끝나면 여기서 재개할 수 있습니다."를 보여 준다. "이 세션 재개"는 세션마다 한 번만 보낸다: podd가 답하고 새 터미널이 작업 공간 목록에 나타날 때까지 상태 칩이 "재개 중…"이고 버튼은 대기한다. 거절되면(실행 중이면 "이미 실행 중인 세션") 대기를 풀고 목록을 다시 읽는다. 버튼마다 접근성 이름(세션 제목 포함)을 붙인다.
 
 프로젝트 그래프의 **에이전트 기록**(2026-11-26)은 같은 `sessions.list` 결과와 설정을 쓰는 두 번째 화면이다. 그 프로젝트(저장소 또는 정규화한 로컬 폴더 경로)에 속한 세션만 Pod 자신의 에이전트 기록과 함께 최근 순으로 보이고, 꺼져 있으면 같은 첫 프롬프트 설정 안내와 두 켜기 버튼을, 켜져 있으면 페이지와 같은 미리보기·끄기 버튼과 페이지로 가는 "발견된 세션 전체 보기"를 보인다. 에이전트 트리 아래에 고정된 **프로젝트 기록 보기**가 현재 프로젝트의 이 기록을 연다. 앱은 `sessions.changed`와 재연결 때 이 페이지나 그래프가 열려 있으면 목록을 다시 읽는다. 소속·중복 제거 규칙은 [프로젝트 그래프](features/project-graph/README.md#프로젝트-에이전트-기록)에 있다.
+
+두 화면의 발견된 세션 줄에는 **대화 보기**가 있어 그 세션의 대화를 읽기 전용 탭으로 연다(§8).
+
+## 8. 대화 보기 (읽기 전용, 2026-11-30)
+
+다른 앱에서 실행 중인 세션은 내용을 **보기만** 하고, 실행 중이 아닌 세션은 내용을 본 뒤 이어서 쓰려는 사용자를 위한 기능이다. 설계: [대화 보기 설계](superpowers/specs/2026-11-30-session-transcript-view-design.md).
+
+- **읽는 시점**: 세션 찾기가 켜져 있고, 사용자가 그 세션의 **대화 보기**(발견된 세션 페이지, 프로젝트 그래프의 에이전트 기록) 또는 `pod sessions show`를 실행했을 때만 읽는다. 스캔·목록 갱신·`sessions.changed`는 대화 본문을 읽지 않는다. 꺼져 있으면 `sessions.transcript`는 인자를 해석하기 전에 `DISCOVERY_OFF`로 거절하고 아무것도 읽지 않는다. 목록에 없는 세션은 `SESSION_NOT_FOUND`이다. 읽을 파일은 스캔한 목록의 경로이며 클라이언트가 경로를 줄 수 없다.
+- **저장하지 않음**: 본문은 응답으로만 보내고 `cache.json`·`sessions.json`·로그에 쓰지 않는다. 데몬 로그에는 세션 key, 커서, 항목 수, `truncated`·`skipped`·`reset`만 남는다. 앱은 탭 메모리에만 두고, 탭을 닫으면 버린다. 레이아웃에는 탭 이름(`PodSessionTranscript`)만 저장되고 다시 시작할 때 복원하지 않는다.
+- **미리보기 설정과의 관계**: "첫 프롬프트 표시"는 목록에 저장하는 요약만 다룬다. 대화 보기는 사용자가 직접 요청한 것이므로 미리보기가 꺼져 있어도 본문을 보여 주며, 탭의 첫 문구가 이를 알린다("다른 앱의 대화를 요청할 때만 읽고 저장하지 않습니다…").
+- **보여 주는 것**: 사용자·에이전트 텍스트와 도구 호출(이름과 입력 요약 한 줄). 도구 출력은 기본으로 접혀 있고 **출력 보기**로 펼친다. 하위 에이전트 기록(Claude `isSidechain`), 메타·시스템 줄, Codex developer·system 메시지와 추론(reasoning)은 넣지 않는다. 사용자 메시지 중 에이전트가 넣은 감싼 문구(`<environment_context>` 등)도 뺀다.
+  - Claude: `type:"user"|"assistant"`의 `message.content`(문자열 또는 블록). `text` → 사용자·에이전트, `tool_use` → 도구(이름, 입력 요약), `tool_result` → 같은 응답 안의 `tool_use_id` 도구에 붙이고, 없으면 따로 도구 항목.
+  - Codex: `response_item`의 `message`(user·assistant의 텍스트 부분), `function_call`·`custom_tool_call`·`local_shell_call` → 도구, `function_call_output`·`custom_tool_call_output` → `call_id`가 같은 도구의 출력. `{"output": …}` 형태의 출력 문자열은 그 `output`을 쓴다.
+  - 알 수 없는 줄, 깨진 줄, 너무 긴 줄은 건너뛰고 개수(`skipped`)만 센다.
+- **크기 제한** (`pod_discover::transcript`):
+
+  | 상수 | 값 | 뜻 |
+  |---|---|---|
+  | `TRANSCRIPT_TAIL_BYTES` | 2 MiB | 첫 요청은 파일 끝에서 이만큼 읽는다(앞에서 잘린 줄은 버리고 `truncated`). 이어 읽기도 한 번에 이만큼까지 |
+  | `TRANSCRIPT_MAX_ITEMS` | 500 | 한 응답의 항목 수(끝 읽기는 최신 500개, 넘으면 `truncated`) |
+  | `TOOL_OUTPUT_MAX_CHARS` | 4,000자 | 도구 출력 하나(넘으면 `output_truncated`) |
+  | `TRANSCRIPT_MAX_LINE_BYTES` | 256 KiB | 한 줄(스캔의 앞부분 창과 같음). 넘는 줄은 메모리에 담지 않고 흘려 보내며 `skipped`에 센다 |
+
+  앱은 실행 중인 세션을 따라가는 동안 최대 2,000개 항목을 메모리에 두고 오래된 것부터 버린다.
+- **커서**: `after`는 이전 응답의 `next`(마지막으로 읽은 완전한 줄 바로 뒤 바이트)이다. 에이전트가 아직 쓰는 마지막 줄(줄바꿈 없음)은 읽지 않고 다음 요청에서 받는다. `after`가 파일보다 크거나 줄의 시작이 아니면(파일이 줄었거나 교체됨) `reset: true`와 빈 항목을 보내고, 앱은 끝을 한 번 다시 읽는다. 파일은 `jsonl::open_shared`(읽기·쓰기·삭제 공유)로 읽기만 하고, 데몬은 상태 잠금 밖의 blocking 스레드에서 읽는다.
+- **앱 탭**: 가운데 독의 **대화: <제목>** 탭. 실행 상태는 최신 응답과 다시 읽은 목록(`sessions.changed`)에서 정한다.
+  - Pod 터미널에서 실행 중: **터미널 열기**(재개를 보이지 않음).
+  - 다른 앱의 터미널에서 실행 중: "여기서는 입력할 수 없습니다" 안내만, 버튼 없음. 탭이 열려 있는 동안 약 2초마다 `after = next`로 새 줄을 받는다(요청은 한 번에 하나).
+  - 실행 중이 아니고 폴더가 있음: 기존 **이 세션 재개**(`sessions.resume`, §4의 보호 그대로). 폴더가 없으면 그 이유.
+  - 탭을 닫거나 실행이 끝나면 요청을 멈춘다. 세션 찾기를 끄면(설정 응답이나 다음 요청의 `DISCOVERY_OFF`) 본문을 지우고 멈춘다. 다른 오류는 이전 내용을 두고 **다시 시도**를 보인다.
+  - Pod에서 다른 앱의 실행 중 세션에 입력하는 경로는 없다.
+- **CLI**: `pod sessions show <key>`는 같은 요청으로 끝부분을 `user:`·`agent:`·`tool <이름>: <입력>` 줄로 출력한다. 도구 출력은 길이만 보이고 `--tool-output`이면 펼친다. `--follow`는 2초마다 이어 읽고, 데몬 연결이 끊기면 오류로 끝난다. `--json`은 응답을 그대로 출력한다.
+- **검증**: [transcript 시험](../crates/pod-discover/tests/transcript.rs), `discovery::transcript_rpc_reads_on_demand_and_never_persists`, `discovery::tests::transcript_is_not_read_while_off_or_unlisted`, [CLI 시험](../crates/pod-cli/tests/sessions_show.rs), [앱 시험](../crates/pod-app/src/sessions_ui/tests.rs), 실제 화면 절차 [DISC04](26-feature-validation.md#외부-세션과-원격과-모바일).
+- 보류: 하위 에이전트 대화, 이미지·첨부, 대화 내 검색·내보내기, 원격 머신 탭의 실제 화면 검증(요청은 원격에서도 쓸 수 있다).
 
 ## Resume repair acceptance
 
