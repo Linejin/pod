@@ -43,6 +43,18 @@
 - `main`/`master`에는 병합하지 않는다. 원격 브랜치 갱신·PR·릴리스도 이번 작업에 포함하지 않는다.
 - 워커는 통합 브랜치의 초기 문서 커밋을 기준으로 별도 브랜치와 worktree에서 작업한다. 결과는 검토 후 통합 브랜치에만 반영한다.
 
+## 2026-12-01 chrono 제거와 CI 복구
+
+브랜치 `Linejin/pod-chrono-removal`(기준 `development@d924607`). 주인이 고른 방식 B다.
+
+- `chrono`(RUSTSEC-2026-0543)를 기본 의존성 그래프에서 뺐다. `gpui-pre-scheduler` 0.3.11을 원본 그대로 `vendor/`에 넣고(`0b5ddc6`), `Clock::utc_now`를 `SystemTime`으로 바꿨다(`ee1d81e`, gpui-pre의 `PlatformClock`과 접근성 디버그 `rendered_at` 포함). GPUI 날짜 컴포넌트(Calendar·TimeField, gpui-component의 `calendar`·`date_picker`·`time_field`)는 기본이 아닌 `date-time` feature로 옮겼다(`31945b2`). Pod 크레이트는 이 API를 쓰지 않는다. 출처·변경 파일은 각 `vendor/*/POD-PATCHES.md`에 있다.
+- 공개 API 변화(vendor): `scheduler::Clock::utc_now() -> SystemTime`, `TestClock::set_utc_now(SystemTime)`, `scheduler::SystemTime` 재수출. 날짜 컴포넌트는 `date-time` feature가 있어야 보인다. 접근성 디버그 JSON의 `rendered_at`은 UTC(`...Z`)다.
+- fmt 2곳(`e647823`), clippy `items_after_test_module` 2곳(`b73421a`)을 고쳤다. 1차 통합 `cd5c28f`.
+- CI(`46419445264`): deny 통과, windows는 기존 테스트 문제로 실패했다. 고친 것: usage smoke의 8.3 짧은 경로 비교(`f5ffb07`), `schema-v22.json`에 추가 항목만 반영하고 개수 상수를 맞춤(`9fdd6fe`, 아래), 이미 통합된 CLI 변경(`d055c0c`, `621a1da`)의 명령 계약 bless(`265778d`), `eb93c44`의 시험 도우미 변경으로 깨진 Env 브리프 시험(`3ba4341`).
+- schema golden: 추가된 것은 `agent.chat.read`·`agent.chat.send`·`task.createLocal` 메서드와 `TaskKind` 정의, `TaskInfo` 등의 `kind` 필드다(차이 17개 모두 추가, 프로토콜 22·최소 11 유지). `wire-v22.json`은 그대로이고 `v22_baseline.rs`는 wire 표 비교에만 쓴다.
+- 로컬 검증: `cargo fmt --check`, clippy(워크스페이스, `-D warnings`), `cargo deny check`(0.22.2) 통과. `cargo tree -i chrono --workspace -e all`은 패키지를 찾지 못한다. 번들 ConPTY로 워크스페이스 시험 1,753 통과·1 실패(위 Env 브리프, 이후 수정·통과). `pod-app` 시험은 병렬 실행에서 가끔 흔들렸다(6회 중 2회, 매번 다른 시험, 단독 실행은 통과).
+- PR #1(`improvements/stability-foundation-clean`)은 이전 백업이라 건드리지 않았다. `development` 기준 draft PR로 대체할지는 주인 결정 사항이다.
+
 ## 2026-11-30 UI 다듬기 W5·W6 통합
 
 [UI 다듬기 계획](superpowers/plans/2026-11-30-ui-refinement-agents.md)의 평가 루프를 거쳐 통합했다. 라운드별 판정은 `target/qa/ui-refine/loop-ledger.md`에 있다.
@@ -172,7 +184,7 @@
 
 - `pod-cli sessions`는 해당 시험이 0개였다. CLI 코드는 바뀌지 않았고, 실제 실행 출력은 `-> lw-repo (match)`였다.
 - 실제 창: 격리 릴리스 앱에서 저장소 밖 worktree의 가짜 세션만 기록에 보였고, 행이 `c0ffee00 · lw-feat · qa-branch-label`로 끝났다. 재개는 원래 worktree cwd에서 실행됐다.
-- golden은 선택 필드만 수동으로 반영했다. 기존 golden 차이(agent.chat 등)는 따로 정리해야 한다.
+- golden은 선택 필드만 수동으로 반영했다. 기존 golden 차이(agent.chat 등)는 2026-12-01 해결했다: `schema-v22.json`에 `agent.chat.read`·`agent.chat.send`·`task.createLocal`·`TaskKind`를 추가했고(추가 항목만, 프로토콜 22 유지), 개수 상수와 `pod-cli` 명령 계약도 맞췄다. [chrono 제거 통합](#2026-12-01-chrono-제거와-ci-복구)
 - 증거: `feat-linked-worktree-sessions/target/qa/linked-worktree/report.md`
 - `development`의 병합 결과는 브랜치 코드와 같다(사이 커밋은 문서만). 그래서 시험을 다시 실행하지 않았다.
 
