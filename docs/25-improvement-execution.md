@@ -43,6 +43,26 @@
 - `main`/`master`에는 병합하지 않는다. 원격 브랜치 갱신·PR·릴리스도 이번 작업에 포함하지 않는다.
 - 워커는 통합 브랜치의 초기 문서 커밋을 기준으로 별도 브랜치와 worktree에서 작업한다. 결과는 검토 후 통합 브랜치에만 반영한다.
 
+## 2026-11-30 UI 다듬기 W5·W6 통합
+
+[UI 다듬기 계획](superpowers/plans/2026-11-30-ui-refinement-agents.md)의 평가 루프를 거쳐 통합했다. 라운드별 판정은 `target/qa/ui-refine/loop-ledger.md`에 있다.
+
+| 단계 | 통과한 커밋 | 병합 | 평가 |
+|---|---|---|---|
+| W5 공용 컴포넌트 (버튼 3종, 분절, 상태 표시, 배지·필드, 단색 에이전트 마크, B25 목록 role) | `ecbe5a1` | `43327f0` | E5 3라운드 pass (1: UIA 위치 오류 P1 2건, 2: Info 버튼 강등 P1, 3: pass) |
+| W6 작업대 화면 (사이드바·에이전트 트리·상태줄·제목줄 조용하게, 도장에 모양+글자, Gate 배지 B23, ink-seal 그래프 맞춤) | `a8743e7` | `fe9241f` | E6 1라운드 pass, 후속 수정분 2라운드 pass |
+
+**병합 결과 검증 (코디네이터, `fe9241f`):**
+- `cargo test --locked -p pod-ui` 53 통과
+- `cargo test --locked -p pod-app` 578 통과 / 0 실패
+- `cargo clippy --locked -p pod-ui -p pod-app -p pod-editor -- -D warnings` 통과
+
+**남은 점:**
+- 전역 테마를 공유하는 병렬 불안정 시험이 남아 있다(B27, `theme.rs` style_switch, machines_ui 배너 시험). 모두 단독 실행에서는 통과한다.
+- 툴킷 입력란의 비활성 상태가 UIA에 노출되지 않는다(외부 라이브러리 한계).
+- a2a 버튼은 장면이 없어 코드와 시험으로만 확인했다.
+- W7은 2라운드 수정 중이다.
+
 ## 2026-11-30 worktree 정리와 증거 보관
 
 사용자 요청으로 끝난 Orca worktree 23개를 제거했다(`orca worktree rm`). 대상은 `development`에 병합됐거나 커밋 없이 검증만 한 것이고, 수정 중인 파일과 실행 중인 워커가 없음을 확인했다. 브랜치는 그대로 두었다.
