@@ -478,8 +478,9 @@ fn contract_matches_the_baseline() {
     );
     wait_exit(&mut d);
     let _ = std::fs::remove_dir_all(&root);
-    // 111 since v22 (docs/17 R5: fs.* and review.diff/blob).
-    assert_eq!(methods.len(), 111, "the public method set");
+    // 111 since v22 (docs/17 R5: fs.* and review.diff/blob), 112 with the
+    // additive `sessions.transcript` (docs/18 §8).
+    assert_eq!(methods.len(), 112, "the public method set");
     check("podd-contract", CONTRACT_GOLDEN, &got);
 }
 
@@ -939,10 +940,12 @@ fn daemon_flow_matches_the_baseline() {
 // schema fingerprint, 111 methods) and added the probe and `{}` lines of
 // fs.list/read/stat/write and review.blob/diff (12 lines). The flow golden
 // is unchanged.
+// The additive `sessions.transcript` (docs/18 §8) changed the schema
+// fingerprint line (112 methods) and added its probe and `{}` lines.
 
 const CONTRACT_GOLDEN: &str = r##"
 numbers protocol=22 min=11 holder=3 holder_min=1 hook=1
-schema fnv64=bae1d6fc2dbfa8f9 methods=111 notifications=19 protocol=22 min_protocol=11
+schema fnv64=16bd13b9de1ab97e methods=112 notifications=19 protocol=22 min_protocol=11
 notification terminal.output
 notification terminal.resized
 notification terminal.exited
@@ -1113,6 +1116,8 @@ method sessions.resume probe: -32042 session discovery is off (turn it on with `
 method sessions.scan probe: -32602 invalid params: invalid type: string "route-probe", expected struct SessionsScanParams
 method sessions.settings probe: -32602 invalid params: invalid type: string "route-probe", expected struct SessionsSettingsParams
 method sessions.settings {}: ok {"enabled":false,"hidden":0,"preview":true,"sessions":[],"truncated":false,"unknown_running":[]}
+method sessions.transcript probe: -32042 session discovery is off (turn it on with `pod sessions scan --enable`)
+method sessions.transcript {}: -32042 session discovery is off (turn it on with `pod sessions scan --enable`)
 method status.subscribe probe: -32602 invalid params: invalid type: string "route-probe", expected struct StatusSubscribeParams
 method status.wait probe: -32602 invalid params: invalid type: string "route-probe", expected struct StatusWaitParams
 method task.archive probe: -32602 invalid params: invalid type: string "route-probe", expected struct TaskArchiveParams

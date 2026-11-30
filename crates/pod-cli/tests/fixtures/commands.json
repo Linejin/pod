@@ -1045,7 +1045,7 @@
         "--help"
       ],
       "exit": 0,
-      "stdout": "Agent sessions found on this PC (Claude Code, Codex): list, resume, link (docs/18)\n\nUsage: pod.exe sessions [OPTIONS] <COMMAND>\n\nCommands:\n  list      List discovered sessions (newest first)\n  scan      Scan the agents' session stores and running processes now\n  settings  Show or change discovery settings\n  register  Link a session to its Pod task / repository\n  resume    Resume a session in a new Pod terminal (the agent's own resume command)\n  hide      Hide a session from the list (`--show` shows it again)\n  help      Print this message or the help of the given subcommand(s)\n\nOptions:\n      --json            Print machine-readable JSON instead of text\n      --pipe <PIPE>     Pipe name or path (default: $POD_SOCKET, else \\\\.\\pipe\\podd-<username>)\n      --machine <NAME>  Run the command on this SSH machine profile (`pod machine add`) instead of the local daemon\n  -h, --help            Print help\n",
+      "stdout": "Agent sessions found on this PC (Claude Code, Codex): list, resume, link (docs/18)\n\nUsage: pod.exe sessions [OPTIONS] <COMMAND>\n\nCommands:\n  list      List discovered sessions (newest first)\n  scan      Scan the agents' session stores and running processes now\n  settings  Show or change discovery settings\n  register  Link a session to its Pod task / repository\n  resume    Resume a session in a new Pod terminal (the agent's own resume command)\n  hide      Hide a session from the list (`--show` shows it again)\n  show      Print a session's conversation, read-only (the end of it; tool outputs are collapsed unless --tool-output). Nothing is stored\n  help      Print this message or the help of the given subcommand(s)\n\nOptions:\n      --json            Print machine-readable JSON instead of text\n      --pipe <PIPE>     Pipe name or path (default: $POD_SOCKET, else \\\\.\\pipe\\podd-<username>)\n      --machine <NAME>  Run the command on this SSH machine profile (`pod machine add`) instead of the local daemon\n  -h, --help            Print help\n",
       "stderr": ""
     },
     {
@@ -1112,6 +1112,17 @@
       ],
       "exit": 0,
       "stdout": "Hide a session from the list (`--show` shows it again)\n\nUsage: pod.exe sessions hide [OPTIONS] <SESSION>\n\nArguments:\n  <SESSION>  \n\nOptions:\n      --json            Print machine-readable JSON instead of text\n      --show            \n      --pipe <PIPE>     Pipe name or path (default: $POD_SOCKET, else \\\\.\\pipe\\podd-<username>)\n      --machine <NAME>  Run the command on this SSH machine profile (`pod machine add`) instead of the local daemon\n  -h, --help            Print help\n",
+      "stderr": ""
+    },
+    {
+      "name": "help sessions show",
+      "args": [
+        "sessions",
+        "show",
+        "--help"
+      ],
+      "exit": 0,
+      "stdout": "Print a session's conversation, read-only (the end of it; tool outputs are collapsed unless --tool-output). Nothing is stored\n\nUsage: pod.exe sessions show [OPTIONS] <SESSION>\n\nArguments:\n  <SESSION>  `claude:<id>`, `codex:<id>` or a unique id prefix\n\nOptions:\n      --agent <AGENT>   The agent, when `session` is a bare id\n      --json            Print machine-readable JSON instead of text\n      --follow          Keep printing new turns (every 2 s) until interrupted\n      --pipe <PIPE>     Pipe name or path (default: $POD_SOCKET, else \\\\.\\pipe\\podd-<username>)\n      --machine <NAME>  Run the command on this SSH machine profile (`pod machine add`) instead of the local daemon\n      --tool-output     Print tool outputs too\n  -h, --help            Print help\n",
       "stderr": ""
     },
     {

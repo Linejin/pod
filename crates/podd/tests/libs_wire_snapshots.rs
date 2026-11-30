@@ -1209,6 +1209,7 @@ fn library_wire_schema_matches_the_baseline() {
     // §20): the number again (20 -> 21) and `orch.gate.decide` params
     // (`person`).
     // v22 (docs/17 R5): the number only (21 -> 22); no library type changed.
+    // Additive within v22 (docs/18 §8): the new `sessions.transcript` only.
     assert_eq!(PROTOCOL_VERSION, 22, "protocol version");
     assert_eq!(pod_orch::engine::RUN_VERSION, 1, "orch run.json version");
     let sch = schema();
@@ -4389,7 +4390,8 @@ const GOLDEN_SCHEMA: &str = r##"{
     "sessions.settings": "d4fe16fda0434b18",
     "sessions.register": "79925106b58a4cac",
     "sessions.resume": "c269399d3ee85ad6",
-    "sessions.hide": "ce03e206e64dd7b3"
+    "sessions.hide": "ce03e206e64dd7b3",
+    "sessions.transcript": "f0a1790d88ad4233"
   },
   "notifications": {
     "task.pr.changed": "5013c88a15cb9576",

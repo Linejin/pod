@@ -8,10 +8,12 @@
 //! `orch.gate.decide` `person`, `worker_codes`, the v20 downgrade) and v22
 //! (docs/17 R5: `fs.*`, `review.diff`/`review.blob`, `files_codes`, the
 //! file limits, `FrameLimits` read/write limits, the v21 downgrade).
+//! Additive within v22 (docs/18 §8): `sessions.transcript`, its params and
+//! result types and its `SESSIONS_METHODS` entry.
 //!
 //! - `fixtures/schema-v22.json`: the whole `podd schema` output.
 //! - `fixtures/wire-v22.json`: the params and result type of each of the
-//!   111 methods, the event type of each of the 19 notifications, and
+//!   112 methods, the event type of each of the 19 notifications, and
 //!   samples of every such type: one per enum variant position (`full#k`,
 //!   every optional field set, the k-th variant of every enum), only the
 //!   required fields (`min`) and every nullable field null (`null`). A
@@ -170,6 +172,7 @@ method_types!(
     SessionsRegister,
     SessionsResume,
     SessionsHide,
+    SessionsTranscriptMethod,
     ConnectionHello,
     TerminalInputOnce,
     FsStat,
@@ -450,7 +453,7 @@ fn local_extension_schema_and_wire_contract() {
     );
     assert_eq!(serde_json::to_value(TaskKind::Local).unwrap(), "local");
     assert!(TaskKind::default().is_git());
-    assert_eq!(s["methods"].as_object().unwrap().len(), 114);
+    assert_eq!(s["methods"].as_object().unwrap().len(), 115);
 }
 
 /// `podd::protocol::schema()` is the master schema, key order aside.
@@ -478,7 +481,7 @@ fn schema_matches_master_golden() {
     }
     d.check("schema (whole)", &now, &golden);
     d.assert_none();
-    assert_eq!(golden["methods"].as_object().unwrap().len(), 111);
+    assert_eq!(golden["methods"].as_object().unwrap().len(), 112);
     assert_eq!(golden["notifications"].as_object().unwrap().len(), 19);
 }
 
@@ -519,7 +522,7 @@ fn every_method_and_notification_roundtrips_its_golden_samples() {
         .keys()
         .map(String::as_str)
         .collect();
-    assert_eq!(methods.len(), 111, "method table");
+    assert_eq!(methods.len(), 112, "method table");
     assert_eq!(names, in_golden, "methods: Rust table vs golden");
     assert_eq!(names, in_schema, "methods: Rust table vs schema()");
     for m in &methods {

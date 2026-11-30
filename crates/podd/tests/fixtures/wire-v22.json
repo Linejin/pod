@@ -124,7 +124,7 @@
       "ORCH_METHODS": ["review.comments.add","review.comments.list","review.comments.resolve","review.comments.remove","review.send","review.deliveries","review.cancel","group.create","group.list","group.show","group.compare","group.check","group.check_cancel","group.pick","group.remove","gate.create","gate.resolve","gate.list","gate.show","gate.wait"],
       "ORCH_RUN_METHODS": ["orch.run.create","orch.run.list","orch.run.show","orch.item.create","orch.item.list","orch.item.update","orch.worker.start","orch.worker.list","orch.worker.show","orch.worker.read","orch.worker.stop","orch.worker.abandon","orch.worker.keep","orch.worker.release","orch.mail.send","orch.mail.check","orch.mail.reply","orch.mail.ask","orch.done","orch.mail.list","orch.config.get","orch.config.set","orch.queue","orch.gate.request","orch.gate.decide","orch.limits.get","orch.limits.set","orch.wait","orch.commit"],
       "PR_METHODS": ["task.pr.status","task.pr.create","task.pr.merge"],
-      "SESSIONS_METHODS": ["sessions.list","sessions.scan","sessions.settings","sessions.register","sessions.resume","sessions.hide"],
+      "SESSIONS_METHODS": ["sessions.list","sessions.scan","sessions.settings","sessions.register","sessions.resume","sessions.hide","sessions.transcript"],
       "SESSION_METHODS": ["task.archive","task.unarchive","task.resume","task.cleanup_candidates","task.suggest_name","repo.config","repo.set"],
       "STATUS_METHODS": ["terminal.show","terminal.ack","status.wait","status.subscribe"]
     },
@@ -676,6 +676,10 @@
     "sessions.settings": {
       "params": "SessionsSettingsParams",
       "result": "SessionsList"
+    },
+    "sessions.transcript": {
+      "params": "SessionsTranscriptParams",
+      "result": "SessionsTranscript"
     },
     "status.subscribe": {
       "params": "StatusSubscribeParams",
@@ -1810,6 +1814,20 @@
       {"case":"full#0","in":{"enabled":true,"preview":true}},
       {"case":"min","in":{}},
       {"case":"null","in":{"enabled":null,"preview":null},"out":{}}
+    ],
+    "SessionsTranscript": [
+      {"case":"full#0","in":{"agent":"claude","cwd_exists":true,"id":"x","items":[{"output_truncated":true,"role":"user","text":"x","tool":"x","tool_output":"x","ts_ms":7}],"key":"x","next":7,"reset":true,"running":{"guessed":true,"pid":7,"pod_terminal":"x"},"skipped":7,"state":"running_pod","truncated":true}},
+      {"case":"full#1","in":{"agent":"codex","cwd_exists":true,"id":"x","items":[{"output_truncated":true,"role":"agent","text":"x","tool":"x","tool_output":"x","ts_ms":7}],"key":"x","next":7,"reset":true,"running":{"guessed":true,"pid":7,"pod_terminal":"x"},"skipped":7,"state":"running_other","truncated":true}},
+      {"case":"full#2","in":{"agent":"claude","cwd_exists":true,"id":"x","items":[{"output_truncated":true,"role":"tool","text":"x","tool":"x","tool_output":"x","ts_ms":7}],"key":"x","next":7,"reset":true,"running":{"guessed":true,"pid":7,"pod_terminal":"x"},"skipped":7,"state":"resumable","truncated":true}},
+      {"case":"full#3","in":{"agent":"claude","cwd_exists":true,"id":"x","items":[{"output_truncated":true,"role":"user","text":"x","tool":"x","tool_output":"x","ts_ms":7}],"key":"x","next":7,"reset":true,"running":{"guessed":true,"pid":7,"pod_terminal":"x"},"skipped":7,"state":"stale","truncated":true}},
+      {"case":"min","in":{"agent":"claude","cwd_exists":false,"id":"x","key":"x","next":7,"state":"running_pod"},"out":{"agent":"claude","cwd_exists":false,"id":"x","items":[],"key":"x","next":7,"reset":false,"skipped":0,"state":"running_pod","truncated":false}},
+      {"case":"null","in":{"agent":"claude","cwd_exists":false,"id":"x","key":"x","next":7,"running":null,"state":"running_pod"},"out":{"agent":"claude","cwd_exists":false,"id":"x","items":[],"key":"x","next":7,"reset":false,"skipped":0,"state":"running_pod","truncated":false}}
+    ],
+    "SessionsTranscriptParams": [
+      {"case":"full#0","in":{"after":7,"agent":"claude","id":"x"}},
+      {"case":"full#1","in":{"after":7,"agent":"codex","id":"x"}},
+      {"case":"min","in":{"id":"x"}},
+      {"case":"null","in":{"after":null,"agent":null,"id":"x"},"out":{"id":"x"}}
     ],
     "SnapshotChunkEvent": [
       {"case":"full#0","in":{"data":"x","id":"x","index":7,"seq":7,"total":7}}

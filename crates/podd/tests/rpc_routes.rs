@@ -99,6 +99,7 @@ sessions.register -32042 session discovery is off (turn it on with `pod sessions
 sessions.resume -32042 session discovery is off (turn it on with `pod sessions scan --enable`)
 sessions.scan -32602 invalid params: invalid type: string "route-probe", expected struct SessionsScanParams
 sessions.settings -32602 invalid params: invalid type: string "route-probe", expected struct SessionsSettingsParams
+sessions.transcript -32042 session discovery is off (turn it on with `pod sessions scan --enable`)
 status.subscribe -32602 invalid params: invalid type: string "route-probe", expected struct StatusSubscribeParams
 status.wait -32602 invalid params: invalid type: string "route-probe", expected struct StatusWaitParams
 task.archive -32602 invalid params: invalid type: string "route-probe", expected struct TaskArchiveParams
@@ -214,8 +215,8 @@ fn every_public_method_answers_the_probe_as_before() {
         .keys()
         .map(String::as_str)
         .collect();
-    // The v22 baseline plus the local-folder and chat methods.
-    assert_eq!(methods.len(), 114, "the public method set");
+    // The v22 baseline plus the local-folder, chat and transcript methods.
+    assert_eq!(methods.len(), 115, "the public method set");
 
     let d = Daemon::start("routes");
     let mut got = BTreeMap::new();
