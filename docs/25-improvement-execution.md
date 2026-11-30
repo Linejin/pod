@@ -43,6 +43,41 @@
 - `main`/`master`에는 병합하지 않는다. 원격 브랜치 갱신·PR·릴리스도 이번 작업에 포함하지 않는다.
 - 워커는 통합 브랜치의 초기 문서 커밋을 기준으로 별도 브랜치와 worktree에서 작업한다. 결과는 검토 후 통합 브랜치에만 반영한다.
 
+## 2026-11-30 발견된 세션의 대화 보기
+
+**작업과 통합:** Orca 워커가 `8caa867`에서 브랜치 `feat/session-transcript-view`로 작업했다. 원본 `6a5a4a0`…`3f8c022`를 `0884fce`로 통합했다. [설계](superpowers/specs/2026-11-30-session-transcript-view-design.md), [계획](superpowers/plans/2026-11-30-session-transcript-view.md)
+
+**동작:**
+- 프로젝트 기록 행과 **발견된 세션** 페이지에 **대화 보기**가 생겼다. 누르면 읽기 전용 도크 탭이 열린다.
+- 다른 앱에서 실행 중이면 2초마다 새 대화를 이어 받고, 입력할 방법은 없다.
+- 끝난 세션은 기존 **이 세션 재개**를 제공한다.
+- 데몬의 `sessions.transcript`는 세션 찾기가 켜져 있고 스캔 목록에 있는 세션만, 요청할 때 읽는다. 본문은 캐시·파일·로그에 남기지 않는다.
+- CLI는 `pod sessions show [--follow]`.
+
+**검증 (워커 보고):**
+
+| 시험 | 결과 |
+|---|---|
+| `pod-discover` | 52 통과 |
+| `podd` discovery | 4 통과 |
+| `libs_wire_snapshots` | 5 통과 |
+| `protocol_wire` | 11 통과 |
+| `pod-app` sessions_ui | 23 통과 |
+| `pod-app` project_graph | 57 통과 |
+| clippy | 통과 |
+
+- `cargo test -p pod-cli`는 `command_contract` 한 건이 실패한다(종료 코드 101). 기준 `8caa867`에서도 같은 실패가 재현된다. 원인은 이전 agent.chat·task.createLocal·TaskKind 스키마 변경이 계약 기준 파일에 반영되지 않은 것이다. 이번 변경은 자기 항목만 추가했다. 기준 파일 정리는 별도로 남는다.
+
+**실제 창 DISC04 PASS:**
+- 사용자가 승인해(2026-11-30) 격리 데몬에서만 프로세스 감지를 켰다.
+- 가짜 `claude.exe`로 "다른 앱에서 실행 중"을 재현했다.
+- 실제 프로세스 정보는 증거에서 가렸고, 테스트 데몬을 종료한 것을 확인했다.
+- 증거: `feat-session-transcript-view/target/qa/transcript-view/report.md`
+
+**남은 점:**
+- 실행 상태는 마지막 스캔 기준이다. 다른 앱이 끝난 것을 탭이 알기까지 최대 2분 걸린다.
+- 원격 머신 탭은 실제 창에서 확인하지 않았다.
+
 ## 2026-11-26 편집기 브라우저 표시 수정 (B22)
 
 **작업과 통합:** Orca 워커가 `c2aade7`에서 브랜치 `fix/webview-visible`로 작업했다. 원본 `4bbd0df`를 `5db3038`로 통합했다.
