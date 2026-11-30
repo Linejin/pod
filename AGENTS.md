@@ -54,7 +54,8 @@ CI. `main` is updated only when the owner explicitly instructs a release.
 
 The coordinator removes a finished worker or evaluator worktree as soon as its
 work is settled. The user's standing instruction (2026-11-30) is that no
-separate confirmation is needed. A worktree is finished when all of these hold:
+separate confirmation is needed, for the worktree or its merged branch. A
+worktree is finished when all of these hold:
 
 - The worker reported `worker_done`, and no agent or process it started is
   still running in that worktree.
@@ -77,8 +78,9 @@ Cleanup steps:
    reports.
 2. Record the branch name and tip SHA. Confirm the agent terminal has closed,
    then remove the worktree with `orca worktree rm --worktree path:<path>`.
-   Keep the branch. Delete local branches only when the owner asks; never
-   delete remote branches.
+   Once its commits are in `development`, delete the local branch with
+   `git branch -d` (use `-D` only after the patch-equivalence check above).
+   Never delete remote branches.
 3. Confirm that the folder is gone, run `git worktree prune`, and record in
    `docs/25-improvement-execution.md` the removed worktrees and the evidence
    location (a row in an existing cleanup section is enough).
