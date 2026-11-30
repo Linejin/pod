@@ -63,7 +63,7 @@
 - a2a 버튼은 장면이 없어 코드와 시험으로만 확인했다.
 - W7(대화상자·설정·실행 보드·리뷰·Gate, B23·B25)은 E7 2라운드 pass(`3cc5c71`) 뒤 `a877c13`로 통합했다. 이름 바꾸기 미리보기의 기존 키보드 결함(포커스가 편집기에 남아 Enter·Tab이 동작하지 않음)도 승인 범위 안에서 함께 고쳤다.
 - `a877c13` 검증(코디네이터): pod-ui 53 통과, pod-editor 129 통과, clippy 통과. pod-app은 580 통과 / 1 실패였다. 실패한 시험은 B27(`the_repo_action_takes_clicks_across_its_whole_advertised_height`)이며 단독 실행 3/3 통과다. B27은 W4 이후 빈도가 늘었으므로 G3 전에 고친다.
-- E7이 W5 공용 버튼 결함 두 가지를 재현했다. Enter/Space 한 번에 두 번 실행되는 결함(P1)과 비활성 버튼이 Tab에 멈추는 결함(P2)이다. 수정 워커 W5b(`ui/w5b-button-keys`)가 맡는다.
+- E7이 W5 공용 버튼 결함 두 가지를 재현했다. Enter/Space 한 번에 두 번 실행되는 결함(P1)과 비활성 버튼이 Tab에 멈추는 결함(P2)이다. 수정 워커 W5b가 고쳤다(`d4384e9`, E5b pass, 통합 `2eae449`). 이제 키보드·클릭·UIA 호출이 한 경로로 정확히 한 번 실행되고 비활성 버튼은 Tab에서 빠진다(`crates/pod-ui/tests/button_keys.rs`). 남은 P3: 사이드바 머리 버튼에서 Ctrl/Shift/Alt+Enter가 선택 행을 연다.
 
 ## 2026-11-30 worktree 정리와 증거 보관
 
