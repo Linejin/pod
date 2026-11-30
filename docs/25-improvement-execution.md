@@ -58,6 +58,8 @@
   - 사용자 결정으로 유지: `pod-coordinator-rules`(병합 전 운영 규칙 문서), `pod-signed-installer`(커밋하지 않은 변경), `pod-ai-usage-monitor`(추적하지 않는 `reports/`)
   - `coordination-improvements`와 `coordination-validation`은 Git worktree가 아닌 폴더라 대상에서 뺐다.
 - 이후 정리(같은 규칙, [AGENTS.md](../AGENTS.md#cleaning-up-finished-worktrees)): `ui-e4-r1`(E4 1라운드 판정 뒤), `ui-w4-tokens-theme`·`ui-e4-r2`(W4 통합 `f40b629` 뒤). 증거는 `qa-archive/<이름>/`에 있다.
+- 보관 위치 이전(2026-11-30): `cargo clean`에 지워지지 않도록 증거 보관 위치를 `C:/Users/Sejin/orca/qa-archive/pod/<worktree>/`로 정했다([운영 규칙 5](coordinator-worker-rules.md#5-완료-후-worktree브랜치-정리)). 기존 `pod-improvements/target/qa-archive/`의 23개 폴더(2,216개 파일)를 그대로 두고 새 위치로 복사해 폴더별 파일 수가 같음을 확인했다.
+- 브랜치(2026-11-30): worktree가 이미 없는 `Linejin/fix-*` 4개, `Linejin/pod-project-agent-history`, `Linejin/qa-*` 3개, `improvements/agent-cli-chat`·`agent-node-expansion`·`local-folder-tasks`·`tailscale-remote`는 모두 `development`의 조상이다. 브랜치 삭제는 주인 확인 전까지 보류해 남겼다. 끝 SHA는 `C:/Users/Sejin/orca/qa-archive/pod/branch-tips-2026-11-30.txt`에 있다.
 
 ## 2026-11-30 발견된 세션의 대화 보기
 

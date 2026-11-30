@@ -8,8 +8,10 @@ and confirm the checkout and latest commit. The status section points to the
 validated build, verification evidence, and open limits. Update it when an
 integration, build, or verification changes the handoff.
 
-- The integration branch is `development`. Worker branches
+- The integration (development) branch is `development`. Worker branches
   must start from its recorded baseline and use separate Orca worktrees.
+- `main` is the release branch. It is updated only when the owner separately
+  instructs a release.
 - Do not merge, cherry-pick, rebase, push, or otherwise write these changes to
   `main` or `master`. Do not update those local or remote branch refs.
 - Workers commit only their assigned changes on their own feature branches.
@@ -35,6 +37,19 @@ integration, build, or verification changes the handoff.
   evidence, and remaining risks. The coordinator updates the affected central
   docs at integration.
 
+## Coordinator and worker operating rules
+
+Coordinators and workers also follow
+[`docs/coordinator-worker-rules.md`](docs/coordinator-worker-rules.md), which
+records the owner's standing rules: the coordinator delegates implementation to
+workers and cross-checks analysis across several workers, model choice per task,
+one new branch and worktree per task from `development@<SHA>`, required items
+in every worker brief, cleanup of finished worktrees, reporting finished or
+blocked workers before being asked, showing UI samples for approval before
+implementation, one integration path, commit cleanup, and backup. The
+coordinator pushes `development` and opens a draft pull request to `main` for
+CI. `main` is updated only when the owner explicitly instructs a release.
+
 ## Cleaning up finished worktrees
 
 The coordinator removes a finished worker or evaluator worktree as soon as its
@@ -45,18 +60,25 @@ separate confirmation is needed. A worktree is finished when all of these hold:
   still running in that worktree.
 - `git status --porcelain` is empty.
 - One of these is true: its commits are in `development` (merged or
-  patch-equivalent per `git cherry`); it never committed (QA or verification
+  patch-equivalent: `git log --oneline --cherry-pick --right-only --no-merges
+  development...<branch>` prints nothing, or `git range-diff` shows only
+  conflict or context differences); it never committed (QA or verification
   only); or it is an evaluator whose verdict is recorded in the loop ledger.
 
 Cleanup steps:
 
-1. Copy the evidence from `target/qa` to
-   `pod-improvements/target/qa-archive/<worktree>/`. Keep only reports, verdicts,
+1. Copy the evidence from `target/qa` and any uncommitted reports (such as
+   `reports/`) to `C:/Users/Sejin/orca/qa-archive/pod/<worktree>/`, outside
+   `target/` so `cargo clean` cannot remove it, and confirm the file counts
+   match. Evidence archived before this rule is also in
+   `pod-improvements/target/qa-archive/`. Keep only reports, verdicts,
    captures, logs and scripts (`md`, `json`, `png`, `log`, `txt`, `jsonl`,
    `html`, `csv`, `ps1`, `py`). Drop copied binaries; their hashes stay in the
    reports.
-2. Remove the worktree with `orca worktree rm --worktree path:<path>`. Keep the
-   branch. Delete branches only when the user asks.
+2. Record the branch name and tip SHA. Confirm the agent terminal has closed,
+   then remove the worktree with `orca worktree rm --worktree path:<path>`.
+   Keep the branch. Delete local branches only when the owner asks; never
+   delete remote branches.
 3. Confirm that the folder is gone, run `git worktree prune`, and record in
    `docs/25-improvement-execution.md` the removed worktrees and the evidence
    location (a row in an existing cleanup section is enough).
