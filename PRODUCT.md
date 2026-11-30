@@ -17,10 +17,11 @@ init 인터뷰 답은 2026-11-30에 받았다. 사용자는 사용자, 차별점
 windows-desktop
 
 - **[결정]** Windows 데스크톱 앱이다. 플랫폼 값 `windows-desktop`도 인터뷰에서 확정했다.
-  - Rust와 GPUI로 만든 네이티브 앱이다.
-  - Windows 10/11 x64를 먼저 지원하고, macOS와 Linux는 지원하지 않는다([README](README.md)).
+- **[저장소]** Rust와 GPUI로 만든 네이티브 앱이다([README](README.md)).
+- **[저장소]** Windows 10/11 x64를 먼저 지원한다. macOS와 Linux는 아직 지원하지 않는다([README](README.md)).
 - impeccable의 플랫폼 값(web/ios/android/adaptive)에는 맞는 것이 없다. 그래서 위 값을 적었다.
-  - 웹 전용 도구인 `detect`, `shot`, `live`는 쓰지 않는다.
+  - **impeccable은 이 값을 모르는 값으로 보고 `web`으로 읽는다.** `impeccable context`가 경고를 낸다.
+  - 그래서 W3 이후 작업은 impeccable의 웹 전용 지침을 따르지 않는다. 브레이크포인트, CSS, `detect`, `shot`, `live`가 그 예다.
   - 시각 확인은 [시각 QA 도구](tools/visual/README.md)의 캡처로 한다.
 
 ## Users
@@ -55,7 +56,7 @@ windows-desktop
   - 사이드바에는 저장소, 작업, 에이전트 트리가 있다.
   - dock에는 터미널, 리뷰, 편집기 패널이 있다.
   - 명령 팔레트(Ctrl+K), 알림, 승인함(Gate)이 있다.
-- **[저장소]** 레이아웃 모드 7개와 스타일 18개를 고를 수 있다([docs/10 §D5](docs/10-ui-design.md#d5-테마--스타일--레이아웃-1단계)).
+- **[저장소]** 스타일 16개와 레이아웃 모드 7개를 고를 수 있고, 갤러리 프리셋은 18개다([docs/10 §D5](docs/10-ui-design.md#d5-테마--스타일--레이아웃-1단계)).
 - **[저장소]** 앱 없이 쓰는 `pod` CLI가 있다.
   - 터미널, 작업, 리뷰, 게이트를 다룬다.
   - 외부 A2A 에이전트와도 통신한다.
@@ -76,7 +77,7 @@ windows-desktop
   - 복원 ID
 - **[결정] 용어:** 개발자 용어를 화면에 그대로 쓴다. 사용자가 이렇게 정했다.
   - podd, worker, Run, worktree, Gate는 화면에 남긴다.
-  - 그래서 2026-11-30 비평(27/40)이 지적한 "내부 용어" 문제는 이번 UI 정리 범위에서 뺀다.
+- **[결정]** 그래서 용어를 사용자 말로 바꾸는 일은 이번 UI 정리 범위에서 뺀다. 비평과 계획(W6)의 "내부 용어" 항목이 여기에 해당한다.
 
 ## Brand Commitments
 
@@ -97,17 +98,16 @@ windows-desktop
   - README 스크린샷
   - D4 목업: [docs/design/d4](docs/design/d4/README.md)
   - 테마 갤러리: `docs/design/gallery`
-- **[결정]** 2026-11-30 impeccable 비평 결과는 27/40이다. P1·P2 문제는 다음과 같다.
+- **[결정]** 2026-11-30 impeccable 비평 결과는 27/40이다. 지적된 문제는 다음 네 가지다.
   - 상태 색의 소음
   - 화면마다 다른 컨트롤
   - 평평하고 작은 글자
   - 빈 상자와 겹친 카드
-  - 내부 용어(용어 결정에 따라 범위에서 뺀다)
 - **없음:** 사용자 후기, 사용 지표, 외부 고객 사례는 없다. 만들어 넣지 않는다.
 
 ## Product Principles
 
-[결정]과 [저장소] 사실에서 끌어낸 원칙이다. G1에서 확인한다.
+**[추정]** [결정]과 [저장소] 사실에서 끌어낸 원칙이다. G1에서 확인한다.
 
 1. **사람 손이 필요한 곳이 먼저 보인다.**
    - 승인 필요와 오류는 숨기지 않는다.

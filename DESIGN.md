@@ -40,9 +40,9 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 - **면:**
   - 사이드바와 바탕은 같은 색조다(`bg.chrome` = `bg.canvas`).
   - 패널(`bg.surface`)만 한 단계 밝다.
-  - 그림자 없이 1px 선으로 구획을 나눈다.
+  - 그림자 없이 얇은 선(`border_width`)으로 구획을 나눈다.
 - **강조:** 파랑 하나뿐이다. 선택, focus, 주요 동작에만 쓴다.
-- **밀도:** 28px 행, 13px UI 글자의 compact 작업대다.
+- **밀도:** compact 작업대다. 행 높이는 `density.row`, UI 글자 크기는 `density.ui_font`가 정한다.
 - **선정 이유:** 오래 봐도 피로가 적고 GPUI 그리기 비용이 가장 낮아서 기본으로 골랐다([docs/10 §D5.1](docs/10-ui-design.md#d51-두-축)).
 
 **현재 약점** *(2026-11-30 impeccable 비평 27/40, 사용자 확인)*
@@ -57,7 +57,7 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 - 평평한 면 모델(`surface: flat`), 그림자 없음
 - 바탕과 사이드바가 같은 색조이고 패널만 살짝 뜬다
 - 강조색 하나. 설정에서 다섯 가지 강조색으로 바꿀 수 있다(`accent_override`)
-- 1px 선, 1.5 아이콘 선 굵기, 2px focus
+- 얇은 선(`border_width`), 가는 아이콘 선(`icon_stroke`), 뚜렷한 focus 고리(`focus_width`)
 - 작은 반경(컨트롤 < 카드 < 오버레이)
 - 한국어 우선 글꼴 묶음과 고정폭 터미널
 
@@ -113,7 +113,10 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 - **Title:** 섹션 제목.
 - **Headline:** 대화상자와 빈 화면 제목.
 - **글자 크기:** `quiet`의 UI 기본 글자 크기는 테마 `density.ui_font`가 정한다. 밀도 설정으로 바뀐다.
-- **미결(W4):** `tokens.rs`의 `TYPE`에는 D4.4 표에 없는 큰 단계 두 개가 더 있다. 글자 단계를 정할 때(W4) 맞춘다.
+- **미결(W4):** 코드와 문서의 글자 단계가 다르다.
+  - `tokens.rs`의 `TYPE`에는 20/28과 28/36 두 단계가 있다. D4.4에는 없다.
+  - D4.4와 D4.6이 대화상자·빈 화면 제목에 쓰는 18/26은 `TYPE`에 없다.
+  - 그래서 Headline 역할의 값이 둘 중 무엇인지 정해지지 않았다. W4에서 맞춘다.
 
 ### Named Rules
 **The No-Shrink Rule.** 정보를 더 담으려고 글자를 줄이지 않는다. 위계는 굵기와 들여쓰기로 만든다([docs/10 §D4.3](docs/10-ui-design.md#d43-공통-원칙)).
@@ -130,7 +133,7 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 - 좁은 창에서는 덜 중요한 정보부터 숨긴다. 연결, 응답, 알림은 남긴다([docs/10 §D4.6](docs/10-ui-design.md#d46-컴포넌트-사양)).
 - 다른 레이아웃 모드도 같은 토큰과 metrics만 쓴다([docs/10 §D5.4](docs/10-ui-design.md#d54-레이아웃-모드-연결점)).
 
-**The Flat Dock Rule.** dock 바깥 여백은 0이다. 패널은 1px 경계로만 나누고 카드 여백이나 그림자를 넣지 않는다.
+**The Flat Dock Rule.** dock 바깥 여백은 0이다. 패널은 얇은 경계(`border_width`)로만 나누고 카드 여백이나 그림자를 넣지 않는다.
 
 ## Elevation & Depth
 
@@ -140,15 +143,15 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 - 그림자 어휘(elevation 단계)는 `tokens.rs`의 `ELEVATION`과 D4.4에 있다. 스타일의 `shadow` 값이 그림자를 켤지 정한다.
 - 고대비에서는 그림자가 없고, 2px 경계가 대신한다.
 
-**The Tone-Not-Shadow Rule.** `quiet`에서 층은 색조 차이와 1px 선으로 나눈다. 그림자로 띄우지 않는다.
+**The Tone-Not-Shadow Rule.** `quiet`에서 층은 색조 차이와 얇은 선(`border_width`)으로 나눈다. 그림자로 띄우지 않는다.
 
 ## Shapes
 
 - **반경:** 컨트롤 < 카드 < 오버레이 순서로 작게 둥글린다(`quiet.json`의 `radius`).
   - dock 자체는 각지다.
   - 장식용 알약이나 큰 카드 반경은 쓰지 않는다([docs/10 §D4.4](docs/10-ui-design.md#d44-정확한-토큰)).
-- **선:** 1px(`border_width`)이고, 마지막 그리기 단계에서 device pixel에 맞춘다.
-- **아이콘:** Lucide SVG 하나로 통일한다. `quiet`은 1.5 선 굵기다([docs/10 §D4.5](docs/10-ui-design.md#d45-아이콘-결정)).
+- **선:** 굵기는 `border_width`가 정하고, 마지막 그리기 단계에서 device pixel에 맞춘다.
+- **아이콘:** Lucide SVG 하나로 통일한다. 선 굵기는 테마의 `icon_stroke`가 정한다([docs/10 §D4.5](docs/10-ui-design.md#d45-아이콘-결정)).
   - UI의 유니코드 화살표와 장식 이모지는 SVG로 바꾼다.
 - **상태 모양:** 상태마다 모양이 다르다. 미확인, 종료, 연결 끊김도 서로 다른 모양과 이름을 쓴다.
 
@@ -170,7 +173,7 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 - UIA 선택 상태를 노출한다.
 
 ### Inputs / Fields
-- 입력은 `border.control` 1px 경계다. focus 때는 별도의 2px 고리와 offset을 함께 그린다.
+- 입력은 `border.control` 색의 경계(`border_width`)다. focus 때는 별도의 고리(`focus_width`)와 offset을 함께 그린다.
 - select(`controls/select.rs`): 펼치기, 첫 글자 찾기, 스크롤 맞춤을 지원한다.
 - switch(`controls/switch.rs`): `켬`/`끔` 상태 문구와 UIA Toggle을 노출한다.
 
