@@ -1,15 +1,15 @@
-# Apache-2.0 4(b) check for the three patched GPUI packages: every file listed under
+# Apache-2.0 4(b) check for the four patched GPUI packages: every file listed under
 # "Modified files" in POD-PATCHES.md must start with a `Pod patch:` notice.
 # With -Registry <gpui-component-0.9.0 source dir> it also fails on modified
 # files missing from that list.
 #   powershell -ExecutionPolicy Bypass -File tools/check-vendor-notices.ps1 [-Registry <dir>]
 param(
   [string]$Registry = "",
-  [ValidateSet('all', 'gpui-component', 'gpui-base', 'gpui-pre')][string]$Package = 'all'
+  [ValidateSet('all', 'gpui-component', 'gpui-base', 'gpui-pre', 'gpui-pre-scheduler')][string]$Package = 'all'
 )
 $ErrorActionPreference = "Stop"
-$packages = @('gpui-component', 'gpui-base', 'gpui-pre')
-$versions = @{ 'gpui-component' = '0.9.0'; 'gpui-base' = '0.9.0'; 'gpui-pre' = '0.3.11' }
+$packages = @('gpui-component', 'gpui-base', 'gpui-pre', 'gpui-pre-scheduler')
+$versions = @{ 'gpui-component' = '0.9.0'; 'gpui-base' = '0.9.0'; 'gpui-pre' = '0.3.11'; 'gpui-pre-scheduler' = '0.3.11' }
 if ($Package -ne 'all') { $packages = @($Package) }
 $bad = @()
 $total = 0

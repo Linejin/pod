@@ -15,4 +15,14 @@ The copy lets Pod remove `chrono` from the default dependency graph without a
 
 Modified files (Apache-2.0 4(b) notices; checked by tools/check-vendor-notices.ps1):
 
-None yet: this commit is the unmodified published package.
+- `Cargo.toml`
+- `src/clock.rs`
+
+`Clock::utc_now()` returns `SystemTime` (re-exported from `web-time`, which is
+`std::time::SystemTime` on native targets) instead of `chrono::DateTime<Utc>`.
+`TestClock::set_utc_now` takes `SystemTime`, and the test clock still starts at
+2025-07-01T23:59:58Z. `Cargo.toml.orig` stays as published.
+
+Regression: `src/clock.rs` `pod_clock_tests` checks the start time,
+`advance` and `set_utc_now`. Remove this copy when the published crate no
+longer depends on `chrono`.
