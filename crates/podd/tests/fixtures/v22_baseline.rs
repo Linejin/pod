@@ -1,7 +1,8 @@
 use serde_json::Value;
 
 /// Normalize only additive, method-probed features that postdate the v22
-/// golden. Keep the original schema fixtures and comparison intact.
+/// wire golden (`wire-v22.json`), so the method table and samples compare with
+/// it. `schema-v22.json` includes these features and is compared unnormalized.
 pub fn baseline_schema(mut schema: Value) -> Value {
     let methods = schema["methods"].as_object_mut().unwrap();
     for name in ["task.createLocal", "agent.chat.read", "agent.chat.send"] {

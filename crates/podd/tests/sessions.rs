@@ -359,11 +359,13 @@ fn s1_names_branches_bases_and_briefs() {
     // Environment: POD_TASK_ID, POD_BRIEF, and task env in every task terminal.
     let mut env = BTreeMap::new();
     env.insert("POD_TEST_EXTRA".to_string(), "extra-ok".to_string());
+    // The shell agent kind (not an explicit powershell argv) is the one whose
+    // brief goes by environment: typing a sentence would run it as a command.
     let t = c
         .call::<TaskCreate>(&TaskCreateParams {
             repo: "app".into(),
             name: "env".into(),
-            agent: Some(shell()),
+            agent: Some(AgentSpec::Kind(AgentKind::Shell)),
             brief: Some("shell brief".into()),
             env,
             ..Default::default()
