@@ -432,8 +432,9 @@ fn check_samples(d: &mut Diffs, golden: &Value, owner: &str, key: &str, rt: Roun
 
 // ───────────────────────────── tests ─────────────────────────────
 
-/// Compare the pre-existing v22 schema against the historical fixtures after
-/// removing the method-probed local-folder and chat extensions.
+/// The wire table and samples stay at the pre-existing v22 baseline: compare
+/// method names after removing the method-probed local-folder and chat
+/// extensions. The schema golden includes them (additive, protocol 22).
 #[path = "fixtures/v22_baseline.rs"]
 mod v22_baseline;
 use v22_baseline::baseline_schema;
@@ -461,7 +462,7 @@ fn local_extension_schema_and_wire_contract() {
 fn schema_matches_master_golden() {
     let golden = load(SCHEMA);
     let mut d = Diffs::default();
-    let now = baseline_schema(schema());
+    let now = schema();
     for part in ["protocol", "min_protocol", "transport", "error"] {
         d.check(format!("schema.{part}"), &now[part], &golden[part]);
     }
@@ -481,7 +482,7 @@ fn schema_matches_master_golden() {
     }
     d.check("schema (whole)", &now, &golden);
     d.assert_none();
-    assert_eq!(golden["methods"].as_object().unwrap().len(), 112);
+    assert_eq!(golden["methods"].as_object().unwrap().len(), 115);
     assert_eq!(golden["notifications"].as_object().unwrap().len(), 19);
 }
 
@@ -494,10 +495,7 @@ fn podd_schema_command_prints_the_golden() {
         .expect("run podd schema");
     assert!(out.status.success(), "{out:?}");
     let printed: Value = serde_json::from_slice(&out.stdout).expect("schema JSON");
-    assert!(
-        baseline_schema(printed) == load(SCHEMA),
-        "podd schema differs from {SCHEMA}"
-    );
+    assert!(printed == load(SCHEMA), "podd schema differs from {SCHEMA}");
 }
 
 /// Methods and notifications: the same names, and every golden sample of

@@ -435,7 +435,7 @@ mod wire_golden {
     fn schema_matches_master_golden() {
         let golden = load(SCHEMA);
         let mut d = Diffs::default();
-        let now = baseline_schema(schema());
+        let now = schema();
         for part in ["protocol", "min_protocol", "transport", "error"] {
             d.check(format!("schema.{part}"), &now[part], &golden[part]);
         }
@@ -455,7 +455,7 @@ mod wire_golden {
         }
         d.check("schema (whole)", &now, &golden);
         d.assert_none();
-        assert_eq!(now["methods"].as_object().unwrap().len(), 111);
+        assert_eq!(now["methods"].as_object().unwrap().len(), 115);
         assert_eq!(now["notifications"].as_object().unwrap().len(), 19);
     }
 
@@ -469,7 +469,7 @@ mod wire_golden {
 
         let methods = method_types();
         let table: BTreeSet<&str> = methods.iter().map(|m| m.name).collect();
-        assert_eq!(methods.len(), 111, "method table");
+        assert_eq!(methods.len(), 112, "method table");
         assert_eq!(table, names(&golden["methods"]), "methods: table vs golden");
         assert_eq!(table, names(&s["methods"]), "methods: table vs schema()");
         for m in &methods {
