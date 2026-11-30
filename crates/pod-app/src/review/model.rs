@@ -222,7 +222,7 @@ pub(super) fn new_comment(
     }
 }
 
-/// Comments that can still be sent ("Send N open", the tab's 💬 badge).
+/// Comments that can still be sent ("Send N open", the tab's comment badge).
 pub(super) fn open_count(comments: &[ReviewComment]) -> usize {
     comments
         .iter()

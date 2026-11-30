@@ -435,6 +435,125 @@ fn b23_comment_check_box_toggles_once_per_key() {
     );
 }
 
+/// The accessibility node an element writes (what AccessKit hands to UIA).
+fn node_of(element: impl IntoElement) -> gpui_kit::accesskit::Node {
+    let element = element.into_element();
+    let mut node = gpui_kit::accesskit::Node::new(element.a11y_role().unwrap_or(Role::Unknown));
+    element.write_a11y_info(&mut node);
+    node
+}
+
+/// The focus handle an element takes from a pointer press released elsewhere (focus,
+/// no click).
+fn press_focus(h: &mut Harness, mark: &str, at_corner: bool) -> FocusHandle {
+    let b = h
+        .bounds(mark)
+        .unwrap_or_else(|| panic!("{mark} is on screen"));
+    let at = if at_corner {
+        point(b.origin.x + px(3.), b.origin.y + px(3.))
+    } else {
+        point(
+            b.origin.x + b.size.width / 2.,
+            b.origin.y + b.size.height / 2.,
+        )
+    };
+    h.cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+    h.cx.simulate_mouse_up(point(px(1.), px(1.)), MouseButton::Left, Modifiers::none());
+    h.settle();
+    h.focused().unwrap_or_else(|| panic!("{mark} takes focus"))
+}
+
+/// B23 (W7 round 2): with a seeded comment, Tab from the panel reaches the comment card
+/// and then its check box. Enter on the card shows its line (the file switches once);
+/// Space and Enter on the check box toggle it once each. The nodes UIA reads: the card
+/// is a ListItem (name, 1 of 1), the box a CheckBox whose toggled state follows.
+#[test]
+fn b23_comment_card_and_check_box_by_tab() {
+    let s = Rc::new(RefCell::new(Reviews::default()));
+    let c1 = comment("c1", 2, "first", CommentState::Open);
+    s.borrow_mut().comments = vec![c1.clone()];
+    let mut h = harness("review-qa-card-tab", s);
+    let r = review(&mut h);
+    let card = press_focus(&mut h, "rv-card:c1", true);
+    let chk = press_focus(&mut h, "rv-chk:c1", false);
+    assert_ne!(
+        card, chk,
+        "the card and its check box are separate Tab stops"
+    );
+    assert!(
+        !h.cx.update(|_, cx| r.read(cx).checked.contains("c1")),
+        "focusing by a press does not toggle"
+    );
+
+    // Tab from the panel: the card comes first, its check box next.
+    focus_review(&mut h, &r);
+    let mut reached = None;
+    for n in 1..=80 {
+        h.press("tab");
+        if h.focused().as_ref() == Some(&card) {
+            reached = Some(n);
+            break;
+        }
+    }
+    assert!(reached.is_some(), "Tab reaches the comment card");
+
+    // Enter on the card shows its line: the file list moves to the comment's file.
+    let target = h.cx.update(|_, cx| {
+        r.read(cx)
+            .files
+            .iter()
+            .position(|f| f.path.as_ref() == c1.file)
+            .expect("the comment's file is in the diff")
+    });
+    let other = h.cx.update(|_, cx| (target + 1) % r.read(cx).files.len());
+    h.cx.update(|_, cx| r.update(cx, |p, _| p.current_file = other));
+    h.press("enter");
+    assert_eq!(h.cx.update(|_, cx| r.read(cx).current_file), target);
+    assert_eq!(
+        h.focused().as_ref(),
+        Some(&card),
+        "Enter keeps focus on the card"
+    );
+
+    h.press("tab");
+    assert_eq!(
+        h.focused().as_ref(),
+        Some(&chk),
+        "Tab moves on to the check box"
+    );
+    let checked = |h: &mut Harness| h.cx.update(|_, cx| r.read(cx).checked.contains("c1"));
+    h.press("space");
+    assert!(checked(&mut h), "Space checks it once");
+    h.press("enter");
+    assert!(!checked(&mut h), "Enter unchecks it once");
+    assert_eq!(h.focused().as_ref(), Some(&chk), "the box keeps focus");
+
+    // What UIA reads from the same elements the panel renders.
+    let item = node_of(super::view::comment_item(&c1, 0, 1));
+    assert_eq!(item.role(), Role::ListItem);
+    assert!(
+        item.label().is_some_and(|l| l.contains("c1")),
+        "{:?}",
+        item.label()
+    );
+    assert_eq!(item.position_in_set(), Some(0), "UIA reads 1 of 1");
+    let name: SharedString = "보내기에 포함 · c1".into();
+    for (on, toggled) in [
+        (true, gpui_kit::accesskit::Toggled::True),
+        (false, gpui_kit::accesskit::Toggled::False),
+    ] {
+        let node = node_of(super::view::check_box(
+            "chk".into(),
+            on,
+            name.clone(),
+            |_| {},
+        ));
+        assert_eq!(node.role(), Role::CheckBox);
+        assert_eq!(node.toggled(), Some(toggled));
+        assert_eq!(node.label(), Some("보내기에 포함 · c1"));
+    }
+}
+
 /// B: a queued delivery that goes out is reported once (event, repeated
 /// event, then a re-read), a failed one once as a warning, and an
 /// unconfirmed submit once; every event re-reads the comments.

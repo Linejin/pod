@@ -129,10 +129,10 @@ pub use workspace::{
 #[cfg(test)]
 pub use workspace::{FUZZY_QUERY, FUZZY_SAMPLE};
 // W7: settings preset gallery and the review comment check box.
-pub use review::{DIFF_VIEW, INCLUDE_IN_SEND};
+pub use review::{DIFF_VIEW, INCLUDE_IN_SEND, NO_CHANGES_DETAIL, REFRESH};
 pub use workspace::{
     PRESET_DEFAULT, PRESET_GROUP_DEFAULT, PRESET_GROUP_LAYOUTS, PRESET_GROUP_QUIET,
-    PRESET_GROUP_SURFACES, PRESET_GROUP_WORKBENCH,
+    PRESET_GROUP_SURFACES, PRESET_GROUP_WORKBENCH, PRESET_NOTES,
 };
 // Opening a project and removing a task (workspace/task_entry.rs).
 pub use workspace::{

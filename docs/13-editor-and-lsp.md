@@ -88,7 +88,7 @@ EditorState ──InputEvent::Change──▶ EditorWorkspace ──120ms 디바
 | Ctrl+F / Ctrl+H | 파일 안 찾기 / 바꾸기 (gpui-component 기본) |
 | F12, Ctrl+클릭 | 정의로 이동(다른 파일이면 탭 열기) |
 | Shift+F12 | 참조 찾기 → 아래 패널 |
-| F2 | 이름 바꾸기 → 미리 보기(파일별 줄 전/후) → Enter 적용 |
+| F2 | 이름 바꾸기 → 미리 보기(파일별 줄 전/후) → Enter 적용. 미리 보기가 포커스를 가지고, Tab은 취소 (Esc) / 적용 (Enter) 사이만 돈다. 버튼에서 Enter/Space는 그 버튼을 누른다. 닫히면(적용·취소·Esc) 포커스가 편집기로 돌아간다 |
 | F8 | 다음 문제 |
 | Ctrl+Space | 완성 목록 |
 | Ctrl+J | 문제/참조 패널 열고 닫기 |

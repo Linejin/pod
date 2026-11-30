@@ -176,9 +176,7 @@ impl EditorWorkspace {
                     s.flash("바꿀 곳이 없습니다", false, cx);
                 }
                 Ok(edits) => {
-                    s.overlay = Overlay::RenamePreview { new_name, edits };
-                    s.focus.focus(window, cx);
-                    cx.notify();
+                    s.show_rename_preview(new_name, edits, window, cx);
                 }
                 Err(e) => {
                     s.close_overlay(window, cx);
@@ -188,8 +186,23 @@ impl EditorWorkspace {
         }));
     }
 
+    /// Shows the rename preview and gives it focus (`prompt_focus`, trapped in the
+    /// preview): Enter applies, Esc closes, Tab moves between 취소 and 적용.
+    pub(super) fn show_rename_preview(
+        &mut self,
+        new_name: String,
+        edits: Vec<FileEdit>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.overlay = Overlay::RenamePreview { new_name, edits };
+        self.prompt_focus.focus(window, cx);
+        cx.notify();
+    }
+
     /// Applies the previewed rename to buffers (opening files as needed).
     /// Files end up dirty; the user reviews and saves (Ctrl+K S saves all).
+    /// Focus returns to the editor, as on Esc or 취소.
     pub fn apply_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Overlay::RenamePreview { edits, .. } =
             std::mem::replace(&mut self.overlay, Overlay::None)
@@ -197,6 +210,7 @@ impl EditorWorkspace {
             return;
         };
         let changed = self.apply_file_edits(edits, window, cx);
+        self.close_overlay(window, cx);
         self.flash(
             format!("파일 {changed}개에서 이름을 바꿨습니다 (저장 전)"),
             false,

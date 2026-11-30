@@ -460,7 +460,8 @@ pub(crate) fn worker_verb(
                         .justify_end()
                         .gap_2()
                         .child(
-                            Button::new("orch-stop-cancel").ghost()
+                            Button::new("orch-stop-cancel")
+                                .ghost()
                                 .label(s::CANCEL)
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         )

@@ -369,7 +369,8 @@ impl GroupPanel {
                     .gap_1()
                     .pt_1()
                     .child(
-                        Button::new(SharedString::from(format!("grp-term-{}", m.task))).ghost()
+                        Button::new(SharedString::from(format!("grp-term-{}", m.task)))
+                            .ghost()
                             .label(crate::strings::TERMINALS)
                             .compact()
                             .disabled(m.removed)
@@ -379,7 +380,8 @@ impl GroupPanel {
                             })),
                     )
                     .child(
-                        Button::new(SharedString::from(format!("grp-rev-{}", m.task))).ghost()
+                        Button::new(SharedString::from(format!("grp-rev-{}", m.task)))
+                            .ghost()
                             .label(crate::strings::REVIEW_284)
                             .compact()
                             .disabled(m.removed)

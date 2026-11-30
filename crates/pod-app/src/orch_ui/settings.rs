@@ -87,6 +87,7 @@ pub(super) fn settings(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
 /// only here (it lives in the repository's `.pod/config.toml`).
 fn allowance_section(cx: &mut App) -> AnyElement {
     let t = crate::theme::tokens();
+    let head = subheading(s::ALLOW, cx);
     let st = state(cx);
     let mut sec = div()
         .id("orch-allow")
@@ -99,7 +100,7 @@ fn allowance_section(cx: &mut App) -> AnyElement {
         .mt_2()
         .border_t_1()
         .border_color(rgb(t.border_subtle))
-        .child(subheading(s::ALLOW))
+        .child(head)
         .child(
             div()
                 .text_sm()
@@ -136,6 +137,7 @@ fn allowance_section(cx: &mut App) -> AnyElement {
 /// The resource gate's limits (`orch.limits.*`, v18).
 fn limits_section(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
     let t = crate::theme::tokens();
+    let head = subheading(s::LIMITS, cx);
     let st = state(cx);
     let mut sec = div()
         .id("orch-limits")
@@ -148,7 +150,7 @@ fn limits_section(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
         .mt_2()
         .border_t_1()
         .border_color(rgb(t.border_subtle))
-        .child(subheading(s::LIMITS))
+        .child(head)
         .child(
             div()
                 .text_sm()

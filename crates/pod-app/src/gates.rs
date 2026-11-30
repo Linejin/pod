@@ -655,7 +655,9 @@ mod b23_qa {
         let ws = h.ws.clone();
         h.cx.update(|window, cx| ws.update(cx, |w, cx| w.open_gates(window, cx)));
         h.settle();
-        let b = h.bounds("gate-open:g1").expect("the pending gate's 터미널 열기");
+        let b = h
+            .bounds("gate-open:g1")
+            .expect("the pending gate's 터미널 열기");
         let at = point(
             b.origin.x + b.size.width / 2.,
             b.origin.y + b.size.height / 2.,

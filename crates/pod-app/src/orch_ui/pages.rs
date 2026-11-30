@@ -178,11 +178,11 @@ fn heading(text: impl Into<SharedString>, cx: &App) -> Div {
 }
 
 /// Section title (`TypeRole::Title`): more space above than below (W7 rhythm).
-pub(super) fn subheading(text: impl Into<SharedString>) -> Div {
-    div()
+pub(super) fn subheading(text: impl Into<SharedString>, cx: &App) -> Div {
+    pod_ui::TypeRole::Title
+        .step(cx)
+        .apply(div())
         .pt(px(pod_ui::tokens::SPACE[3]))
-        .text_base()
-        .font_weight(FontWeight(pod_ui::tokens::WEIGHT_STRONG as f32))
         .child(text.into())
 }
 

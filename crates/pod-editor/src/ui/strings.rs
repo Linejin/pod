@@ -166,3 +166,7 @@ mod tests {
         );
     }
 }
+
+// Quick open (Ctrl+P) result list.
+pub const QUICK_OPEN_RESULTS: &str = "빠른 열기 결과";
+pub const QUICK_OPEN_RECENT: &str = "최근";

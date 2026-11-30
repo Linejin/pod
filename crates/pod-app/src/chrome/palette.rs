@@ -304,7 +304,8 @@ impl Render for Palette {
             .when(rows.is_empty(), |d| {
                 d.child(crate::strings::NO_MATCHING_ITEMS_CLEAR_THE_SEARCH_TO_SHOW_ALL_COMMANDS)
                     .child(
-                        Button::new("clear-search").ghost()
+                        Button::new("clear-search")
+                            .ghost()
                             .label(crate::strings::CLEAR_SEARCH)
                             .on_click(cx.listener(|p, _, window, cx| {
                                 p.input.update(cx, |i, cx| i.set_value("", window, cx));

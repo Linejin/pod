@@ -468,7 +468,11 @@ fn appearance_notices(
 }
 
 fn section_title(text: &'static str, cx: &App) -> Div {
-    TypeRole::Title.step(cx).apply(div()).pt(px(SPACE[2])).child(text)
+    TypeRole::Title
+        .step(cx)
+        .apply(div())
+        .pt(px(SPACE[2]))
+        .child(text)
 }
 
 /// Width of one preset card: the 120 schematic plus the card's padding and outline.
@@ -477,37 +481,28 @@ const PRESET_CARD_W: f32 = 132.;
 /// The gallery's families (W7). Every preset appears once; the built-in default leads.
 const PRESET_GROUPS: [(&str, &[&str]); 5] = [
     (crate::strings::PRESET_GROUP_DEFAULT, &["19"]),
-    (crate::strings::PRESET_GROUP_WORKBENCH, &["01", "17", "18", "02", "03"]),
+    (
+        crate::strings::PRESET_GROUP_WORKBENCH,
+        &["01", "17", "18", "02", "03"],
+    ),
     (crate::strings::PRESET_GROUP_QUIET, &["04", "15", "16"]),
-    (crate::strings::PRESET_GROUP_SURFACES, &["05", "08", "07", "09", "10", "14"]),
-    (crate::strings::PRESET_GROUP_LAYOUTS, &["06", "11", "12", "13"]),
+    (
+        crate::strings::PRESET_GROUP_SURFACES,
+        &["05", "08", "07", "09", "10", "14"],
+    ),
+    (
+        crate::strings::PRESET_GROUP_LAYOUTS,
+        &["06", "11", "12", "13"],
+    ),
 ];
 
 /// One line under each preset card: what sets this preset (style + layout) apart from its
 /// neighbours. Keyed by preset number, since 01–03 share a style and differ by layout.
 fn preset_note(number: &str) -> &'static str {
-    match number {
-        "19" => "한지 면 · 인주는 주의에만",
-        "01" => "트리 작업대 · 파란 강조",
-        "02" => "작업 하나에 집중하는 레일",
-        "03" => "응답 대기 줄이 먼저",
-        "17" => "작업대 · 중립 회색",
-        "18" => "작업대 · 녹청 강조",
-        "04" => "평평한 면 · 얇은 선",
-        "15" => "조용한 편집기 · 청록 강조",
-        "16" => "조용한 편집기 · 보라 강조",
-        "05" => "패널 사이 간격 · 층",
-        "08" => "둥근 섬 패널",
-        "07" => "고밀도 · 세부 열",
-        "09" => "단색 · 강조 최소",
-        "10" => "따뜻한 중성 회색",
-        "14" => "고대비 · 굵은 선",
-        "06" => "관제 · 응답 줄",
-        "11" => "명령 블록 터미널",
-        "12" => "작업을 칸반 열로",
-        "13" => "diff 리뷰 중심",
-        _ => "",
-    }
+    crate::strings::PRESET_NOTES
+        .iter()
+        .find(|(n, _)| *n == number)
+        .map_or("", |(_, note)| note)
 }
 
 /// A schematic of a style in its own colours and surface model (settings cards).
@@ -686,7 +681,11 @@ fn appearance_section(
                     crate::strings::LAYOUT_NOT_READY
                 )
             };
-            let ink = if selected { tk.text_primary } else { tk.text_secondary };
+            let ink = if selected {
+                tk.text_primary
+            } else {
+                tk.text_secondary
+            };
             row = row.child(
                 div()
                     .id(SharedString::from(format!("preset-{}", p.number)))
@@ -705,7 +704,11 @@ fn appearance_section(
                     .gap(px(SPACE[1]))
                     .rounded(px(m.radius.card))
                     .border_2()
-                    .border_color(rgb(if selected { tk.accent_fg } else { tk.bg_surface }))
+                    .border_color(rgb(if selected {
+                        tk.accent_fg
+                    } else {
+                        tk.bg_surface
+                    }))
                     .when(selected, |d| d.bg(rgb(tk.bg_selected)))
                     .cursor_pointer()
                     .when(!selected, |d| d.hover(|s| s.bg(rgb(tk.bg_hover))))
@@ -719,17 +722,28 @@ fn appearance_section(
                             .min_w_0()
                             .text_color(rgb(ink))
                             .when(selected, |d| {
-                                d.child(pod_ui::icon_sized(pod_ui::Icon::Check, meta.size, tk.accent_fg))
+                                d.child(pod_ui::icon_sized(
+                                    pod_ui::Icon::Check,
+                                    meta.size,
+                                    tk.accent_fg,
+                                ))
                             })
                             .child(
                                 div()
                                     .flex_1()
                                     .min_w_0()
                                     .truncate()
-                                    .when(selected, |d| d.font_weight(FontWeight(label.weight as f32)))
+                                    .when(selected, |d| {
+                                        d.font_weight(FontWeight(label.weight as f32))
+                                    })
                                     .child(p.name),
                             )
-                            .child(div().flex_shrink_0().text_color(rgb(tk.text_muted)).child(p.number)),
+                            .child(
+                                div()
+                                    .flex_shrink_0()
+                                    .text_color(rgb(tk.text_muted))
+                                    .child(p.number),
+                            ),
                     )
                     // The descriptor wraps between words (up to two short lines), never cut.
                     .child(
@@ -752,7 +766,11 @@ fn appearance_section(
                 .flex()
                 .flex_col()
                 .gap(px(SPACE[2]))
-                .child(meta.apply(div()).text_color(rgb(tk.text_muted)).child(group))
+                .child(
+                    meta.apply(div())
+                        .text_color(rgb(tk.text_muted))
+                        .child(group),
+                )
                 .child(row),
         );
     }

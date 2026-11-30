@@ -58,6 +58,9 @@ pub const CHECKED_COMMENTS_ALL_RESOLVED: &str = "체크한 코멘트가 모두 �
 pub const PRESS_ENTER: &str = "Enter 누르기";
 /// UIA name of a comment card's check box (B23); the comment id follows.
 pub const INCLUDE_IN_SEND: &str = "보내기에 포함";
+pub const REFRESH: &str = "새로 고침";
+pub const NO_CHANGES_DETAIL: &str =
+    "작업 폴더에서 파일을 고치거나 커밋한 뒤 새로 고침하면 여기에 나타납니다.";
 
 pub const OPEN_IN_EDITOR: &str = "편집기에서 열기";
 pub const OPEN_IN_EDITOR_SHORT: &str = "↗ 편집";

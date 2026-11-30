@@ -237,7 +237,7 @@ pub(super) fn board(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
         body = body.child(stuck_wake(ws, run.id(), st, now, cx));
     }
     // Items by column, indented by dependency depth.
-    body = body.child(subheading(s::ITEMS));
+    body = body.child(subheading(s::ITEMS, cx));
     // W7: only columns with items take a column; the empty ones fold into one Meta line
     // ("대기 0 · 준비 0 · 차단 0") so a mostly-empty Run does not show a row of empty boxes.
     let mut cols = div().id("orch-columns").flex().flex_wrap().gap_2();
@@ -253,11 +253,12 @@ pub(super) fn board(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
     if !empty.is_empty() {
         let line = empty.join(" · ");
         body = body.child(
-            div()
+            pod_ui::TypeRole::Meta
+                .step(cx)
+                .apply(div())
                 .id("orch-columns-empty")
                 .role(Role::Group)
                 .aria_label(format!("{} {line}", s::ITEMS))
-                .text_xs()
                 .text_color(rgb(t.text_muted))
                 .child(line),
         );
@@ -265,7 +266,7 @@ pub(super) fn board(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
     // Worker cards.
     let cards = model::cards(run);
     body = body
-        .child(subheading(format!("{} ({})", s::WORKERS, cards.len())))
+        .child(subheading(format!("{} ({})", s::WORKERS, cards.len()), cx))
         .child(
             div()
                 .text_xs()
@@ -327,7 +328,8 @@ fn stuck_wake(
     if let Some(term) = st.terminal.clone() {
         let (w, stuck) = (ws.clone(), st.clone());
         actions = actions.child(
-            Button::new(id("retry")).ghost()
+            Button::new(id("retry"))
+                .ghost()
                 .label(s::WAKE_RETRY)
                 .compact()
                 .loading(busy)
@@ -336,7 +338,8 @@ fn stuck_wake(
         );
         let w = ws.clone();
         actions = actions.child(
-            Button::new(id("open")).ghost()
+            Button::new(id("open"))
+                .ghost()
                 .label(s::OPEN_TERMINAL)
                 .compact()
                 .accessibility_label(format!("{who} {}", s::OPEN_TERMINAL))
