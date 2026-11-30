@@ -63,7 +63,22 @@ if (-not $failed -or $script:calls) { throw "Unknown layout not refused up front
 $script:calls = 0
 $got = Get-PodUiaTree 'workspace' { $script:calls++; $kanban } -Attempts 3 -DelayMs 1 -Layout 'kanban'
 if ($script:calls -ne 1 -or $got -ne $kanban) { throw "Kanban tree not accepted at once (calls=$($script:calls))" }
-# 10. Optional: real captures (manifest.json Scene/Layout per image).
+# 10. Encoding (W1-R1-01): every baseline tree is accepted; the same tree as UTF-8 read
+# as code page 949 (what orca output looks like in a CP949 console), and a tree with
+# no Hangul, are refused; Invoke-PodUtf8Output restores the console encoding.
+. (Join-Path $PSScriptRoot 'visual-env.ps1')
+foreach ($file in $trees) {
+ $text = [IO.File]::ReadAllText($file.FullName)
+ $why = Test-PodTreeEncoding $text
+ if ($why) { throw "Baseline $($file.Name) refused: $why" }
+ $mojibake = [Text.Encoding]::GetEncoding(949).GetString([Text.Encoding]::UTF8.GetBytes($text))
+ if ((Test-PodTreeEncoding $mojibake) -notlike '*mojibake*') { throw "CP949 mojibake of $($file.Name) accepted" }
+}
+if ((Test-PodTreeEncoding "window Pod`n button Settings") -notlike '*no Hangul*') { throw 'Tree without Hangul accepted' }
+$before = [Console]::OutputEncoding.CodePage
+$inside = Invoke-PodUtf8Output { [Console]::OutputEncoding.CodePage }
+if ($inside -ne 65001 -or [Console]::OutputEncoding.CodePage -ne $before) { throw "Invoke-PodUtf8Output: inside $inside, after $([Console]::OutputEncoding.CodePage), before $before" }
+# 11. Optional: real captures (manifest.json Scene/Layout per image).
 $captured = 0
 if ($Captures) {
  foreach ($manifest in @(Get-ChildItem $Captures -Recurse -Filter 'manifest.json')) {
@@ -71,11 +86,14 @@ if ($Captures) {
   $rows = Get-Content -Raw -Encoding UTF8 $manifest.FullName | ConvertFrom-Json
   foreach ($row in $rows) {
    $tree = Join-Path $manifest.DirectoryName ($row.Image -replace '\.png$', '.tree.txt')
-   $problems = Test-PodUiaTree $row.Scene ([IO.File]::ReadAllText($tree)) ([string]$row.Layout)
+   $text = [IO.File]::ReadAllText($tree)
+   $why = Test-PodTreeEncoding $text
+   if ($why) { throw "$tree refused: $why" }
+   $problems = Test-PodUiaTree $row.Scene $text ([string]$row.Layout)
    if ($problems.Count) { throw "$tree fails: $($problems -join '; ')" }
    $captured++
   }
  }
  if (-not $captured) { throw "No captures under $Captures" }
 }
-"PASS: $($trees.Count) baseline trees complete, title-bar-only rejected, retry accepts attempt 3, gives up after N with the missing node; $($ids.Count) layouts have tables, kanban replaces the sidebar node, unknown layout refused; $captured captured trees complete"
+"PASS: $($trees.Count) baseline trees complete, title-bar-only rejected, retry accepts attempt 3, gives up after N with the missing node; $($ids.Count) layouts have tables, kanban replaces the sidebar node, unknown layout refused; CP949 mojibake and Hangul-free trees refused, console encoding restored; $captured captured trees complete"

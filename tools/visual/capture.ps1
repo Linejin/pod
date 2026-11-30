@@ -29,7 +29,6 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'visual-env.ps1')
-Initialize-PodBuildEnv
 . (Join-Path $PSScriptRoot 'uia-required.ps1')
 # `-File ... -Scenes a,b` arrives as one string 'a,b'.
 $Scenes = Split-PodList $Scenes
@@ -164,11 +163,7 @@ try {
     if (-not $ok) { $bitmap.Dispose(); throw 'PrintWindow failed' }
     $bitmap.Save((Join-Path (Resolve-Path $Output).Path "$name.png")); $bitmap.Dispose()
     $appId = $app.Id
-    $treeText = Get-PodUiaTree $scene {
-     $tree = orca computer get-app-state --app "pid:$appId" --no-screenshot --json | ConvertFrom-Json
-     if (-not $tree.ok) { throw 'Accessibility snapshot failed' }
-     $tree.result.snapshot.treeText
-    } -Attempts $UiaAttempts -Layout $Layout
+    $treeText = Get-PodUiaTree $scene { Get-PodAppTreeText $appId } -Attempts $UiaAttempts -Layout $Layout
     $treeText | Set-Content -Encoding UTF8 (Join-Path $Output "$name.tree.txt")
     $results += [pscustomobject]@{Image="$name.png"; DPI=[PodCapture]::GetDpiForWindow($h); Rect=@($r.L,$r.T,$r.R,$r.B); Client=@($client.L,$client.T,$client.R,$client.B); Scene=$scene; Theme=$theme; Style=$Style; Layout=$Layout; Fixture=$true; Display=(Get-PodMonitorName $monitor); Font=$Font; TerminalFont=$TerminalFont; HighContrast=[bool]$HighContrast}
    } finally {

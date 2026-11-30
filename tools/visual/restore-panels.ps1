@@ -11,7 +11,7 @@ $env:POD_APP_CONFIG_DIR = $config
 [IO.File]::WriteAllText((Join-Path $config 'settings.json'), '{"theme":"dark","reduced_motion":true,"font":"Malgun Gothic"}')
 function Open-Fixture([string]$scene) {
  Invoke-PodCpuGate
- $p = Start-Process (Resolve-PodAppExe $root) -ArgumentList "--ui-fixture --display secondary --no-sound --fixture-scene $scene" -PassThru
+ $p = Start-Process (Resolve-PodAppExe $root) -ArgumentList "--ui-fixture --display $((Get-PodCaptureMonitor '' 0 0).AppDisplay) --no-sound --fixture-scene $scene" -PassThru
  for ($i=0;$i -lt 100;$i++) { $p.Refresh(); if ($p.MainWindowHandle -ne 0) { break }; Start-Sleep -Milliseconds 100 }
  if ($p.MainWindowHandle -eq 0) { throw 'No fixture HWND' }
  Start-Sleep -Seconds 2
@@ -21,11 +21,10 @@ function Close-Fixture($p) {
  if ($p -and -not $p.HasExited) { [void]$p.CloseMainWindow(); if (-not $p.WaitForExit(5000)) { Stop-Process -Id $p.Id } }
 }
 function Snapshot($p, [string]$name) {
- $state = orca computer get-app-state --app "pid:$($p.Id)" --no-screenshot --json | ConvertFrom-Json
- if (-not $state.ok) { throw 'UIA snapshot failed' }
- $state.result.snapshot.treeText | Set-Content -Encoding UTF8 (Join-Path $out "$name.tree.txt")
+ $treeText = Get-PodAppTreeText $p.Id
+ $treeText | Set-Content -Encoding UTF8 (Join-Path $out "$name.tree.txt")
  powershell -NoProfile -File (Join-Path $root 'crates/pod-app/qa/capture.ps1') -AppPid $p.Id -Name "d3/restoration/$name" | Out-Null
- return $state.result.snapshot.treeText
+ return $treeText
 }
 $app = $null
 try {

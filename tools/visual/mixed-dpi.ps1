@@ -9,8 +9,9 @@ $env:POD_APP_CONFIG_DIR = $config
 [IO.File]::WriteAllText((Join-Path $config 'settings.json'), '{"theme":"dark","reduced_motion":true,"font":"Malgun Gothic"}')
 $screens = [Windows.Forms.Screen]::AllScreens
 $primary = $screens | Where-Object Primary | Select-Object -First 1
-$secondary = $screens | Where-Object {-not $_.Primary} | Select-Object -First 1
-if (-not $primary -or -not $secondary) { throw 'Mixed-DPI test needs two monitors' }
+# Secondary: same choice as capture.ps1 (POD_VISUAL_DISPLAY, fit check for 1024x700).
+$secondary = (Get-PodCaptureMonitor '' 1024 700).Screen
+if (-not $primary -or $secondary.Primary) { throw 'Mixed-DPI test needs a non-primary monitor (POD_VISUAL_DISPLAY must not select the primary one)' }
 Invoke-PodCpuGate
 $app = Start-Process (Resolve-PodAppExe $root) -ArgumentList '--ui-fixture --display secondary --no-sound --fixture-scene settings' -PassThru
 $results = @()

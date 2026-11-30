@@ -15,13 +15,14 @@ New-Item -ItemType Directory -Force $config | Out-Null
 $old = $env:POD_APP_CONFIG_DIR
 $env:POD_APP_CONFIG_DIR = $config
 [IO.File]::WriteAllText((Join-Path $config 'settings.json'), '{"theme":"dark","reduced_motion":true,"font":"Malgun Gothic"}')
+$target = Get-PodCaptureMonitor '' 1440 960
+$monitor = $target.Screen
 Invoke-PodCpuGate
-$app = Start-Process (Resolve-PodAppExe $root) -ArgumentList '--ui-fixture --display secondary --no-sound --fixture-scene agents' -PassThru
+$app = Start-Process (Resolve-PodAppExe $root) -ArgumentList "--ui-fixture --display $($target.AppDisplay) --no-sound --fixture-scene agents" -PassThru
 try {
  for ($i=0;$i -lt 100;$i++) { $app.Refresh(); if ($app.MainWindowHandle -ne 0) { break }; Start-Sleep -Milliseconds 100 }
  $h=$app.MainWindowHandle
  if ($h -eq 0) { throw 'No fixture window' }
- $monitor=(Get-PodCaptureMonitor '' 1440 960).Screen
  [void][PodCapture]::ShowWindow($h,4)
  [void][PodCapture]::SetWindowPos($h,[IntPtr]::Zero,$monitor.WorkingArea.X+24,$monitor.WorkingArea.Y+24,1440,960,0x14)
  Start-Sleep -Seconds 2

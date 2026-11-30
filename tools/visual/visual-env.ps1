@@ -3,30 +3,52 @@
 # Nothing here hard-codes a path on one PC. Optional tools are used only when
 # present or named by a parameter or environment variable (README "Machine setup").
 
-# `powershell -File x.ps1 -Scenes a,b` passes one string 'a,b'; `-Command` and
-# `&` pass an array. Accept both, trim, and drop empty items.
+# None of these scripts runs cargo: build pod-app yourself (README "Build").
 $PodVisualDir = $PSScriptRoot
 
+# `powershell -File x.ps1 -Scenes a,b` passes one string 'a,b'; `-Command` and
+# `&` pass an array. Accept both, trim, and drop empty items.
 function Split-PodList([string[]]$Items) {
  @($Items | ForEach-Object { "$_" -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 }
 
-# Build environment for scripts that may start cargo. Clears CARGO_TARGET_DIR (this
-# worktree's target/), keeps an existing RUSTC_WRAPPER, and otherwise uses sccache
-# only when $env:POD_SCCACHE names an existing file or `sccache` is on PATH.
-function Initialize-PodBuildEnv {
- Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue
- if (-not $env:CARGO_BUILD_JOBS) { $env:CARGO_BUILD_JOBS = '4' }
- if ($env:RUSTC_WRAPPER) { return }
- $sccache = $null
- if ($env:POD_SCCACHE) {
-  if (Test-Path -LiteralPath $env:POD_SCCACHE -PathType Leaf) { $sccache = $env:POD_SCCACHE }
-  else { Write-Warning "POD_SCCACHE '$env:POD_SCCACHE' not found; building without sccache" }
- } else {
-  $cmd = Get-Command sccache -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($cmd) { $sccache = $cmd.Source }
+# Runs $Block with [Console]::OutputEncoding set to UTF-8 (no BOM) and restores
+# the previous encoding afterwards. Windows PowerShell decodes a native command's
+# stdout (orca prints UTF-8) with that encoding; in a code page 949 console the
+# Korean UIA names otherwise arrive as mojibake.
+function Invoke-PodUtf8Output([scriptblock]$Block) {
+ $saved = [Console]::OutputEncoding
+ [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
+ try { & $Block } finally { [Console]::OutputEncoding = $saved }
+}
+
+# Why $Text is not a usable Korean UIA tree, or '' when it is. The fixture UI is
+# Korean, so a tree without Hangul syllables (U+AC00..U+D7A3) is wrong. UTF-8 read
+# as CP949 is lossy ('?' for invalid pairs) and still ~85% Hangul, but it turns
+# about one Korean character in ten into a CJK ideograph (Hanja), which Pod's UI
+# does not use: refuse a tree with at least 5 ideographs per 100 Hangul syllables.
+function Test-PodTreeEncoding([string]$Text) {
+ $hangul = 0; $hanja = 0
+ foreach ($c in $Text.ToCharArray()) {
+  $n = [int]$c
+  if ($n -ge 0xAC00 -and $n -le 0xD7A3) { $hangul++ }
+  elseif (($n -ge 0x4E00 -and $n -le 0x9FFF) -or ($n -ge 0xF900 -and $n -le 0xFAFF)) { $hanja++ }
  }
- if ($sccache) { $env:RUSTC_WRAPPER = $sccache }
+ if (-not $hangul) { return 'it has no Hangul' }
+ if ($hanja -ge 5 -and $hanja * 20 -ge $hangul) { return "it looks like UTF-8 decoded as code page 949 (mojibake: $hanja CJK ideographs, $hangul Hangul)" }
+ ''
+}
+
+# The UIA tree text of process $AppPid from `orca computer get-app-state`, read as
+# UTF-8. Throws when the snapshot fails or the text is not a Korean tree.
+function Get-PodAppTreeText([int]$AppPid) {
+ $json = Invoke-PodUtf8Output { orca computer get-app-state --app "pid:$AppPid" --no-screenshot --json }.GetNewClosure()
+ $state = $json | ConvertFrom-Json
+ if (-not $state.ok) { throw 'Accessibility snapshot failed' }
+ $text = [string]$state.result.snapshot.treeText
+ $why = Test-PodTreeEncoding $text
+ if ($why) { throw "UIA tree of pid $AppPid is unusable: $why. The orca output must be read as UTF-8 (Invoke-PodUtf8Output); see tools/visual/README.md." }
+ $text
 }
 
 # Waits for CPU headroom before starting an app. Gate script, in order: -Path,
@@ -69,9 +91,10 @@ function Format-PodMonitor($m) {
 # monitor the window fits on), or a device name such as DISPLAY3 or \\.\DISPLAY3.
 # Empty uses $env:POD_VISUAL_DISPLAY, then secondary. Call after the process is
 # per-monitor DPI aware (capture.ps1 does this), so sizes are physical pixels.
-# Returns @{ Screen; AppDisplay } where AppDisplay is pod-app's --display value
-# (the monitor's index; the app falls back to primary, and the window is moved
-# onto Screen afterwards anyway).
+# Returns @{ Screen; AppDisplay } where AppDisplay is pod-app's --display value:
+# 'primary' or 'secondary'. Not a monitor index: pod-app's display order need not
+# match Screen.AllScreens. With several secondary monitors the app may open on
+# another one first; the caller then moves the window onto Screen.
 function Get-PodCaptureMonitor([string]$Display = '', [int]$Width, [int]$Height, [int]$Margin = 24) {
  Add-Type -AssemblyName System.Windows.Forms
  if (-not $Display) { $Display = $env:POD_VISUAL_DISPLAY }
@@ -102,5 +125,5 @@ function Get-PodCaptureMonitor([string]$Display = '', [int]$Width, [int]$Height,
  if ($Display -eq 'secondary' -and $screen -ne $candidates[0]) {
   Write-Host "Capture: $(Format-PodMonitor $candidates[0]) is too small for ${Width}x${Height}; using $(Format-PodMonitor $screen)"
  }
- @{ Screen = $screen; AppDisplay = [string][array]::IndexOf($screens, $screen) }
+ @{ Screen = $screen; AppDisplay = $(if ($screen.Primary) { 'primary' } else { 'secondary' }) }
 }

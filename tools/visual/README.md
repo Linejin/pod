@@ -2,7 +2,8 @@
 
 **빌드**: 캡처는 기본으로 이 worktree의 `target/release/pod-app.exe`를 띄우므로
 `cargo build --locked -p pod-app --release`만 빌드한다(workspace 전체 빌드 불필요). 여유 물리 메모리가
-8 GB 이상일 때 시작한다. Captures launch only `--ui-fixture`; no daemon, user repository
+8 GB 이상일 때 시작한다. `tools/visual` 스크립트는 cargo를 실행하지 않고 `CARGO_*`·`RUSTC_WRAPPER`를
+바꾸지 않는다. sccache는 빌드하는 셸에서 각자 `RUSTC_WRAPPER`로 정한다. Captures launch only `--ui-fixture`; no daemon, user repository
 or real agent is contacted. The scripts close only the fixture windows they started.
 
 From the repository root:
@@ -13,19 +14,37 @@ powershell -NoProfile -File tools/visual/capture.ps1 -Mode compare
 powershell -NoProfile -File tools/visual/capture.ps1 -Scenes workspace,review -Width 1024 -Height 700 -Output target/qa/run
 ```
 
-**이 PC 설정** (`visual-env.ps1`, 모든 `tools/visual` 스크립트가 쓴다). 특정 PC의 경로는 없다.
+**이 PC 설정** (`visual-env.ps1`). 특정 PC의 경로는 없다.
 
 | 항목 | 지정 방법 (앞선 것이 우선) | 없을 때 |
 | --- | --- | --- |
 | 앱 실행 파일 | `-AppExe <pod-app.exe>`, `POD_VISUAL_APP_EXE` | `target/release/pod-app.exe`. 없으면 빌드 명령을 알려 주고 실패 |
 | 모니터 | `-Display primary\|secondary\|DISPLAY3`, `POD_VISUAL_DISPLAY` | `secondary`: 창(+24 px 여백)이 들어가는 첫 보조 모니터 |
 | CPU 게이트 | `-CpuGate <script>`, `POD_CPU_GATE`. `off` 또는 `-NoCpuGate`로 끈다 | 저장소의 `tools/cpu-gate.ps1 -MaxPct 70 -MaxCargo 1` |
-| sccache | 이미 설정된 `RUSTC_WRAPPER`, `POD_SCCACHE` | PATH의 `sccache`. 없으면 쓰지 않는다 |
 
-`-AppExe`, `-Display`, `-CpuGate`는 `capture.ps1`의 매개변수다(`capture-styles.ps1`은 `-AppExe`,
-`-Display`, `-Width`, `-Height`를 넘긴다). 다른 스크립트는 환경 변수를 쓴다. 다른 worktree의 빌드를 가리킬 때는
-그 폴더를 바꾸지 않는다(읽기만 한다). 창이 어느 모니터에도 맞지 않으면 맞는 모니터 이름이나 더 작은 크기를 오류에
-적는다. `manifest.json`의 `Display`에 실제 모니터 이름이 남는다.
+스크립트별로 따르는 설정:
+
+| 스크립트 | 앱 실행 파일 | 모니터 | CPU 게이트 |
+| --- | --- | --- | --- |
+| `capture.ps1` | `-AppExe`, 환경 변수 | `-Display`, 환경 변수 (맞춤 검사) | `-CpuGate`, `-NoCpuGate`, 환경 변수 |
+| `capture-styles.ps1` | `-AppExe`, 환경 변수 | `-Display`, 환경 변수 (맞춤 검사) | 환경 변수 |
+| `cjk-compare.ps1`, `tooltip.ps1` | 환경 변수 | 환경 변수 (1440×960 맞춤 검사) | 환경 변수 |
+| `mixed-dpi.ps1` | 환경 변수 | 환경 변수 (1024×700 맞춤 검사, 주 모니터는 거부) + 주 모니터 | 환경 변수 |
+| `restore-panels.ps1` | 환경 변수 | 환경 변수 (창을 옮기지 않고 앱이 연 모니터에서 최대화) | 환경 변수 |
+| `native.ps1`, `compare-selftest.ps1`, `uia-selftest.ps1` | 앱을 띄우지 않는다 | — | — |
+
+다른 worktree의 빌드를 가리킬 때는 그 폴더를 바꾸지 않는다(읽기만 한다). 창이 어느 모니터에도 맞지 않으면
+맞는 모니터 이름이나 더 작은 크기를 오류에 적는다. `manifest.json`의 `Display`에 실제 모니터 이름이 남는다.
+앱에는 `--display primary` 또는 `secondary`만 넘긴다. 보조 모니터가 여럿이면 앱이 다른 보조 모니터에 먼저 열릴 수
+있고, 스크립트가 창을 고른 모니터로 옮긴다(앱의 모니터 번호 순서는 Windows 순서와 같다는 보장이 없다).
+
+**한글 UIA 트리와 콘솔 코드 페이지**: `orca computer get-app-state`는 UTF-8을 출력하지만 Windows PowerShell은
+네이티브 명령 출력을 `[Console]::OutputEncoding`(한국어 Windows의 기본 콘솔은 949)으로 읽는다. 그래서
+`capture.ps1`·`restore-panels.ps1`은 `Get-PodAppTreeText`로 orca를 부르고, 이 함수는 호출하는 동안만 출력 인코딩을
+UTF-8(BOM 없음)로 바꾼 뒤 원래 값으로 되돌린다. `chcp 65001` 없이 보통 콘솔에서 그대로 돌리면 된다.
+받은 트리에 한글이 없거나 CP949로 잘못 읽힌 모양(한글 100자당 한자 5자 이상)이면 “UIA tree … is unusable”로
+바로 실패한다. CP949로 잘못 읽은 UTF-8에도 한글이 약 85% 남으므로 한글 유무만으로는 잡히지 않는다.
+`uia-selftest.ps1`이 기준 트리 42개의 CP949 변형과 한글 없는 트리를 거부하는지 확인한다.
 
 `-Scenes`, `-Themes`(그리고 `capture-styles.ps1`의 `-Styles`)는 쉼표 목록을 받는다.
 `-File`로 넘긴 `workspace,review`도 장면 두 개로 나뉜다.
