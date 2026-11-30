@@ -532,6 +532,20 @@ mod tests {
             "ink-seal"
         );
         assert_eq!(load(Some(r#"{"theme":"dark"}"#)).style, "ink-seal");
+        assert_eq!(load(Some(r#"{"style":""}"#)).style, "ink-seal");
+        // Chose quiet explicitly before W4: the file is the same bytes, so it migrates too.
+        let explicit_pre_w4 = load(Some(
+            r#"{"style":"quiet","layout":"workbench","accent":"teal"}"#,
+        ));
+        assert_eq!(
+            (
+                explicit_pre_w4.style.as_str(),
+                explicit_pre_w4.style_rev,
+                explicit_pre_w4.accent.as_str()
+            ),
+            ("ink-seal", 1, "teal"),
+            "indistinguishable from the written-back default; other fields kept"
+        );
         // Chose another style before W4: kept.
         assert_eq!(load(Some(r#"{"style":"islands"}"#)).style, "islands");
         assert_eq!(

@@ -49,6 +49,8 @@ UTF-8(BOM 없음)로 바꾼 뒤 원래 값으로 되돌린다. `chcp 65001` 없�
 `-Scenes`, `-Themes`(그리고 `capture-styles.ps1`의 `-Styles`)는 쉼표 목록을 받는다.
 `-File`로 넘긴 `workspace,review`도 장면 두 개로 나뉜다.
 
+`-Style <id>`를 주면 캡처용 `settings.json`에 `style`과 함께 `style_rev: 1`을 쓴다. 고른 스타일이라는 표시다. 이 표시가 없으면 앱이 `quiet`를 W4 전의 기본값으로 읽고 기본 `ink-seal`로 바꾼다([docs/10 §D5.1](../../docs/10-ui-design.md#d51-두-축)). `-Style`이 없으면 `style`을 쓰지 않으므로 기본 스타일로 캡처한다.
+
 The capture pass uses dark and light themes, Malgun Gothic, reduced motion,
 a fresh isolated config per screen and a fixed 1440×960 **physical pixel** window
 on the first secondary monitor it fits on (`-Display`). The window is placed again

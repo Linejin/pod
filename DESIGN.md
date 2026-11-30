@@ -12,6 +12,7 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 **기록 대상**
 - **기본 디자인:** **`ink-seal` · 프리셋 19 한지 위의 인주**다. G2(2026-11-30)에서 고르고 W4에서 내장 스타일과 기본값으로 만들었다([docs/10 §D5.1](docs/10-ui-design.md#d51-두-축)).
 - **기존 디자인(incumbent world):** W4 전의 기본값 **`quiet` · 프리셋 04 조용한 편집기**다. 그대로 고를 수 있고, 아래 Overview의 묘사와 약점은 이 디자인의 기록이다.
+- **기본값 이전(W4):** `settings.json`에 `style`이 `quiet`이고 `style_rev`가 없으면 `ink-seal`로 바꾼다. W4 전에 `quiet`를 직접 고른 사용자도 함께 바뀐다. 저장된 값만으로는 직접 고른 것과 기본값이 저장된 것을 구분할 수 없기 때문이다. `style`이 없거나 비어 있어도 `ink-seal`이 된다. 그 밖에 저장된 스타일은 그대로 둔다. W4 뒤에 저장한 파일에는 `style_rev: 1`이 있으므로, 그 뒤에 고른 `quiet`는 유지된다. 코드: `pod-app/src/theme.rs` `Settings::migrate_style_default`.
 - **W5–W7 계약:** 화면 작업이 쓸 토큰 이름은 [W5–W7 토큰 계약](#w5w7-토큰-계약)에 있다.
 - **제품 맥락:** [PRODUCT.md](PRODUCT.md)
 
