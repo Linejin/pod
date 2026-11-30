@@ -1,0 +1,116 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/ink-seal/mockup-light.html"
+        ],
+        "createdAt": "2026-11-30T02:10:18.093Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/ink-seal/mockup-light.html"
+        ],
+        "createdAt": "2026-11-30T02:10:18.203Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/ink-seal/mockup-dark.html"
+        ],
+        "createdAt": "2026-11-30T02:10:18.317Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/ink-seal/mockup-dark.html"
+        ],
+        "createdAt": "2026-11-30T02:10:18.427Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/clear-islands/mockup-light.html"
+        ],
+        "createdAt": "2026-11-30T02:10:18.534Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/clear-islands/mockup-light.html"
+        ],
+        "createdAt": "2026-11-30T02:10:18.640Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/clear-islands/mockup-dark.html"
+        ],
+        "createdAt": "2026-11-30T02:10:18.743Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/clear-islands/mockup-dark.html"
+        ],
+        "createdAt": "2026-11-30T02:10:18.845Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/name-plate/mockup-light.html"
+        ],
+        "createdAt": "2026-11-30T02:10:18.958Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/name-plate/mockup-light.html"
+        ],
+        "createdAt": "2026-11-30T02:10:19.060Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/name-plate/mockup-dark.html"
+        ],
+        "createdAt": "2026-11-30T02:10:19.160Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      },
+      {
+        "rule": "wide-tracking",
+        "value": "*",
+        "files": [
+          "docs/design/refine-2026-11/name-plate/mockup-dark.html"
+        ],
+        "createdAt": "2026-11-30T02:10:19.262Z",
+        "reason": "coordinator: archived W3 decision mockups (G2 evidence, rendered to PNG); not shipped UI, product is native GPUI"
+      }
+    ]
+  }
+}
