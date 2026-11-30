@@ -16,13 +16,25 @@ param(
  [string]$Layout = '',
  # UIA dump attempts per scene until the required nodes of the scene in this layout appear (uia-required.ps1).
  [int]$UiaAttempts = 6,
+ # Monitor: primary, secondary (default; the first non-primary one the window fits on)
+ # or a device name such as DISPLAY3. Empty = $env:POD_VISUAL_DISPLAY, then secondary.
+ [string]$Display = '',
+ # pod-app.exe to launch. Empty = $env:POD_VISUAL_APP_EXE, then target/release/pod-app.exe.
+ [string]$AppExe = '',
+ # CPU gate script run before each app start. Empty = $env:POD_CPU_GATE, then
+ # tools/cpu-gate.ps1 when present; 'off' or -NoCpuGate skips it.
+ [string]$CpuGate = '',
+ [switch]$NoCpuGate,
  [string[]]$Scenes = @('workspace','palette','settings','agents','inspect','open-repo','new-task','terminal','new-group','gates','notifications','review','shortcuts','editor','orch-board','orch-inbox','orch-cleanup','orch-settings','machines','machine-terminal','machine-trust')
 )
-Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue
-$env:RUSTC_WRAPPER = 'C:\Users\User\AppData\Local\Microsoft\WinGet\Packages\Mozilla.sccache_Microsoft.Winget.Source_8wekyb3d8bbwe\sccache-v0.19.0-x86_64-pc-windows-msvc\sccache.exe'
-$env:CARGO_BUILD_JOBS = '4'
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'visual-env.ps1')
+Initialize-PodBuildEnv
 . (Join-Path $PSScriptRoot 'uia-required.ps1')
+# `-File ... -Scenes a,b` arrives as one string 'a,b'.
+$Scenes = Split-PodList $Scenes
+$Themes = Split-PodList $Themes
+if ($NoCpuGate) { $CpuGate = 'off' }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 Set-Location $root
 Add-Type -AssemblyName System.Drawing
@@ -78,7 +90,8 @@ public static class PodCapture {
 # window flagged maximized at the capture size, and the app then insets its
 # frame top (~11 px blank strip, content lower; about 1 capture in 50). So:
 # wait for the maximize (3 s at most), and place again until the window is
-# not zoomed and its client area starts at the window top (own title bar).
+# not zoomed, its client area starts at the window top (own title bar) and it
+# has the requested size (a move onto a monitor of another DPI can rescale it).
 function Set-PodCaptureWindow([IntPtr]$h, $monitor, [int]$Width, [int]$Height, [int]$SettleSeconds, [string]$scene) {
  $zoomBy = [DateTime]::UtcNow.AddSeconds(3)
  while (-not [PodCapture]::IsZoomed($h) -and [DateTime]::UtcNow -lt $zoomBy) { Start-Sleep -Milliseconds 50 }
@@ -91,10 +104,11 @@ function Set-PodCaptureWindow([IntPtr]$h, $monitor, [int]$Width, [int]$Height, [
   [void][PodCapture]::GetWindowRect($h,[ref]$r)
   $client = [PodCapture]::ClientOnScreen($h)
   $zoomed = [PodCapture]::IsZoomed($h)
-  if (-not $zoomed -and $client.T -eq $r.T) { return @{ Rect = $r; Client = $client } }
-  Write-Host "Window of '$scene' not restored (zoomed $zoomed, client top $($client.T), window top $($r.T)); placing again"
+  $sized = ($r.R - $r.L) -eq $Width -and ($r.B - $r.T) -eq $Height
+  if (-not $zoomed -and $client.T -eq $r.T -and $sized) { return @{ Rect = $r; Client = $client } }
+  Write-Host "Window of '$scene' not restored (zoomed $zoomed, client top $($client.T), window top $($r.T), size $($r.R - $r.L)x$($r.B - $r.T)); placing again"
  }
- throw "Window of '$scene' never restored (client top $($client.T), window top $($r.T))"
+ throw "Window of '$scene' never restored (client top $($client.T), window top $($r.T), size $($r.R - $r.L)x$($r.B - $r.T), wanted ${Width}x${Height})"
 }
 if ($HelpersOnly) { return }
 New-Item -ItemType Directory -Force $Output | Out-Null
@@ -113,12 +127,13 @@ if ($Mode -eq 'compare') {
  if ($results.Where({-not $_.Pass}).Count) { exit 1 }
  exit 0
 }
-$monitor = [Windows.Forms.Screen]::AllScreens | Where-Object {-not $_.Primary} | Select-Object -First 1
-if (-not $monitor) { throw 'Secondary monitor required' }
-if ($Width -gt $monitor.WorkingArea.Width -or $Height -gt $monitor.WorkingArea.Height) { throw 'Capture size exceeds secondary monitor' }
-# Unknown layout ids fail here, before any window opens.
+if (-not $Scenes.Count -or -not $Themes.Count) { throw 'No scenes or themes to capture' }
+# Monitor, app and layout problems fail here, before any window opens.
+$target = Get-PodCaptureMonitor $Display $Width $Height
+$monitor = $target.Screen
+Write-Host "Capture: $(Format-PodMonitor $monitor), window ${Width}x${Height}"
 foreach ($scene in $Scenes) { [void](Get-PodUiaRequired $scene $Layout) }
-$exe = Join-Path $root 'target/release/pod-app.exe'
+$exe = Resolve-PodAppExe $root $AppExe
 $oldConfig = $env:POD_APP_CONFIG_DIR
 try {
  foreach ($theme in $Themes) {
@@ -130,8 +145,8 @@ try {
    if ($Style) { $settings.style = $Style }
    if ($Layout) { $settings.layout = $Layout }
    [IO.File]::WriteAllText((Join-Path $config 'settings.json'), ($settings | ConvertTo-Json -Compress))
-   & C:\ai\ide\tools\cpu-gate.ps1 -MaxPct 70 -MaxCargo 1
-   $app = Start-Process $exe -ArgumentList "--ui-fixture --display secondary --no-sound --fixture-scene $scene" -PassThru
+   Invoke-PodCpuGate $CpuGate
+   $app = Start-Process $exe -ArgumentList "--ui-fixture --display $($target.AppDisplay) --no-sound --fixture-scene $scene" -PassThru
    try {
     $deadline = [DateTime]::UtcNow.AddSeconds(30)
     do { Start-Sleep -Milliseconds 200; $app.Refresh() } until ($app.MainWindowHandle -ne 0 -or [DateTime]::UtcNow -gt $deadline)
@@ -155,7 +170,7 @@ try {
      $tree.result.snapshot.treeText
     } -Attempts $UiaAttempts -Layout $Layout
     $treeText | Set-Content -Encoding UTF8 (Join-Path $Output "$name.tree.txt")
-    $results += [pscustomobject]@{Image="$name.png"; DPI=[PodCapture]::GetDpiForWindow($h); Rect=@($r.L,$r.T,$r.R,$r.B); Client=@($client.L,$client.T,$client.R,$client.B); Scene=$scene; Theme=$theme; Style=$Style; Layout=$Layout; Fixture=$true; Font=$Font; TerminalFont=$TerminalFont; HighContrast=[bool]$HighContrast}
+    $results += [pscustomobject]@{Image="$name.png"; DPI=[PodCapture]::GetDpiForWindow($h); Rect=@($r.L,$r.T,$r.R,$r.B); Client=@($client.L,$client.T,$client.R,$client.B); Scene=$scene; Theme=$theme; Style=$Style; Layout=$Layout; Fixture=$true; Display=(Get-PodMonitorName $monitor); Font=$Font; TerminalFont=$TerminalFont; HighContrast=[bool]$HighContrast}
    } finally {
     if (-not $app.HasExited) { [void]$app.CloseMainWindow(); if (-not $app.WaitForExit(5000)) { Stop-Process -Id $app.Id } }
    }

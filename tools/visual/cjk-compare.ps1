@@ -48,8 +48,8 @@ New-Item -ItemType Directory -Force $config | Out-Null
 $oldConfig = $env:POD_APP_CONFIG_DIR
 $env:POD_APP_CONFIG_DIR = $config
 [IO.File]::WriteAllText((Join-Path $config 'settings.json'), (@{ theme = $Theme; reduced_motion = $true; font = 'Malgun Gothic'; terminal_font = 'Cascadia Mono'; terminal_font_size = 16 } | ConvertTo-Json -Compress))
-& C:\ai\ide\tools\cpu-gate.ps1 -MaxPct 70 -MaxCargo 1
-$app = Start-Process (Join-Path $root 'target/release/pod-app.exe') -ArgumentList '--ui-fixture --display secondary --no-sound --fixture-scene editor-terminal-cjk' -PassThru
+Invoke-PodCpuGate
+$app = Start-Process (Resolve-PodAppExe $root) -ArgumentList '--ui-fixture --display secondary --no-sound --fixture-scene editor-terminal-cjk' -PassThru
 try {
  $deadline = [DateTime]::UtcNow.AddSeconds(30)
  do { Start-Sleep -Milliseconds 200; $app.Refresh() } until ($app.MainWindowHandle -ne 0 -or [DateTime]::UtcNow -gt $deadline)

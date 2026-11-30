@@ -1,8 +1,5 @@
 # Native keyboard input, restricted to a verified target HWND. No PostMessage.
 param([Parameter(Mandatory)][int]$AppPid, [int[]]$Keys = @(), [string]$Text)
-Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue
-$env:RUSTC_WRAPPER = 'C:\Users\User\AppData\Local\Microsoft\WinGet\Packages\Mozilla.sccache_Microsoft.Winget.Source_8wekyb3d8bbwe\sccache-v0.19.0-x86_64-pc-windows-msvc\sccache.exe'
-$env:CARGO_BUILD_JOBS = '4'
 $ErrorActionPreference = 'Stop'
 if (-not ('PodNative' -as [type])) {
 Add-Type @'

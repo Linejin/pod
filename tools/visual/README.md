@@ -1,21 +1,39 @@
 # Pod visual regression (Windows)
 
-**빌드**: 캡처는 이 worktree의 `target/release/pod-app.exe`만 띄우므로 `cargo build -p pod-app --release`만
-빌드한다(workspace 전체 빌드 불필요). `CARGO_TARGET_DIR`을 지워 공유 target 디렉터리를 쓰지 않고, sccache와
-`CARGO_BUILD_JOBS=2`를 쓴다. 빌드와 캡처 실행 전마다 `tools/cpu-gate.ps1 -MaxPct 70 -MaxCargo 1`을 돌리고
-여유 물리 메모리가 8 GB 이상일 때 시작한다. Captures launch only `--ui-fixture`; no daemon, user repository
-or real agent is contacted.
+**빌드**: 캡처는 기본으로 이 worktree의 `target/release/pod-app.exe`를 띄우므로
+`cargo build --locked -p pod-app --release`만 빌드한다(workspace 전체 빌드 불필요). 여유 물리 메모리가
+8 GB 이상일 때 시작한다. Captures launch only `--ui-fixture`; no daemon, user repository
+or real agent is contacted. The scripts close only the fixture windows they started.
 
 From the repository root:
 
 ```powershell
 powershell -NoProfile -File tools/visual/capture.ps1
 powershell -NoProfile -File tools/visual/capture.ps1 -Mode compare
+powershell -NoProfile -File tools/visual/capture.ps1 -Scenes workspace,review -Width 1024 -Height 700 -Output target/qa/run
 ```
+
+**이 PC 설정** (`visual-env.ps1`, 모든 `tools/visual` 스크립트가 쓴다). 특정 PC의 경로는 없다.
+
+| 항목 | 지정 방법 (앞선 것이 우선) | 없을 때 |
+| --- | --- | --- |
+| 앱 실행 파일 | `-AppExe <pod-app.exe>`, `POD_VISUAL_APP_EXE` | `target/release/pod-app.exe`. 없으면 빌드 명령을 알려 주고 실패 |
+| 모니터 | `-Display primary\|secondary\|DISPLAY3`, `POD_VISUAL_DISPLAY` | `secondary`: 창(+24 px 여백)이 들어가는 첫 보조 모니터 |
+| CPU 게이트 | `-CpuGate <script>`, `POD_CPU_GATE`. `off` 또는 `-NoCpuGate`로 끈다 | 저장소의 `tools/cpu-gate.ps1 -MaxPct 70 -MaxCargo 1` |
+| sccache | 이미 설정된 `RUSTC_WRAPPER`, `POD_SCCACHE` | PATH의 `sccache`. 없으면 쓰지 않는다 |
+
+`-AppExe`, `-Display`, `-CpuGate`는 `capture.ps1`의 매개변수다(`capture-styles.ps1`은 `-AppExe`,
+`-Display`, `-Width`, `-Height`를 넘긴다). 다른 스크립트는 환경 변수를 쓴다. 다른 worktree의 빌드를 가리킬 때는
+그 폴더를 바꾸지 않는다(읽기만 한다). 창이 어느 모니터에도 맞지 않으면 맞는 모니터 이름이나 더 작은 크기를 오류에
+적는다. `manifest.json`의 `Display`에 실제 모니터 이름이 남는다.
+
+`-Scenes`, `-Themes`(그리고 `capture-styles.ps1`의 `-Styles`)는 쉼표 목록을 받는다.
+`-File`로 넘긴 `workspace,review`도 장면 두 개로 나뉜다.
 
 The capture pass uses dark and light themes, Malgun Gothic, reduced motion,
 a fresh isolated config per screen and a fixed 1440×960 **physical pixel** window
-on the secondary monitor. `manifest.json` records actual HWND bounds and DPI.
+on the first secondary monitor it fits on (`-Display`). The window is placed again
+until it has exactly that size. `manifest.json` records actual HWND bounds, DPI and monitor.
 Use the same monitor scale, font installation and renderer for comparisons.
 The script closes each fixture app even on failure. UIA trees are saved with PNGs.
 **UIA 트리**: 덤프가 가끔 제목줄만 돌려준다. 장면별 필수 노드(`uia-required.ps1`)가 나올 때까지

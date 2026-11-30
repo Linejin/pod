@@ -1,7 +1,4 @@
-﻿Remove-Item Env:CARGO_TARGET_DIR -ErrorAction SilentlyContinue
-$env:RUSTC_WRAPPER = 'C:\Users\User\AppData\Local\Microsoft\WinGet\Packages\Mozilla.sccache_Microsoft.Winget.Source_8wekyb3d8bbwe\sccache-v0.19.0-x86_64-pc-windows-msvc\sccache.exe'
-$env:CARGO_BUILD_JOBS = '4'
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'capture.ps1') -HelpersOnly
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
@@ -13,8 +10,8 @@ $old = $env:POD_APP_CONFIG_DIR
 $env:POD_APP_CONFIG_DIR = $config
 [IO.File]::WriteAllText((Join-Path $config 'settings.json'), '{"theme":"dark","reduced_motion":true,"font":"Malgun Gothic"}')
 function Open-Fixture([string]$scene) {
- & C:\ai\ide\tools\cpu-gate.ps1 -MaxPct 70 -MaxCargo 1
- $p = Start-Process (Join-Path $root 'target/release/pod-app.exe') -ArgumentList "--ui-fixture --display secondary --no-sound --fixture-scene $scene" -PassThru
+ Invoke-PodCpuGate
+ $p = Start-Process (Resolve-PodAppExe $root) -ArgumentList "--ui-fixture --display secondary --no-sound --fixture-scene $scene" -PassThru
  for ($i=0;$i -lt 100;$i++) { $p.Refresh(); if ($p.MainWindowHandle -ne 0) { break }; Start-Sleep -Milliseconds 100 }
  if ($p.MainWindowHandle -eq 0) { throw 'No fixture HWND' }
  Start-Sleep -Seconds 2
