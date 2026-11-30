@@ -19,21 +19,60 @@ pub struct TreeRow {
     /// Agent mark element (`agent_mark_el`, named `Claude 에이전트`); replaces `glyph` (docs/10 §D5.11).
     pub mark: Option<AnyElement>,
 }
+/// How a [`TreeRow`] draws its trailing status badge.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum TrailingStatus {
+    /// Mark and word (`StatusBadge::render_compact`), the default.
+    #[default]
+    Word,
+    /// Calm and settled rows show only the 14px mark; the word moves into the row's
+    /// accessible name and tooltip (`이름, 작업 중`). Attention keeps the seal and the word.
+    IconOnly,
+}
+/// The row's accessible name/tooltip: the label, plus the status word when the word is hidden.
+pub fn tree_row_name(
+    label: &str,
+    badge: Option<&crate::StatusBadge>,
+    trailing: TrailingStatus,
+) -> String {
+    match badge {
+        Some(b)
+            if trailing == TrailingStatus::IconOnly
+                && b.emphasis() != crate::StatusEmphasis::Attention =>
+        {
+            format!("{label}, {}", b.label())
+        }
+        _ => label.to_string(),
+    }
+}
 impl TreeRow {
     pub fn render(
         self,
         mode: Mode,
         on_open: impl Fn(&mut Window, &mut App) + 'static,
     ) -> Stateful<Div> {
+        self.render_with_status(mode, TrailingStatus::Word, on_open)
+    }
+    /// [`Self::render`] with a chosen [`TrailingStatus`].
+    pub fn render_with_status(
+        self,
+        mode: Mode,
+        trailing: TrailingStatus,
+        on_open: impl Fn(&mut Window, &mut App) + 'static,
+    ) -> Stateful<Div> {
         let t = Tokens::for_mode(mode);
         let enabled = self.state.interactive();
         let callback = std::rc::Rc::new(on_open);
         let key = callback.clone();
-        let label = self.label.clone();
+        let name: SharedString = tree_row_name(&self.label, self.badge.as_ref(), trailing).into();
+        let label = name.clone();
+        let icon_only = self.badge.as_ref().is_some_and(|b| {
+            trailing == TrailingStatus::IconOnly && b.emphasis() != crate::StatusEmphasis::Attention
+        });
         div()
             .id(self.id)
             .role(Role::TreeItem)
-            .aria_label(self.label.clone())
+            .aria_label(name)
             .aria_selected(self.selected)
             .tab_index(if enabled { 0 } else { -1 })
             .h(px(crate::themes::metrics().density.row))
@@ -76,7 +115,13 @@ impl TreeRow {
                     .text_ellipsis()
                     .child(self.label),
             )
-            .when_some(self.badge, |d, b| d.child(b.render_compact(mode)))
+            .when_some(self.badge, |d, b| {
+                d.child(if icon_only {
+                    b.status_mark("status").icon_only().size(14.).render(mode)
+                } else {
+                    b.render_compact(mode)
+                })
+            })
             .tooltip(move |w, cx| {
                 gpui_kit::component::tooltip::Tooltip::new(label.clone())
                     .mt(px(28.))
@@ -102,21 +147,4 @@ pub fn status_dot(fg: u32) -> Div {
         .flex_shrink_0()
         .rounded_full()
         .bg(color(fg))
-}
-/// Small count badge (응답 수 · 실패 수) for task rows.
-pub fn count_badge(n: usize, fg: u32, bg: u32) -> Div {
-    div()
-        .flex_shrink_0()
-        .min_w(px(18.))
-        .h(px(18.))
-        .px(px(5.))
-        .rounded(px(9.))
-        .flex()
-        .items_center()
-        .justify_center()
-        .text_size(px(11.))
-        .font_weight(FontWeight::SEMIBOLD)
-        .text_color(color(fg))
-        .bg(color(bg))
-        .child(n.to_string())
 }

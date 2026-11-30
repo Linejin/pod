@@ -4,13 +4,62 @@ use gpui_kit::component::{
     button::{Button, ButtonVariants},
     input::{Input, InputState},
 };
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use pod_status::{AgentState as S, BlockedKind as B};
 use pod_ui::tokens::color;
 use pod_ui::*;
+/// The seven states every control shows (E5): pinned looks plus host states.
+const STATES: [&str; 7] = [
+    "기본",
+    "hover",
+    "focus",
+    "누름",
+    "사용 불가",
+    "처리 중",
+    "오류",
+];
+fn state_of(i: usize) -> (Look, ControlState) {
+    match i {
+        1 => (Look::Hover, ControlState::Ready),
+        2 => (Look::Focus, ControlState::Ready),
+        3 => (Look::Pressed, ControlState::Ready),
+        4 => (Look::Rest, ControlState::Disabled),
+        5 => (Look::Rest, ControlState::Loading),
+        6 => (Look::Rest, ControlState::Error("연결 실패".into())),
+        _ => (Look::Rest, ControlState::Ready),
+    }
+}
+const CELL: f32 = 128.;
+fn matrix_row(name: &str, cells: Vec<AnyElement>, t: &Tokens) -> Div {
+    // Top-aligned: a cell with a message under its control (error, loading) grows down,
+    // never shifts the control above the row's line.
+    div()
+        .flex()
+        .items_start()
+        .min_h(px(44.))
+        .py(px(6.))
+        .child(
+            div()
+                .w(px(88.))
+                .pt(px(6.))
+                .flex_shrink_0()
+                .text_color(color(t.text_secondary))
+                .child(name.to_string()),
+        )
+        .children(
+            cells
+                .into_iter()
+                .map(|c| div().w(px(CELL)).flex_shrink_0().flex().child(c)),
+        )
+}
 struct Gallery {
     mode: Mode,
     query: Entity<InputState>,
+    /// One real input per state column (focus is given to column 2 on open).
+    fields: Vec<Entity<InputState>>,
+    view: usize,
+    agent: usize,
     modal: bool,
     owner: FocusHandle,
     close_focus: FocusHandle,
@@ -143,6 +192,7 @@ impl Render for Gallery {
             .child(
                 Button::new("theme")
                     .label("테마 전환")
+                    .kind(ButtonKind::Ghost, cx)
                     .on_click(cx.listener(|s, _, _, cx| {
                         s.mode = if s.mode == Mode::Dark {
                             Mode::Light
@@ -165,9 +215,15 @@ impl Render for Gallery {
                         cx.notify();
                     })),
             )
-            .child(Button::new("disabled").label("사용 불가").disabled(true))
+            .child(
+                Button::new("disabled")
+                    .label("사용 불가")
+                    .kind(ButtonKind::Ghost, cx)
+                    .disabled(true),
+            )
             .child(
                 Button::new("motion")
+                    .kind(ButtonKind::Ghost, cx)
                     .label(if self.reduced {
                         "동작 줄이기: 켬"
                     } else {
@@ -225,6 +281,276 @@ impl Render for Gallery {
                         }))
                         .child(i.to_string())
                 }));
+        let kinds = [
+            (ButtonKind::Primary, "주 버튼", "새 작업"),
+            (ButtonKind::Ghost, "보조 (ghost)", "취소"),
+            (ButtonKind::Danger, "위험", "작업 삭제"),
+        ];
+        let mut matrix = div().flex().flex_col().gap(px(4.)).child(matrix_row(
+            "",
+            STATES
+                .iter()
+                .map(|s| {
+                    div()
+                        .text_size(px(12.))
+                        .text_color(color(t.text_muted))
+                        .child(*s)
+                        .into_any_element()
+                })
+                .collect(),
+            &t,
+        ));
+        for (kind, name, label) in kinds {
+            matrix = matrix.child(matrix_row(
+                name,
+                (0..7)
+                    .map(|i| {
+                        let (look, state) = state_of(i);
+                        let off = state == ControlState::Disabled;
+                        ActionButton::new((name, i), label, kind)
+                            .state(state)
+                            .look(look)
+                            .render(mode, |_, _| {})
+                            .a11y_disabled(off)
+                            .into_any_element()
+                    })
+                    .collect(),
+                &t,
+            ));
+        }
+        matrix = matrix.child(matrix_row(
+            "아이콘 버튼",
+            (0..7)
+                .map(|i| {
+                    let (look, state) = state_of(i);
+                    let off = state == ControlState::Disabled;
+                    IconButton::new(("icon-state", i), Icon::RefreshCw, "새로 고침")
+                        .state(state)
+                        .look(look)
+                        .render(mode, |_, _| {})
+                        .a11y_disabled(off)
+                        .into_any_element()
+                })
+                .collect(),
+            &t,
+        ));
+        matrix = matrix.child(matrix_row(
+            "분절",
+            (0..7)
+                .map(|i| {
+                    let (look, state) = state_of(i);
+                    SegmentedControl::new(
+                        ("seg-state", i),
+                        "보기",
+                        // Two-syllable labels keep the loading face (spinner + label) inside the 128px cell.
+                        [Segment::new("분할"), Segment::new("통합")],
+                    )
+                    .state(state)
+                    .look(1, look)
+                    .render(mode, |_, _, _| {})
+                    .into_any_element()
+                })
+                .collect(),
+            &t,
+        ));
+        matrix = matrix.child(matrix_row(
+            "입력",
+            self.fields
+                .iter()
+                .enumerate()
+                .map(|(i, f)| {
+                    let (_, state) = state_of(i);
+                    div()
+                        .w(px(CELL - 12.))
+                        .child(
+                            Field::new(("field-state", i), "브랜치")
+                                .state(state)
+                                .render_input(mode, Input::new(f)),
+                        )
+                        .into_any_element()
+                })
+                .collect(),
+            &t,
+        ));
+        matrix = matrix.child(matrix_row(
+            "배지 (버튼)",
+            (0..7)
+                .map(|i| {
+                    let (look, state) = state_of(i);
+                    let off = state == ControlState::Disabled;
+                    Badge::new(("badge-state", i), "Gate")
+                        .icon(Icon::ShieldQuestion)
+                        .count(2)
+                        .state(state)
+                        .look(look)
+                        .render_button(mode, |_, _| {})
+                        .a11y_disabled(off)
+                        .into_any_element()
+                })
+                .collect(),
+            &t,
+        ));
+        let emphases = [
+            (StatusEmphasis::Calm, "평상"),
+            (StatusEmphasis::Settled, "가라앉음"),
+            (StatusEmphasis::Attention, "주의 (인주)"),
+        ];
+        matrix = matrix.child(matrix_row(
+            "배지 · 개수",
+            emphases
+                .iter()
+                .enumerate()
+                .flat_map(|(i, (e, word))| {
+                    [
+                        Badge::new(("badge-e", i), *word)
+                            .emphasis(*e)
+                            .render(mode)
+                            .into_any_element(),
+                        div()
+                            .flex()
+                            .gap(px(6.))
+                            .items_center()
+                            .child(count_pill(3, *e, mode))
+                            .child(count_pill(120, *e, mode))
+                            .into_any_element(),
+                    ]
+                })
+                .collect(),
+            &t,
+        ));
+        let marks = [
+            S::Working,
+            S::Idle,
+            S::Unknown,
+            S::Done,
+            S::Exited,
+            S::Blocked(B::Permission),
+            S::Error,
+        ];
+        matrix = matrix.child(matrix_row(
+            "상태 표시",
+            marks
+                .iter()
+                .enumerate()
+                .map(|(i, s)| {
+                    StatusMark::for_state(("mark", i), *s)
+                        .render(mode)
+                        .into_any_element()
+                })
+                .collect(),
+            &t,
+        ));
+        let agents = [
+            (AgentMark::Claude, "Claude"),
+            (AgentMark::Codex, "Codex"),
+            (AgentMark::Gemini, "Gemini"),
+            (AgentMark::Aider, "Aider"),
+            (AgentMark::Generic, "에이전트"),
+            (AgentMark::Shell, "셸"),
+        ];
+        matrix = matrix.child(matrix_row(
+            "에이전트 마크",
+            agents
+                .iter()
+                .enumerate()
+                .map(|(i, (m, n))| {
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(6.))
+                        .child(agent_mark_el(
+                            ("agent", i),
+                            *m,
+                            format!("{n} 에이전트"),
+                            16.,
+                            &t,
+                        ))
+                        .child(n.to_string())
+                        .into_any_element()
+                })
+                .collect(),
+            &t,
+        ));
+        let weak_view = cx.entity().downgrade();
+        let weak_agent = cx.entity().downgrade();
+        let live = div()
+            .flex()
+            .items_center()
+            .gap(px(24.))
+            .child(
+                SegmentedControl::new(
+                    "kind",
+                    "작업 종류",
+                    [
+                        Segment::new("Git 작업").icon(Icon::GitBranch),
+                        Segment::new("로컬 폴더").icon(Icon::FolderOpen),
+                    ],
+                )
+                .tabs()
+                .selected(self.view)
+                .render(mode, move |i, _, cx| {
+                    let _ = weak_view.update(cx, |s, cx| {
+                        s.view = i;
+                        cx.notify();
+                    });
+                }),
+            )
+            .child(
+                SegmentedControl::new(
+                    "agent-choice",
+                    "에이전트",
+                    [
+                        Segment::new("셸"),
+                        Segment::new("Claude"),
+                        Segment::new("Codex"),
+                    ],
+                )
+                .selected(self.agent)
+                .render(mode, move |i, _, cx| {
+                    let _ = weak_agent.update(cx, |s, cx| {
+                        s.agent = i;
+                        cx.notify();
+                    });
+                }),
+            )
+            .child(
+                list_role_sized(div().id("files").flex().gap(px(8.)), "변경된 파일 (B25)", 3)
+                    .children((0..3).map(|i| {
+                        list_item_role(
+                            div()
+                                .id(("file", i))
+                                .px(px(8.))
+                                .rounded(px(4.))
+                                .when(i == 1, |d| d.bg(color(t.bg_selected))),
+                            format!("src/file{i}.rs"),
+                            i,
+                            3,
+                            i == 1,
+                        )
+                        .child(format!("file{i}.rs"))
+                    })),
+            );
+        // A plain surface card (not a Frame): the matrix needs the full window width.
+        let controls =
+            div()
+                .id("controls")
+                .flex()
+                .flex_col()
+                .gap(px(12.))
+                .p(px(16.))
+                .rounded(px(pod_ui::themes::metrics().radius.card))
+                .bg(color(t.bg_surface))
+                .child(
+                    div()
+                        .text_size(px(16.))
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child("컨트롤 일곱 상태 (W5)"),
+                )
+                .child(div().text_color(color(t.text_muted)).child(
+                    "주 · ghost · 위험 버튼, 분절, 입력, 배지, 상태 표시 · 외곽선은 입력에만",
+                ))
+                .child(matrix)
+                .child(live);
         let left = div()
             .flex_1()
             .min_w_0()
@@ -269,11 +595,13 @@ impl Render for Gallery {
                         .flex_wrap()
                         .gap(px(8.))
                         .children(
+                            // One primary per screen: Success and Info both map to Primary,
+                            // so the card shows only Success; Secondary stands in for ghost.
                             [
                                 (Tone::Success, "Success"),
                                 (Tone::Warning, "Attention"),
                                 (Tone::Danger, "Delete"),
-                                (Tone::Info, "Info"),
+                                (Tone::Secondary, "Secondary"),
                             ]
                             .into_iter()
                             .enumerate()
@@ -317,7 +645,11 @@ impl Render for Gallery {
                     mode,
                     [div()
                         .child(icon(Icon::FolderOpen, t.text_secondary).size(px(32.)))
-                        .child(Button::new("open").label("저장소 열기 (fixture)"))
+                        .child(
+                            Button::new("open")
+                                .label("저장소 열기 (fixture)")
+                                .kind(ButtonKind::Primary, cx),
+                        )
                         .into_any_element()],
                 ),
             )
@@ -355,6 +687,7 @@ impl Render for Gallery {
             )
             .child("공개 fixture만 사용 · 긴 한국어 레이블 · 모든 상태 · 13px 기준")
             .child(toolbar)
+            .child(controls)
             .child(div().flex().gap(px(24.)).child(left).child(right));
         if self.modal {
             let close = cx.listener(|s: &mut Gallery, _: &ClickEvent, w, cx| {
@@ -377,6 +710,7 @@ impl Render for Gallery {
                     Button::new("close")
                         .track_focus(&self.close_focus)
                         .label("닫기")
+                        .kind(ButtonKind::Ghost, cx)
                         .on_click(close)
                         .into_any_element(),
                 ],
@@ -451,8 +785,24 @@ fn main() {
                     if self_check {
                         run_live_check(w, cx);
                     }
+                    let fields: Vec<Entity<InputState>> = (0..7)
+                        .map(|i| {
+                            cx.new(|cx| {
+                                InputState::new(w, cx)
+                                    .placeholder("task-000")
+                                    .default_value(if i == 3 { "feat/ink-seal" } else { "" })
+                            })
+                        })
+                        .collect();
+                    // Column 2 is the focus state: give that input the real focus.
+                    if !self_check && !show_dialog {
+                        fields[2].update(cx, |s, cx| s.focus(w, cx));
+                    }
                     Gallery {
                         mode,
+                        fields,
+                        view: 0,
+                        agent: 1,
                         query: cx.new(|cx| {
                             InputState::new(w, cx).placeholder("작업, 터미널 또는 명령 검색")
                         }),
