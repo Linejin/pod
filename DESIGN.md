@@ -27,7 +27,7 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 
 ## Overview
 
-**Creative North Star:** [미정] *(W3에서 새 방향을 고를 때 정한다. 후보는 [W3 방향 비교](docs/design/refine-2026-11/README.md)에 있고, G2에서 고른다.)*
+**Creative North Star:** [결정] **한지 위의 인주** (`ink-seal`). 평상 상태는 먹색 획 하나로 조용히 두고, 사람이 필요한 곳에만 인주 도장이 찍힌다. G2에서 사용자가 골랐다(2026-11-30). 근거와 조건: [W3 방향 비교](docs/design/refine-2026-11/README.md#추천), 테마 원안: [ink-seal/theme.json](docs/design/refine-2026-11/ink-seal/theme.json).
 
 **기존 디자인의 이름:** "조용한 작업대". 이 이름은 지금의 `quiet`만 가리킨다. 목표 방향의 이름이 아니다.
 
