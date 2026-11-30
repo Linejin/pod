@@ -73,6 +73,44 @@ impl Tokens {
         }
     }
 }
+/// How loudly a status speaks (W4 contract for W5–W7, DESIGN.md › Status emphasis).
+/// Calm states are ink strokes, settled ones sink to grey, and only states that need a
+/// person get the seal. Colour never carries the meaning alone: every state keeps its own
+/// shape and word, and approval vs error share the seal colour but never the shape or word.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum StatusEmphasis {
+    /// Working, waiting, unknown: an outlined mark in `text.secondary`, regular label.
+    Calm,
+    /// Done, exited: `text.muted`, regular label.
+    Settled,
+    /// Needs approval, error: the seal, a filled mark with a strong label.
+    Attention,
+}
+/// The attention ("seal", 인주) colour role: the fill and the glyph drawn on it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Seal {
+    /// `danger.fg`: the one saturated mark on a calm screen.
+    pub fill: u32,
+    /// `bg.surface`: the glyph or count stamped into the fill (≥ 4.5:1 by the B24 gate,
+    /// which checks `danger.fg` on `bg.surface`).
+    pub glyph: u32,
+}
+impl Tokens {
+    pub fn seal(&self) -> Seal {
+        Seal {
+            fill: self.danger_fg,
+            glyph: self.bg_surface,
+        }
+    }
+    /// Mark/label colour of a status at `emphasis` (the seal fill for attention).
+    pub fn status_fg(&self, emphasis: StatusEmphasis) -> u32 {
+        match emphasis {
+            StatusEmphasis::Calm => self.text_secondary,
+            StatusEmphasis::Settled => self.text_muted,
+            StatusEmphasis::Attention => self.danger_fg,
+        }
+    }
+}
 pub fn high_contrast() -> bool {
     HIGH_CONTRAST.load(Ordering::Relaxed)
 }
@@ -91,14 +129,79 @@ pub const HIT_AREA: f32 = 28.;
 pub const FOCUS_RING: f32 = 2.;
 pub const FOCUS_OFFSET: f32 = 2.;
 pub const HEIGHTS: [f32; 5] = [36., 32., 28., 24., 32.];
-pub const TYPE: [(f32, f32, u16); 6] = [
-    (12., 16., 400),
-    (13., 20., 400),
-    (13., 20., 600),
-    (15., 24., 600),
-    (20., 28., 600),
-    (28., 36., 600),
+/// The type scale (W4, docs/10 §D5.12, DESIGN.md › Typography): five roles, two weights.
+/// Screens name a role, never a size; the size follows the UI body size (the style's
+/// `density.ui_font` shifted by the user's font size), so `quiet` keeps 13 and `ink-seal` 14.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TypeRole {
+    /// Time, counts, secondary notes, the status bar.
+    Meta,
+    /// Body text and descriptions.
+    Body,
+    /// Task names, field labels, selected segments: Body's size at the strong weight.
+    Label,
+    /// Section and panel titles.
+    Title,
+    /// Dialog and empty-state titles.
+    Headline,
+}
+pub const WEIGHT_REGULAR: u16 = 400;
+pub const WEIGHT_STRONG: u16 = 600;
+/// Korean text needs at least 1.45× leading; line heights round up to the 2px grid.
+pub const KOREAN_LINE_HEIGHT: f32 = 1.45;
+/// Reference body size of the scale (`ink-seal`'s `density.ui_font`).
+pub const TYPE_BODY: f32 = 14.;
+/// `(role, size, line height, weight)` at [`TYPE_BODY`] = 14: 12/18 · 14/22 · 14/22 · 16/24 · 22/32.
+pub const TYPE_SCALE: [(TypeRole, f32, f32, u16); 5] = [
+    (TypeRole::Meta, 12., 18., WEIGHT_REGULAR),
+    (TypeRole::Body, 14., 22., WEIGHT_REGULAR),
+    (TypeRole::Label, 14., 22., WEIGHT_STRONG),
+    (TypeRole::Title, 16., 24., WEIGHT_STRONG),
+    (TypeRole::Headline, 22., 32., WEIGHT_STRONG),
 ];
+/// Smallest text anywhere (the No-Shrink rule: density never pushes meta below this).
+pub const TYPE_MIN: f32 = 12.;
+/// One resolved step of the scale.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TypeStep {
+    pub size: f32,
+    pub line_height: f32,
+    pub weight: u16,
+}
+impl TypeRole {
+    pub const ALL: [Self; 5] = [
+        Self::Meta,
+        Self::Body,
+        Self::Label,
+        Self::Title,
+        Self::Headline,
+    ];
+    /// The step for a UI body size (the active theme font size): sizes keep their distance
+    /// from Body, Meta never drops below [`TYPE_MIN`], leading is ≥ 1.45 on the 2px grid.
+    pub fn at(self, body: f32) -> TypeStep {
+        let (_, size, _, weight) = TYPE_SCALE[self as usize];
+        let size = (body + size - TYPE_BODY).max(TYPE_MIN);
+        TypeStep {
+            size,
+            line_height: ((size * KOREAN_LINE_HEIGHT) / 2.).ceil() * 2.,
+            weight,
+        }
+    }
+    /// The step under the current GPUI theme font size (what `apply_theme` and pod-app set).
+    pub fn step(self, cx: &gpui_kit::App) -> TypeStep {
+        self.at(f32::from(
+            gpui_kit::component::theme::Theme::global(cx).font_size,
+        ))
+    }
+}
+impl TypeStep {
+    /// Size, line height and weight on any text-bearing element.
+    pub fn apply<E: gpui_kit::Styled>(self, el: E) -> E {
+        el.text_size(gpui_kit::px(self.size))
+            .line_height(gpui_kit::px(self.line_height))
+            .font_weight(gpui_kit::FontWeight(self.weight as f32))
+    }
+}
 pub const UI_FONTS: [&str; 4] = [
     "Segoe UI Variable Text",
     "Segoe UI",
@@ -147,4 +250,60 @@ pub fn elevation(level: usize, mode: Mode) -> Vec<gpui_kit::BoxShadow> {
         blur_radius: gpui_kit::px(blur),
         spread_radius: gpui_kit::px(0.),
     }]
+}
+
+#[cfg(test)]
+mod type_scale_tests {
+    use super::*;
+
+    /// W4 typeset: at most five steps and two weights, Korean leading ≥ 1.45, and the
+    /// W3 candidates at body 14 (Headline 22/600 · Title 16/600 · Label 14/600 · Body 14/400 · Meta 12/400).
+    #[test]
+    fn one_scale_five_steps_two_weights_korean_leading() {
+        let at14: Vec<_> = TypeRole::ALL.iter().map(|r| r.at(14.)).collect();
+        let got: Vec<_> = at14
+            .iter()
+            .map(|s| (s.size, s.line_height, s.weight))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                (12., 18., 400),
+                (14., 22., 400),
+                (14., 22., 600),
+                (16., 24., 600),
+                (22., 32., 600)
+            ]
+        );
+        for (i, (role, ..)) in TYPE_SCALE.iter().enumerate() {
+            assert_eq!(*role as usize, i, "table order is the enum order");
+        }
+        let mut weights: Vec<_> = TYPE_SCALE.iter().map(|s| s.3).collect();
+        weights.dedup();
+        weights.sort();
+        weights.dedup();
+        assert_eq!(weights, [WEIGHT_REGULAR, WEIGHT_STRONG]);
+        for body in [12., 13., 14., 15., 18., 24.] {
+            let steps: Vec<_> = TypeRole::ALL.iter().map(|r| r.at(body)).collect();
+            for s in &steps {
+                assert!(
+                    s.line_height / s.size >= KOREAN_LINE_HEIGHT,
+                    "{body}: {s:?}"
+                );
+                assert_eq!(s.line_height % 2., 0., "2px grid");
+                assert!(s.size >= TYPE_MIN, "no-shrink");
+            }
+            assert_eq!(steps[1].size, body, "Body is the UI size");
+            assert_eq!(
+                steps[1].size, steps[2].size,
+                "Label differs from Body by weight only"
+            );
+            assert!(steps[3].size > steps[1].size && steps[4].size > steps[3].size);
+        }
+        // quiet (13) keeps its meta at 12 and body at 13.
+        assert_eq!(
+            (TypeRole::Meta.at(13.).size, TypeRole::Body.at(13.).size),
+            (12., 13.)
+        );
+    }
 }

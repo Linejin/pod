@@ -20,7 +20,7 @@ pub use controls::{
 };
 pub use status::*;
 pub use theme::apply_theme;
-pub use tokens::{Mode, Tokens};
+pub use tokens::{Mode, Seal, StatusEmphasis, Tokens, TypeRole, TypeStep};
 
 #[cfg(test)]
 mod tests {

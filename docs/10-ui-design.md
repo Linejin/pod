@@ -907,7 +907,7 @@ hover100ms, press100ms, 펼치기/tooltip/menu opacity120ms, toast150ms, easing 
 | 01 정밀한 작업대 | `workbench` | Codex A (d4/tokens.json) | flat | 28 | 작업대 |
 | 02 한 작업에 집중 | `workbench` | 〃 | flat | 28 | 집중 레일 |
 | 03 응답 중심 관제 | `workbench` | 〃 | flat | 28 | 응답 대기열 |
-| **04 조용한 편집기 (기본)** | `quiet` | Claude A | flat | 28 | 작업대 |
+| 04 조용한 편집기 (W4 전 기본) | `quiet` | Claude A | flat | 28 | 작업대 |
 | 05 레이어형 | `layered` | Claude B | layered | 30 | 작업대 |
 | 06 관제형 | `mission` | Claude C | layered | 32 | 응답 대기열 |
 | 07 고밀도 편집기 | `dense` | 갤러리 dense | flat | 22, UI 12 | 고밀도+세부 열 |
@@ -922,17 +922,27 @@ hover100ms, press100ms, 펼치기/tooltip/menu opacity120ms, toast150ms, easing 
 | 16 조용한 편집기 · 보라 | `quiet-violet` | Claude A 변형 | flat | 28 | 작업대 |
 | 17 작업대 · 중립 회색 | `workbench-neutral` | Codex A 변형 | flat | 28 | 작업대 |
 | 18 작업대 · 녹청 | `workbench-green` | Codex A 변형 | flat | 28 | 작업대 |
+| **19 한지 위의 인주 (기본)** | `ink-seal` | W3 방향 A ([refine-2026-11](design/refine-2026-11/README.md)) | layered(간격 6, 반경 6/10/12) | 30, UI 14 | 작업대 |
 
-기본값은 **04 조용한 편집기**(두 디자이너의 공통 권장: 오래 봐도 피로가 적고 GPUI 비용이 가장 낮음). 01과 04는 구조가 같아 레이아웃을 바꾸지 않는다.
+기본값은 **19 한지 위의 인주**(`ink-seal`)다. 2026-11-30 G2에서 사용자가 W3 방향 A를 골랐고, W4에서 내장 스타일로 만들었다. 따뜻한 한지 면과 먹색 글자, 사람이 필요한 곳에만 인주 도장 하나를 쓴다([DESIGN.md](../DESIGN.md#overview)).
+- 새로 설치했거나 스타일을 고른 적이 없는 사용자가 이 기본값을 받는다. W4 전 설정 파일의 `"style": "quiet"`는 예전 기본값이 저장된 것이므로 고른 적 없음으로 읽는다(`settings.json`의 `style_rev`).
+- 다른 스타일을 고른 사용자는 그 스타일을 유지한다. `quiet`로 돌아가려면 설정 › 모양에서 04를 고른다. 그 뒤로는 유지된다.
+- 예전 기본값 04 조용한 편집기는 그대로 남는다. 01과 04는 구조가 같아 레이아웃을 바꾸지 않는다.
 
 ### D5.2 스타일 테마 파일
 
-- 내장 스타일은 `crates/pod-ui/themes/<id>.json` 하나씩. `python -I tools/themes/gen.py`가 위 디자인 토큰에서 생성한다(수작업 금지, 대비 보정은 gen.py의 `FIXES`에 이유와 함께).
+- 내장 스타일은 `crates/pod-ui/themes/<id>.json` 하나씩. `python -I tools/themes/gen.py`가 위 디자인 토큰에서 생성한다(수작업 금지, 대비 보정은 gen.py의 `FIXES`에 이유와 함께). 자동 보정도 이유와 함께 `FIXES.txt`에 남는다. 다시 실행해도 차이가 없어야 한다.
+- `ink-seal`(19)은 W3 사용자 테마 [theme.json](design/refine-2026-11/ink-seal/theme.json)의 다크·라이트를 그대로 쓴다. 고대비는 `quiet`의 순흑·순백 바탕에 쪽빛 강조와 인주 빨강만 얹은 전용 팔레트다. 강조색 5종(`accent_override`)은 한지 면에 맞춰 다시 계산한다.
 - 색 이름은 §D4.4 토큰 이름(`bg.canvas`, `text.muted`, `action.primary.bg` …)을 그대로 쓰고 샘플에 필요한 것만 추가: `bg.overlay`, `border.strong`, `focus.ring`, `diff.add.bg/fg`, `diff.del.bg/fg`, `terminal.selection`, `scrim`.
 - 팔레트: `dark`, `light` 필수, `hc-dark`/`hc-light` 선택(없으면 §D4.4 공용 고대비). Windows 고대비 또는 앱 고대비 미리보기에서 hc 팔레트를 쓴다.
 - 비색 토큰: `surface`(flat · layered · islands · mono), `density`(행·제목줄·탭·패널 머리·상태줄 높이, sidebar 폭, UI 글자), `radius`(control/card/overlay), `gap`(섬 간격), `shadow`(none/soft/raised), `icon_stroke`, `focus_width`, `accent_override`(강조색 바꾸기 허용 여부).
 - 사용자 테마: `%APPDATA%\Pod\themes\*.json`(테스트·캡처는 `POD_THEMES_DIR` 또는 `POD_APP_CONFIG_DIR\themes`). 같은 형식이며 `"extends": "<내장 id>"`로 일부만 덮을 수 있다. 잘못된 파일은 건너뛰고 설정에 이유를 보여 준다. 색은 `#RRGGBB`만 받고, 투명도가 있는 `#RRGGBBAA`는 `scrim`에만 쓴다(다른 토큰은 건너뛰고 이유 표시). 읽힌 사용자 테마라도 글자·컨트롤 대비가 AA에 못 미치면 설정 › 모양에 “대비 부족”으로 알린다(테마는 적용됨).
-- 바꾸면 재시작 없이 즉시 적용(토큰 → gpui-component Theme → 터미널 팔레트 → 편집기). 대비 테스트: 모든 내장 스타일 × 다크/라이트/고대비 × 허용된 강조색에서 글자 4.5:1, 아이콘·컨트롤 경계·focus 3:1. 실패는 테마에서 고친다.
+- 바꾸면 재시작 없이 즉시 적용(토큰 → gpui-component Theme → 터미널 팔레트 → 편집기).
+- **대비 시험(B24, W4):** `crates/pod-ui/tests/theme_keys.rs`와 `pod_ui::themes::contrast_pairs`가 같은 목록을 쓴다. gen.py `pairs()`도 같다. 모든 내장 스타일 × dark·light·hc-dark·hc-light × 허용 강조색이 대상이다. 실패는 테마에서 고친다.
+  - 글자(`text.primary`·`secondary`·`muted`, `accent.fg`, 상태 `*.fg`) 4.5:1. 바탕은 canvas, chrome, surface, raised, overlay, hover, selected, pressed의 8개 면이다. 상태 글자는 자기 `*.bg` 위에서도 4.5:1이다. 주 버튼 글자는 세 채움 위 4.5:1.
+  - `border.control`, `focus.ring`은 같은 8개 면 위 3:1.
+  - `action.primary.bg`는 canvas, chrome, surface, raised, overlay 위 3:1. hover·selected·pressed는 행 상태 면이라 그 위에 주 버튼을 그리지 않으므로 검사하지 않는다(코디네이터 결정 2026-11-30). 버튼의 hover·pressed 채움도 짧은 상태라 검사하지 않고, 그 위 글자만 4.5:1로 검사한다.
+  - W4 보정: 글자·경계·focus는 바탕에서 멀어지는 쪽으로, 주 버튼은 글자 4.5:1 안에서 3:1이 될 때까지 옮긴다. `workbench`·`workbench-green` 다크는 흰 글자 버튼이 들어갈 자리가 없어 `bg.raised`·`bg.overlay`를 한 단계 어둡게 했다(`FIXES`).
 
 ### D5.3 사용자 선택(설정 › 모양, 명령 팔레트 “테마: …”)
 
@@ -1048,3 +1058,19 @@ hover100ms, press100ms, 펼치기/tooltip/menu opacity120ms, toast150ms, easing 
 - **사용자 바꾸기**: 테마 폴더의 `agents\<id>.svg`(`claude`, `codex`, `gemini`, `aider`, `agent`, `shell`). 64KB 이하, 스크립트·`href`·이미지 금지, 한 색 mask로 같은 토큰 색을 칠한다. 잘못된 파일은 테마 오류와 함께 설정에 보인다. 기본 제공 파일은 없다.
 - **후속 레이아웃**(리뷰 중심·고밀도): `agent_kind::identify_in` + `mark_el(place, kind, size)` / `stack_el`을 호출하면 된다(접근 이름·테스트 표식 포함).
 - 캡처: `crates/pod-app/qa/agent-marks/`.
+
+### D5.12 글자 단계 (W4)
+
+2026-11-30 W4에서 글자 단계를 하나로 정했다. §D4.4의 type 행과 §D4.6의 대화상자·빈 화면 제목 18/26, 그리고 예전 `tokens.rs` `TYPE`(20/28, 28/36 포함 6단계)을 대신한다. 코드는 `pod_ui::TypeRole`·`TypeStep`(`crates/pod-ui/src/tokens.rs`)이고, 쓰는 법은 [DESIGN.md › 글자 단계](../DESIGN.md#글자-단계-typerole)에 있다.
+
+| 역할 | 본문 14 기준 (`ink-seal`) | 본문 13 (`quiet`) | 규칙 |
+|---|---|---|---|
+| Meta | 12/18 · 400 | 12/18 · 400 | Body − 2, 최소 12 |
+| Body | 14/22 · 400 | 13/20 · 400 | UI 본문 크기 |
+| Label | 14/22 · 600 | 13/20 · 600 | Body와 같은 크기, 굵기만 다름 |
+| Title | 16/24 · 600 | 15/22 · 600 | Body + 2 |
+| Headline | 22/32 · 600 | 21/32 · 600 | Body + 8 |
+
+- 5단계, 굵기 2개(400·600). 줄 높이는 크기 × 1.45 이상을 2px 격자로 올린다(한국어).
+- UI 본문 크기는 스타일 `density.ui_font`와 사용자 글자 크기로 정해진다. 단계는 그 크기를 따라 함께 움직인다.
+- W4는 토큰만 정했다. 예전 `TYPE`을 쓰는 코드는 없었으므로 옮긴 호출부는 없다. 화면은 W5–W7이 이 이름으로 바꾼다.

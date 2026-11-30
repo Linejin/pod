@@ -10,12 +10,13 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 이 문서는 impeccable `document`(scan 모드)로 현재 기본 디자인을 기록한다.
 
 **기록 대상**
-- **기존 디자인(incumbent world):** 지금 기본값인 **`quiet` · 프리셋 04 조용한 편집기**다([docs/10 §D5.1](docs/10-ui-design.md#d51-두-축)).
-- **새 방향:** 2026-11-30 UI 정리(W3)에서 정한다. 정하고 나면 이 문서를 다시 만든다.
+- **기본 디자인:** **`ink-seal` · 프리셋 19 한지 위의 인주**다. G2(2026-11-30)에서 고르고 W4에서 내장 스타일과 기본값으로 만들었다([docs/10 §D5.1](docs/10-ui-design.md#d51-두-축)).
+- **기존 디자인(incumbent world):** W4 전의 기본값 **`quiet` · 프리셋 04 조용한 편집기**다. 그대로 고를 수 있고, 아래 Overview의 묘사와 약점은 이 디자인의 기록이다.
+- **W5–W7 계약:** 화면 작업이 쓸 토큰 이름은 [W5–W7 토큰 계약](#w5w7-토큰-계약)에 있다.
 - **제품 맥락:** [PRODUCT.md](PRODUCT.md)
 
 **값의 정본** (이 문서는 값을 다시 적지 않는다)
-- **색, 면 모델, 밀도, 반경, 그림자, 선 굵기:** [`crates/pod-ui/themes/quiet.json`](crates/pod-ui/themes/quiet.json)
+- **색, 면 모델, 밀도, 반경, 그림자, 선 굵기:** 기본 [`crates/pod-ui/themes/ink-seal.json`](crates/pod-ui/themes/ink-seal.json), 기존 [`quiet.json`](crates/pod-ui/themes/quiet.json)
   - 다른 스타일은 같은 폴더의 `*.json`이다.
   - 생성기는 `tools/themes/gen.py`이고, 대비 보정 기록은 [`FIXES.txt`](crates/pod-ui/themes/FIXES.txt)다.
 - **토큰 이름, 공용 간격·글자·아이콘·모션 계약:** [docs/10 §D4.4](docs/10-ui-design.md#d44-정확한-토큰), [§D4.7](docs/10-ui-design.md#d47-모션)
@@ -113,7 +114,7 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 - **Title:** 섹션 제목.
 - **Headline:** 대화상자와 빈 화면 제목.
 - **글자 크기:** `quiet`의 UI 기본 글자 크기는 테마 `density.ui_font`가 정한다. 밀도 설정으로 바뀐다.
-- **미결(W4):** 코드와 문서의 글자 단계가 다르다.
+- **해결(W4):** 예전에는 코드와 문서의 글자 단계가 달랐다. 아래 세 줄은 그 기록이고, 지금의 단계는 [글자 단계](#글자-단계-typerole)와 [docs/10 §D5.12](docs/10-ui-design.md#d512-글자-단계-w4)다.
   - `tokens.rs`의 `TYPE`에는 20/28과 28/36 두 단계가 있다. D4.4에는 없다.
   - D4.4와 D4.6이 대화상자·빈 화면 제목에 쓰는 18/26은 `TYPE`에 없다.
   - 그래서 Headline 역할의 값이 둘 중 무엇인지 정해지지 않았다. W4에서 맞춘다.
@@ -195,6 +196,64 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 - 대화상자와 오버레이는 overlay 반경과 떠 있는 면을 쓴다.
 - focus 복귀는 `FocusStack`/`FocusReturn`이 맡는다.
 
+## W5–W7 토큰 계약
+
+W4(2026-11-30)가 정한 이름이다. W5–W7은 값이 아니라 이 이름을 쓴다. 값의 정본은 테마 JSON과 `tokens.rs`다.
+
+### 글자 단계 (`TypeRole`)
+`pod_ui::TypeRole`의 다섯 단계와 굵기 둘(`WEIGHT_REGULAR` 400, `WEIGHT_STRONG` 600)만 쓴다. 크기는 UI 본문 크기를 따라간다. 본문 크기는 테마 `density.ui_font`와 사용자 글자 크기로 정해진다. `TypeRole::step(cx)`가 현재 크기의 값을, `TypeStep::apply(el)`가 크기·줄 높이·굵기를 함께 준다.
+
+| 역할 | 쓰는 곳 | 본문 14(`ink-seal`) | 본문 13(`quiet`) |
+|---|---|---|---|
+| `TypeRole::Meta` | 시간, 개수, 보조 문구, 상태 표시줄 | 12/18 · 400 | 12/18 · 400 |
+| `TypeRole::Body` | 본문, 설명 | 14/22 · 400 | 13/20 · 400 |
+| `TypeRole::Label` | 작업 이름, 필드 이름, 선택된 분절 | 14/22 · 600 | 13/20 · 600 |
+| `TypeRole::Title` | 섹션·패널 제목 | 16/24 · 600 | 15/22 · 600 |
+| `TypeRole::Headline` | 대화상자·빈 화면 제목 | 22/32 · 600 | 21/32 · 600 |
+
+- 각 단계는 Body와의 크기 차이를 지킨다(Meta −2, Title +2, Headline +8). Meta는 12 아래로 내려가지 않는다(No-Shrink).
+- 줄 높이는 크기 × 1.45 이상을 2px 격자로 올린 값이다. 한국어 받침과 겹침을 위해 1.45를 넘긴다.
+- 위계는 크기 대비(14 → 16 → 22)와 굵기 대비(400/600) 두 축으로 만든다. 세 번째 굵기나 여섯 번째 크기를 더하지 않는다.
+- D4.4·D4.6의 18/26(대화상자·빈 화면 제목)과 옛 `TYPE`의 20/28·28/36은 `Headline` 하나로 바뀐다.
+
+### 반경
+`pod_ui::themes::metrics().radius`의 세 값만 쓴다.
+- `radius.control`: 단추, 입력, 분절, 배지. `ink-seal` 6, `quiet` 4.
+- `radius.card`: 패널, 카드, 배너. `ink-seal` 10, `quiet` 6.
+- `radius.overlay`: 메뉴, 팔레트, 대화상자, 토스트. `ink-seal` 12, `quiet` 8.
+- dock은 각지다(0). 장식용 알약 모양은 쓰지 않는다.
+
+### 면 단계
+아래로 갈수록 앞에 뜬다. 한 화면에서 같은 층의 면을 겹치지 않는다(카드 안 카드 금지).
+1. `bg.canvas`: 틀. `layered`에서 패널 사이 간격과 창 테두리다.
+2. `bg.chrome` = `bg.surface`: 사이드바, dock, 제목줄, 상태 표시줄, 에이전트 창, 보드. `ink-seal`에서 둘은 같은 한지색이다(W3 2차).
+3. `bg.raised`: 선택된 분절 칸, 면 안의 한 단계 뜬 블록.
+4. `bg.overlay`: 메뉴, 팔레트, 대화상자, 토스트.
+- 상호작용 면: `bg.hover`, `bg.pressed`, `bg.selected`는 층이 아니라 상태다.
+
+### 상태 강조 (`StatusEmphasis`)
+`Tokens::status_fg(emphasis)`가 표시와 문구의 색을 준다.
+- `StatusEmphasis::Calm` (작업 중, 대기, 미확인): 선으로 그린 표시. `text.secondary`, 보통 굵기.
+- `StatusEmphasis::Settled` (완료, 종료): 가라앉은 회색. `text.muted`, 보통 굵기.
+- `StatusEmphasis::Attention` (승인 필요, 오류): 인주 도장. 채운 표시와 굵은 문구.
+
+### 주의 색 역할: 인주 (`Seal`)
+`Tokens::seal()`은 `fill`(`danger.fg`)과 그 위 글리프 `glyph`(`bg.surface`)를 준다. 화면에서 채도가 높은 표시는 이 도장뿐이다. 글리프 대비 4.5:1과 모든 면 위 채움 3:1은 `theme_keys.rs`가 모든 내장 스타일에서 검사한다.
+
+**The Shape-And-Word Rule (G2 조건).** 승인 필요와 오류는 같은 인주색을 쓴다. 그래서 색으로 둘을 가르지 않는다.
+- 모양이 다르다: 승인 필요는 방패(`ShieldQuestion`), 오류는 팔각형(`OctagonX`).
+- 문구가 다르다: "승인 필요"와 "오류"를 늘 글자로 함께 쓴다.
+- 접근 이름도 서로 다른 문구를 가진다. 색만 바꾼 변형으로 둘을 구분하면 안 된다.
+
+### 대비 계약 (B24)
+`crates/pod-ui/tests/theme_keys.rs`가 모든 내장 스타일 × dark·light·hc-dark·hc-light × 허용 강조색에서 검사한다. 실패는 `gen.py`에서 고친다.
+- 글자(`text.primary`·`secondary`·`muted`, `accent.fg`, 상태 `*.fg`): canvas, chrome, surface, raised, overlay, hover, selected, pressed 위 4.5:1. 주 버튼 글자는 세 채움(기본·hover·pressed) 위 4.5:1.
+- `border.control`, `focus.ring`: 같은 8개 면 위 3:1.
+- `action.primary.bg`: canvas, chrome, surface, raised, overlay 위 3:1.
+  - hover·selected·pressed 위에서는 검사하지 않는다. 이 셋은 행 상태 면이고, 그 위에 주 버튼을 그리지 않는다.
+  - 버튼 자체의 hover·pressed 채움도 검사하지 않는다. 짧은 상태이고, 그 위 글자는 4.5:1로 검사한다.
+  - 흰 글자 버튼이 4.5:1 글자와 3:1 채움을 함께 맞추려면 채움 휘도가 좁은 범위(약 0.16–0.18)에 있어야 한다. 그래서 면 단계를 바꿀 때 raised·overlay를 너무 밝게 두지 않는다.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -209,4 +268,5 @@ description: 여러 코딩 에이전트를 띄우고, 지켜보고, 검토해서
 - **Don't** 카드 안에 카드를 겹치지 않는다. 내용이 없는 외곽선 상자도 두지 않는다.
 - **Don't** 정보를 늘리려고 글자를 줄이지 않는다.
 - **Don't** 테마 JSON을 손으로 고치거나, 화면 코드에 hex 색을 박지 않는다.
-- **Don't** `quiet`을 없애거나 덮어쓰지 않는다. 계획안은 새 기본 테마를 별도 스타일로 추가하는 것이다(G2에서 확정).
+- **Don't** `quiet`을 없애거나 덮어쓰지 않는다. 새 기본 `ink-seal`은 별도 스타일(19)이고, `quiet`(04)은 그대로 고를 수 있다.
+- **Don't** 승인 필요와 오류를 색만으로 구분하지 않는다. 모양과 문구가 다르다([Shape-And-Word Rule](#주의-색-역할-인주-seal)).
