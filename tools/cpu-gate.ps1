@@ -1,10 +1,10 @@
 # Wait for CPU headroom before a heavy step (cargo build/test, app runs).
 #
-#   & C:\ai\ide\tools\cpu-gate.ps1                 # defaults: 1-min avg < 70%, < 2 cargo processes
-#   & C:\ai\ide\tools\cpu-gate.ps1 -MaxPct 60 -MaxCargo 1
+#   & tools/cpu-gate.ps1                 # defaults: 1-min avg < 70%, < 2 cargo processes
+#   & tools/cpu-gate.ps1 -MaxPct 60 -MaxCargo 1
 #
-# Reads the status written by tools/cpu-governor.ps1. If the governor is not
-# running (no fresh status), it measures CPU itself. Gives up waiting after
+# Reads the status written by tools/cpu-governor.ps1 when -StatusPath or
+# $env:POD_CPU_STATUS names it. Without a fresh status it measures CPU itself. Gives up waiting after
 # -TimeoutMin and proceeds with a warning, so work is delayed, never blocked forever.
 # Exit code is always 0.
 param(
@@ -12,7 +12,7 @@ param(
   [int]$MaxCargo = 2,
   [int]$TimeoutMin = 30,
   [int]$PollSec = 10,
-  [string]$StatusPath = "C:\ai\pod-target\cpu\status.json"
+  [string]$StatusPath = $env:POD_CPU_STATUS
 )
 $ErrorActionPreference = "SilentlyContinue"
 # Count cargo builds, but not the background `cargo check` that an editor's
@@ -36,7 +36,7 @@ $deadline = (Get-Date).AddMinutes($TimeoutMin)
 $waited = $false
 while ($true) {
   $s = $null
-  if (Test-Path $StatusPath) {
+  if ($StatusPath -and (Test-Path $StatusPath)) {
     $s = Get-Content $StatusPath -Raw | ConvertFrom-Json
     if ($s -and ((Get-Date) - [datetime]$s.time).TotalSeconds -gt 30) { $s = $null }  # stale
   }
