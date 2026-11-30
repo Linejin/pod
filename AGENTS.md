@@ -35,6 +35,37 @@ integration, build, or verification changes the handoff.
   evidence, and remaining risks. The coordinator updates the affected central
   docs at integration.
 
+## Cleaning up finished worktrees
+
+The coordinator removes a finished worker or evaluator worktree as soon as its
+work is settled. The user's standing instruction (2026-11-30) is that no
+separate confirmation is needed. A worktree is finished when all of these hold:
+
+- The worker reported `worker_done`, and no agent or process it started is
+  still running in that worktree.
+- `git status --porcelain` is empty.
+- One of these is true: its commits are in `development` (merged or
+  patch-equivalent per `git cherry`); it never committed (QA or verification
+  only); or it is an evaluator whose verdict is recorded in the loop ledger.
+
+Cleanup steps:
+
+1. Copy the evidence from `target/qa` to
+   `pod-improvements/target/qa-archive/<worktree>/`. Keep only reports, verdicts,
+   captures, logs and scripts (`md`, `json`, `png`, `log`, `txt`, `jsonl`,
+   `html`, `csv`, `ps1`, `py`). Drop copied binaries; their hashes stay in the
+   reports.
+2. Remove the worktree with `orca worktree rm --worktree path:<path>`. Keep the
+   branch. Delete branches only when the user asks.
+3. Confirm that the folder is gone, run `git worktree prune`, and record in
+   `docs/25-improvement-execution.md` the removed worktrees and the evidence
+   location (a row in an existing cleanup section is enough).
+
+Never remove the integration worktree (`pod-improvements`), the runtime build
+(`pod-development-build`), the original checkout, or a worktree with
+uncommitted or unintegrated work. For those, list them for the user instead.
+Do the cleanup at each integration point, not in a later batch.
+
 ## Before implementing a feature
 
 Use the [feature scope review](CONTRIBUTING.md#기능-구현-전-검토) before editing code or dispatching a worker. Record the user's expected workflow, the adjacent behavior you considered, what this change covers, and what you are deferring with reasons. Carry the decisions into the Task or existing design notes, the acceptance checks, and the completion review.
