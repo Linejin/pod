@@ -1346,7 +1346,13 @@ fn smoke_mock_app_server_documented_flow_only() {
     );
     assert!(log.lines().any(|l| l == "args app-server"), "{log}");
     let cwd_line = log.lines().find_map(|l| l.strip_prefix("cwd ")).unwrap();
-    assert_eq!(Path::new(cwd_line), cwd.as_path(), "Pod-owned neutral cwd");
+    // Canonicalize both: TEMP can be an 8.3 short path (CI: RUNNER~1) while
+    // PowerShell reports the long form of the same directory.
+    assert_eq!(
+        std::fs::canonicalize(cwd_line).unwrap(),
+        std::fs::canonicalize(&cwd).unwrap(),
+        "Pod-owned neutral cwd"
+    );
     let _ = std::fs::remove_dir_all(&d);
 }
 
