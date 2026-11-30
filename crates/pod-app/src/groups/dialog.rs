@@ -129,7 +129,7 @@ impl Workspace {
                     .gap_2()
                     .child(div().w(px(80.)).text_sm().child(title))
                     .child(
-                        Button::new((id, 0usize))
+                        Button::new((id, 0usize)).ghost()
                             .label("−")
                             .accessibility_label(copy::decrease(title))
                             .compact()
@@ -150,7 +150,7 @@ impl Workspace {
                             .child(n.to_string()),
                     )
                     .child(
-                        Button::new((id, 1usize))
+                        Button::new((id, 1usize)).ghost()
                             .label("+")
                             .accessibility_label(copy::increase(title))
                             .compact()
@@ -215,7 +215,7 @@ impl Workspace {
                 check.clone(),
             );
             dialog
-                .title(form::title(crate::strings::NEW_GROUP_FAN_OUT_ONE_PROMPT_TO_SEVERAL_AGENTS, cx))
+                .bg(form::sheet()).title(form::title(crate::strings::NEW_GROUP_FAN_OUT_ONE_PROMPT_TO_SEVERAL_AGENTS, cx))
                 .w(px(640.))
                 .child(
                     form::grid()
@@ -304,13 +304,13 @@ impl GroupPanel {
         let delete_branch = Rc::new(Cell::new(false));
         let me = cx.entity().downgrade();
         let group = self.group_id.clone();
-        window.open_dialog(cx, move |dialog: Dialog, _, _| {
+        window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let t = tokens();
             let (r, d) = (remove.get(), delete_branch.get());
             let (rc, dc) = (remove.clone(), delete_branch.clone());
             let (me_ok, task_ok, rm_ok, del_ok) = (me.clone(), task.clone(), remove.clone(), delete_branch.clone());
             dialog
-                .title(crate::tr!(PICK_TASK_AS_THE_WINNER; task;))
+                .bg(form::sheet()).title(form::title(crate::tr!(PICK_TASK_AS_THE_WINNER; task;), cx))
                 .w(px(560.))
                 .child(
                     div()
@@ -344,10 +344,7 @@ impl GroupPanel {
                         }),
                 )
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
+                    form::footer()
                         .child(Button::new("pick-cancel").label(crate::strings::CANCEL).ghost().on_click(|_, window, cx| window.close_dialog(cx)))
                         .child(Button::new("pick-ok").label(crate::strings::PICK_WINNER).primary().on_click(move |_, window, cx| {
                             window.close_dialog(cx);
@@ -368,11 +365,11 @@ impl GroupPanel {
         cx: &mut Context<Self>,
     ) {
         let me = cx.entity().downgrade();
-        window.open_dialog(cx, move |dialog: Dialog, _, _| {
+        window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let t = tokens();
             let (me_ok, task_ok) = (me.clone(), task.clone());
             dialog
-                .title(crate::strings::PODD_KEPT_SOME_MEMBERS)
+                .bg(form::sheet()).title(form::title(crate::strings::PODD_KEPT_SOME_MEMBERS, cx))
                 .w(px(600.))
                 .child(
                     div()
@@ -390,10 +387,7 @@ impl GroupPanel {
                         .child(crate::strings::REMOVING_ANYWAY_DELETES_THEIR_WORKTREES_WITH_UNCOMMITTED_CHANGES_),
                 )
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
+                    form::footer()
                         .child(Button::new("force-keep").label(crate::strings::KEEP_THEM).ghost().on_click(|_, window, cx| window.close_dialog(cx)))
                         .child(Button::new("force-rm").label(crate::strings::REMOVE_ANYWAY).danger().on_click(move |_, window, cx| {
                             window.close_dialog(cx);

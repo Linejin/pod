@@ -16,6 +16,8 @@ pub const SPLIT: &str = "나란히";
 pub const SIDE_BY_SIDE_NEEDS_A_WIDE_PANEL_HIDE_FILES_COMMENTS: &str =
     "나란히 보기 (넓은 패널 필요 · 파일/의견을 숨겨보세요)";
 pub const INLINE: &str = "한 줄로";
+/// Accessible name of the 나란히 / 한 줄로 segmented control (W7).
+pub const DIFF_VIEW: &str = "diff 보기";
 pub const EXPAND: &str = "펼치기";
 pub const COLLAPSE: &str = "접기";
 pub const SHOW_OR_FOLD_UNCHANGED_LINES: &str = "변경 없는 줄 펼치기·접기";

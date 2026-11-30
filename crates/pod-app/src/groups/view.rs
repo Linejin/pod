@@ -46,7 +46,7 @@ impl GroupPanel {
                             let task = w.clone();
                             d.child(div().px_2().py_1().rounded_sm().bg(tc(t.success_bg)).child(pod_ui::icon_text(pod_ui::Icon::CircleCheck, t.success_fg, crate::tr!(WINNER_W; w;)))).child(
                                 // P6: the winner goes on to a pull request (docs/15).
-                                Button::new("grp-winner-pr")
+                                Button::new("grp-winner-pr").ghost()
                                     .label(crate::pr_panel::s::CREATE_PR_FOR_WINNER)
                                     .xsmall()
                                     .tooltip(crate::pr_panel::s::CREATE_PR_FOR_WINNER_TIP)
@@ -369,7 +369,7 @@ impl GroupPanel {
                     .gap_1()
                     .pt_1()
                     .child(
-                        Button::new(SharedString::from(format!("grp-term-{}", m.task)))
+                        Button::new(SharedString::from(format!("grp-term-{}", m.task))).ghost()
                             .label(crate::strings::TERMINALS)
                             .compact()
                             .disabled(m.removed)
@@ -379,7 +379,7 @@ impl GroupPanel {
                             })),
                     )
                     .child(
-                        Button::new(SharedString::from(format!("grp-rev-{}", m.task)))
+                        Button::new(SharedString::from(format!("grp-rev-{}", m.task))).ghost()
                             .label(crate::strings::REVIEW_284)
                             .compact()
                             .disabled(m.removed)

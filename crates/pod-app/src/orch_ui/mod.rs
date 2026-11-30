@@ -28,7 +28,7 @@ mod settings;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use gpui_kit::component::button::Button;
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::*;
 use podd::protocol::{self as p, CleanupCandidate, OrchSettings};
 
@@ -273,7 +273,7 @@ pub(crate) fn settings_link(ws: &WeakEntity<Workspace>, _cx: &mut App) -> AnyEle
         .border_color(rgb(t.border_subtle))
         .child(div().w(px(110.)).flex_shrink_0().child(s::SETTINGS))
         .child(
-            Button::new("open-orch-settings")
+            Button::new("open-orch-settings").ghost()
                 .label(s::OPEN_SETTINGS_PAGE)
                 .compact()
                 .accessibility_label(format!(

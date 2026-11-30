@@ -65,14 +65,6 @@ impl ReviewPanel {
                 .tooltip(tip)
                 .accessibility_label(name)
         };
-        let segment = |id: &'static str, glyph: pod_ui::Icon, label: &'static str, on: bool| {
-            Button::new(id)
-                .icon(pod_ui::kit_icon(glyph))
-                .label(label)
-                .small()
-                .ghost()
-                .when(on, |b| gpui_kit::component::Selectable::selected(b, true))
-        };
         div()
             .flex()
             .flex_wrap()
@@ -116,31 +108,31 @@ impl ReviewPanel {
                 )
             })
             .child(div().flex_1())
-            // Segmented "나란히 / 한 줄로": neutral selected face, no filled accent.
-            .child(
-                pod_ui::segmented(crate::theme::mode())
-                    .child(
-                        segment(
-                            "rv-split",
-                            pod_ui::Icon::Columns2,
-                            crate::strings::SPLIT,
-                            self.split,
-                        )
-                        .tooltip(
-                            crate::strings::SIDE_BY_SIDE_NEEDS_A_WIDE_PANEL_HIDE_FILES_COMMENTS,
-                        )
-                        .on_click(cx.listener(|p, _, _, cx| p.set_split(true, cx))),
+            // "나란히 / 한 줄로": the shared W5 segmented control (tabs: it switches the view
+            // below; Left/Right/Home/End move it). The side-by-side hint is its tooltip.
+            .child({
+                let me = cx.entity().downgrade();
+                pod_ui::SegmentedControl::new(
+                    "rv-view",
+                    crate::strings::DIFF_VIEW,
+                    [
+                        pod_ui::Segment::new(crate::strings::SPLIT)
+                            .icon(pod_ui::Icon::Columns2),
+                        pod_ui::Segment::new(crate::strings::INLINE).icon(pod_ui::Icon::Rows2),
+                    ],
+                )
+                .selected(if self.split { 0 } else { 1 })
+                .tabs()
+                .render(crate::theme::mode(), move |i, _, cx| {
+                    let _ = me.update(cx, |p, cx| p.set_split(i == 0, cx));
+                })
+                .tooltip(|window, cx| {
+                    gpui_kit::component::tooltip::Tooltip::new(
+                        crate::strings::SIDE_BY_SIDE_NEEDS_A_WIDE_PANEL_HIDE_FILES_COMMENTS,
                     )
-                    .child(
-                        segment(
-                            "rv-unified",
-                            pod_ui::Icon::Rows2,
-                            crate::strings::INLINE,
-                            !self.split,
-                        )
-                        .on_click(cx.listener(|p, _, _, cx| p.set_split(false, cx))),
-                    ),
-            )
+                    .build(window, cx)
+                })
+            })
             .child(
                 Button::new("rv-collapse")
                     .icon(pod_ui::kit_icon(pod_ui::Icon::ChevronsUpDown))

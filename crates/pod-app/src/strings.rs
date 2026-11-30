@@ -129,7 +129,7 @@ pub use workspace::{
 #[cfg(test)]
 pub use workspace::{FUZZY_QUERY, FUZZY_SAMPLE};
 // W7: settings preset gallery and the review comment check box.
-pub use review::INCLUDE_IN_SEND;
+pub use review::{DIFF_VIEW, INCLUDE_IN_SEND};
 pub use workspace::{
     PRESET_DEFAULT, PRESET_GROUP_DEFAULT, PRESET_GROUP_LAYOUTS, PRESET_GROUP_QUIET,
     PRESET_GROUP_SURFACES, PRESET_GROUP_WORKBENCH,

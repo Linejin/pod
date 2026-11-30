@@ -327,7 +327,7 @@ fn stuck_wake(
     if let Some(term) = st.terminal.clone() {
         let (w, stuck) = (ws.clone(), st.clone());
         actions = actions.child(
-            Button::new(id("retry"))
+            Button::new(id("retry")).ghost()
                 .label(s::WAKE_RETRY)
                 .compact()
                 .loading(busy)
@@ -336,7 +336,7 @@ fn stuck_wake(
         );
         let w = ws.clone();
         actions = actions.child(
-            Button::new(id("open"))
+            Button::new(id("open")).ghost()
                 .label(s::OPEN_TERMINAL)
                 .compact()
                 .accessibility_label(format!("{who} {}", s::OPEN_TERMINAL))

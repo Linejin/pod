@@ -31,6 +31,11 @@ pub(crate) mod form {
     pub(crate) fn title(text: impl Into<SharedString>, cx: &App) -> Div {
         TypeRole::Headline.step(cx).apply(div()).child(text.into())
     }
+    /// The dialog sheet: the overlay layer (DESIGN.md 면 단계 4). The toolkit dialog
+    /// would paint `bg.canvas`, on which the shared segmented track disappears.
+    pub(crate) fn sheet() -> Rgba {
+        rgb(crate::theme::tokens().bg_overlay)
+    }
     /// The column of fields.
     pub(crate) fn grid() -> Div {
         div().flex().flex_col().gap(px(SPACE[4]))
@@ -83,7 +88,7 @@ pub(crate) fn browse_button(
     input: Entity<InputState>,
     error: Rc<RefCell<String>>,
 ) -> Button {
-    Button::new(id)
+    Button::new(id).ghost()
         .label(crate::strings::BROWSE)
         .disabled(disabled)
         .on_click(move |_, window, cx| {
@@ -129,7 +134,7 @@ impl Workspace {
         window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let (ws_ok, id_ok) = (ws.clone(), id.clone());
             dialog
-                .title(form::title(crate::strings::KILL_TERMINAL, cx))
+                .bg(form::sheet()).title(form::title(crate::strings::KILL_TERMINAL, cx))
                 .w(px(460.))
                 .child(form::body(body.clone(), cx))
                 .footer(
@@ -171,7 +176,7 @@ impl Workspace {
             }
             let (ws_ok, id_ok, input_ok) = (ws.clone(), id.clone(), input.clone());
             dialog
-                .title(form::title(crate::tr!(RENAME_ID; id;), cx))
+                .bg(form::sheet()).title(form::title(crate::tr!(RENAME_ID; id;), cx))
                 .w(px(420.))
                 .child(Input::new(&input))
                 .footer(
@@ -245,7 +250,7 @@ impl Workspace {
                 custom.clone(),
             );
             dialog
-                .title(form::title(crate::strings::NEW_TERMINAL, cx))
+                .bg(form::sheet()).title(form::title(crate::strings::NEW_TERMINAL, cx))
                 .w(px(520.))
                 .child(
                     form::grid()
@@ -521,7 +526,7 @@ impl Workspace {
             let recover_path = recover.borrow().clone().filter(|_| !is_local && local_ok);
             let blocked = is_local && !local_ok;
             dialog
-                .title(form::title(crate::strings::NEW_TASK, cx))
+                .bg(form::sheet()).title(form::title(crate::strings::NEW_TASK, cx))
                 .w(px(560.))
                 .child(
                     // W7 form grid: Label over control, Meta help under it, one rhythm.
@@ -543,7 +548,7 @@ impl Workspace {
                             );
                             d.child(
                                 div().qa_id(|| "task-switch-local".into()).child(
-                                    Button::new("task-switch-local")
+                                    Button::new("task-switch-local").ghost()
                                         .label(crate::strings::SWITCH_TO_LOCAL_FOLDER)
                                         .on_click(move |_, window, cx| {
                                             local.set(true);
@@ -753,7 +758,7 @@ impl Workspace {
         window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let review = ws.upgrade().is_some_and(|w| w.read(cx).caps.review);
             let Some(task) = ws.upgrade().and_then(|w| w.read(cx).task(&id).cloned()) else {
-                return dialog.title(form::title(crate::tr!(TASK_ID; id;), cx)).child(crate::strings::THIS_TASK_NO_LONGER_EXISTS);
+                return dialog.bg(form::sheet()).title(form::title(crate::tr!(TASK_ID; id;), cx)).child(crate::strings::THIS_TASK_NO_LONGER_EXISTS);
             };
             let row = |k: &'static str, v: String| {
                 div()
@@ -767,7 +772,7 @@ impl Workspace {
             let (ws_rm, id_rm, del_cell) = (ws.clone(), id.clone(), delete_branch.clone());
             let cell = delete_branch.clone();
             dialog
-                .title(form::title(crate::tr!(TASK; ; task.id), cx))
+                .bg(form::sheet()).title(form::title(crate::tr!(TASK; ; task.id), cx))
                 .w(px(600.))
                 .child(
                     div()
@@ -915,7 +920,7 @@ impl Workspace {
         window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let (ws_ok, id_ok) = (ws.clone(), id.clone());
             dialog
-                .title(form::title(crate::strings::PODD_REFUSED_TO_REMOVE_THE_TASK, cx))
+                .bg(form::sheet()).title(form::title(crate::strings::PODD_REFUSED_TO_REMOVE_THE_TASK, cx))
                 .w(px(520.))
                 .child(
                     div()
@@ -977,7 +982,7 @@ impl Workspace {
         window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let (ws_ok, id_ok) = (ws.clone(), id.clone());
             dialog
-                .title(form::title(crate::strings::REMOVE_TASK_CONFIRM_TITLE, cx))
+                .bg(form::sheet()).title(form::title(crate::strings::REMOVE_TASK_CONFIRM_TITLE, cx))
                 .w(px(560.))
                 .child(
                     div()
@@ -1044,7 +1049,7 @@ impl Workspace {
         window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let (ws_save, ws_quit) = (ws.clone(), ws.clone());
             dialog
-                .title(form::title(crate::strings::UNSAVED_FILES_TITLE, cx))
+                .bg(form::sheet()).title(form::title(crate::strings::UNSAVED_FILES_TITLE, cx))
                 .w(px(560.))
                 .child(form::body(body.clone(), cx))
                 .footer(
