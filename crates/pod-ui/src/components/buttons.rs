@@ -70,14 +70,14 @@ pub enum ButtonKind {
 }
 impl ButtonKind {
     pub const ALL: [Self; 3] = [Self::Primary, Self::Ghost, Self::Danger];
-    /// The kind for a legacy semantic tone: danger stays danger, success (approve, confirm)
-    /// is the primary action, everything else (info included) is ghost, so a group of
-    /// legacy tones never shows two primaries. Call sites that need another primary pass
-    /// [`ButtonKind::Primary`] explicitly.
+    /// The kind for a legacy semantic tone: danger stays danger, success and info (approve,
+    /// send, add: the screen's main action) are primary, everything else is ghost. Screens
+    /// use one of Success/Info per view, so "one primary per screen" holds; a view that
+    /// needs both passes [`ButtonKind`] explicitly instead of tones.
     pub fn from_tone(tone: crate::Tone) -> Self {
         match tone {
             crate::Tone::Danger => Self::Danger,
-            crate::Tone::Success => Self::Primary,
+            crate::Tone::Success | crate::Tone::Info => Self::Primary,
             _ => Self::Ghost,
         }
     }

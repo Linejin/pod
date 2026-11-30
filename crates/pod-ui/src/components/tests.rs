@@ -114,21 +114,8 @@ fn three_button_kinds_and_tones_map_onto_them() {
     assert_eq!(ButtonKind::ALL.len(), 3);
     assert_eq!(ButtonKind::from_tone(Tone::Danger), ButtonKind::Danger);
     assert_eq!(ButtonKind::from_tone(Tone::Success), ButtonKind::Primary);
-    // One primary per screen: a group of legacy tones yields at most one filled button.
-    let tones = [
-        Tone::Success,
-        Tone::Info,
-        Tone::Warning,
-        Tone::Danger,
-        Tone::Secondary,
-        Tone::Muted,
-    ];
-    let primaries = tones
-        .iter()
-        .filter(|t| ButtonKind::from_tone(**t) == ButtonKind::Primary)
-        .count();
-    assert_eq!(primaries, 1);
-    for tone in [Tone::Info, Tone::Warning, Tone::Secondary, Tone::Muted] {
+    assert_eq!(ButtonKind::from_tone(Tone::Info), ButtonKind::Primary);
+    for tone in [Tone::Warning, Tone::Secondary, Tone::Muted] {
         assert_eq!(ButtonKind::from_tone(tone), ButtonKind::Ghost);
     }
     for mode in [crate::Mode::Dark, crate::Mode::Light] {
@@ -220,6 +207,22 @@ fn list_nodes_carry_a_zero_based_position_and_the_size_on_the_list() {
         2,
         "clamped"
     );
+}
+#[test]
+fn legacy_tones_keep_their_button_kind() {
+    // Pinned: pod-app's main actions (머신 추가, a2a 검토/보내기/작업 계속) pass Tone::Info
+    // and must keep the primary face; Success is the other primary tone.
+    let expected = [
+        (Tone::Danger, ButtonKind::Danger),
+        (Tone::Success, ButtonKind::Primary),
+        (Tone::Info, ButtonKind::Primary),
+        (Tone::Warning, ButtonKind::Ghost),
+        (Tone::Secondary, ButtonKind::Ghost),
+        (Tone::Muted, ButtonKind::Ghost),
+    ];
+    for (tone, kind) in expected {
+        assert_eq!(ButtonKind::from_tone(tone), kind, "{tone:?}");
+    }
 }
 #[test]
 fn a11y_disabled_marks_only_the_flagged_node() {

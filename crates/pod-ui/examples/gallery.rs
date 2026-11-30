@@ -595,11 +595,13 @@ impl Render for Gallery {
                         .flex_wrap()
                         .gap(px(8.))
                         .children(
+                            // One primary per screen: Success and Info both map to Primary,
+                            // so the card shows only Success; Secondary stands in for ghost.
                             [
                                 (Tone::Success, "Success"),
                                 (Tone::Warning, "Attention"),
                                 (Tone::Danger, "Delete"),
-                                (Tone::Info, "Info"),
+                                (Tone::Secondary, "Secondary"),
                             ]
                             .into_iter()
                             .enumerate()
