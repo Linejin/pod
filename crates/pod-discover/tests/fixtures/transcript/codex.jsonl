@@ -1,0 +1,13 @@
+{"timestamp":"2026-11-02T00:00:00.000Z","type":"session_meta","payload":{"id":"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee","timestamp":"2026-11-02T00:00:00.000Z","cwd":"C:\\src\\demo","cli_version":"0.159.0","source":"cli"}}
+{"timestamp":"2026-11-02T00:00:01.000Z","type":"response_item","payload":{"type":"message","role":"developer","content":[{"type":"input_text","text":"DEVELOPER PROMPT"}]}}
+{"timestamp":"2026-11-02T00:00:01.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"<environment_context>env</environment_context>"}]}}
+{"timestamp":"2026-11-02T00:00:01.000Z","type":"turn_context","payload":{"cwd":"C:\\src\\demo","model":"gpt-test"}}
+{"timestamp":"2026-11-02T00:00:02.000Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Add a dark mode toggle"}]}}
+{"timestamp":"2026-11-02T00:00:02.000Z","type":"event_msg","payload":{"type":"user_message","message":"Add a dark mode toggle"}}
+{"timestamp":"2026-11-02T00:00:03.000Z","type":"response_item","payload":{"type":"reasoning","summary":[{"type":"summary_text","text":"hidden reasoning"}]}}
+{"timestamp":"2026-11-02T00:00:04.000Z","type":"response_item","payload":{"type":"function_call","name":"shell","arguments":"{\"command\":[\"powershell\",\"-Command\",\"ls\"]}","call_id":"call_1"}}
+{"timestamp":"2026-11-02T00:00:05.000Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call_1","output":"{\"output\":\"src\\nREADME.md\",\"metadata\":{\"exit_code\":0}}"}}
+{"timestamp":"2026-11-02T00:00:06.000Z","type":"response_item","payload":{"type":"local_shell_call","call_id":"call_2","status":"completed","action":{"type":"exec","command":["git","status"]}}}
+{"timestamp":"2026-11-02T00:00:07.000Z","type":"response_item","payload":{"type":"function_call_output","call_id":"call_2","output":"clean"}}
+{"timestamp":"2026-11-02T00:00:08.000Z","type":"response_item","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Added the toggle."}]}}
+{"timestamp":"2026-11-02T00:00:08.000Z","type":"event_msg","payload":{"type":"agent_message","message":"Added the toggle."}}

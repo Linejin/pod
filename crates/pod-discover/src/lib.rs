@@ -11,6 +11,7 @@
 //!   de-duplication against Pod's own terminals.
 //! - [`matching`]: session cwd -> registered repository / task worktree.
 //! - [`resume`]: the agent's own resume command for a session id.
+//! - [`transcript`]: a session's conversation, read only on request.
 //!
 //! Parsers are defensive: unknown, missing or garbled lines are skipped and a
 //! file that yields nothing useful is left out. Nothing here panics on input.
@@ -23,6 +24,7 @@ pub mod procs;
 pub mod resume;
 mod scan;
 pub mod time;
+pub mod transcript;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
