@@ -581,9 +581,14 @@ impl Render for AgentTreePanel {
                     state: ControlState::Ready,
                     // Only a row that needs the user speaks on the row (the seal and its
                     // word); calm and settled words stay in the detail line below (W6).
-                    badge: r
-                        .badge
-                        .filter(|b| b.emphasis() == pod_ui::StatusEmphasis::Attention),
+                    // A task or group stands for its children's seal only while they are
+                    // folded away; open, the child rows carry it (one state, one seal).
+                    badge: r.badge.filter(|b| {
+                        b.emphasis() == pod_ui::StatusEmphasis::Attention
+                            && (matches!(r.node.kind, NodeKind::Terminal(_))
+                                || !r.node.has_children
+                                || collapsed)
+                    }),
                     glyph: Some(glyph),
                     mark: match (&r.node.kind, r.kinds.as_slice()) {
                         (NodeKind::Terminal(_), [k]) => Some(
