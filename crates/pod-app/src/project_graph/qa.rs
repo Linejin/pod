@@ -1184,9 +1184,9 @@ fn set_style(h: &mut Harness, style: &str) {
 /// The right dock of an 822 px workbench: tools, fit, zoom buttons and keys.
 ///
 /// Pinned to `quiet` (04): this test is about the narrow-dock geometry, not the theme.
-/// Under the W4 default `ink-seal` (sidebar 256, gap 6) the 822 px dock leaves a 274 px
-/// map, the 36 roots lay out as a 3366 px column, fit clamps at the zoom floor 0.1 and
-/// b1 sits 1 px above the map. Tracked as W6 follow-up; the ignored copy below keeps it visible.
+/// The copy below runs the same walk under the default `ink-seal` (sidebar 256, gap 6):
+/// its 274×326 map holds the 36 roots' 3366 px column only below 10 %, so the zoom
+/// floor is 5 % (W6; at 10 % fit clamped and b1 sat 1 px above the map).
 ///
 /// Ignored in the parallel suite: pinning the style switches the process-wide theme every other
 /// harness test reads (the harness itself applies the default style on creation, so a seeded
@@ -1199,7 +1199,6 @@ fn the_map_zooms_and_fits_in_a_narrow_dock() {
 }
 
 #[test]
-#[ignore = "W6: graph fit under ink-seal sidebar 256 / gap 6 clamps at zoom floor"]
 fn the_map_zooms_and_fits_in_a_narrow_dock_under_ink_seal() {
     map_zooms_and_fits_in_a_narrow_dock(None);
 }
