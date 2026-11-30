@@ -18,6 +18,61 @@ use crate::source::{Program, RunSpec, TaskSpec};
 use super::Workspace;
 use super::notifications::ToastKind;
 
+/// The dialog form grid (W7): one column of fields, each a `Label` over its control with
+/// optional `Meta` help under it; fields are `SPACE[4]` apart, a label sits `SPACE[1]` above
+/// its control. Titles take `Headline`. The footer holds ghost secondary actions and, last,
+/// the one primary action. Sizes come from `TypeRole` and the space scale only.
+pub(crate) mod form {
+    use gpui_kit::*;
+    use pod_ui::TypeRole;
+    use pod_ui::tokens::SPACE;
+
+    /// Dialog title text (`TypeRole::Headline`).
+    pub(crate) fn title(text: impl Into<SharedString>, cx: &App) -> Div {
+        TypeRole::Headline.step(cx).apply(div()).child(text.into())
+    }
+    /// The column of fields.
+    pub(crate) fn grid() -> Div {
+        div().flex().flex_col().gap(px(SPACE[4]))
+    }
+    /// One field: its label (`TypeRole::Label`, primary ink) and, as children, the control.
+    pub(crate) fn field(label: impl Into<SharedString>, cx: &App) -> Div {
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(SPACE[1]))
+            .child(label_text(label, cx))
+    }
+    /// A field label on its own (for a control built elsewhere).
+    pub(crate) fn label_text(label: impl Into<SharedString>, cx: &App) -> Div {
+        TypeRole::Label
+            .step(cx)
+            .apply(div())
+            .text_color(rgb(crate::theme::tokens().text_primary))
+            .child(label.into())
+    }
+    /// Help under a field or a choice (`TypeRole::Meta`, muted ink).
+    pub(crate) fn help(text: impl Into<SharedString>, cx: &App) -> Div {
+        TypeRole::Meta
+            .step(cx)
+            .apply(div())
+            .text_color(rgb(crate::theme::tokens().text_muted))
+            .child(text.into())
+    }
+    /// Body prose of a confirmation (`TypeRole::Body`).
+    pub(crate) fn body(text: impl Into<SharedString>, cx: &App) -> Div {
+        TypeRole::Body.step(cx).apply(div()).child(text.into())
+    }
+    /// The one footer row: secondary actions first, the primary action last (right).
+    pub(crate) fn footer() -> Div {
+        div()
+            .flex()
+            .items_center()
+            .justify_end()
+            .gap(px(SPACE[2]))
+    }
+}
+
 /// "찾아보기…": the system folder picker fills `input` (a typed path works
 /// as well). A picker error is shown in `error`; cancelling changes nothing.
 pub(crate) fn browse_button(
@@ -70,20 +125,17 @@ impl Workspace {
         let ws = cx.entity().downgrade();
         let label = self.label_of(&t);
         let body = crate::tr!(KILL_THE_WHOLE_PROCESS_TREE_ENDS_PANELS_STAY_OPEN_SHOWING_THE_FIN; ; label, t.id, t.program);
-        window.open_dialog(cx, move |dialog: Dialog, _, _| {
+        window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let (ws_ok, id_ok) = (ws.clone(), id.clone());
             dialog
-                .title(crate::strings::KILL_TERMINAL)
+                .title(form::title(crate::strings::KILL_TERMINAL, cx))
                 .w(px(460.))
-                .child(div().text_sm().child(body.clone()))
+                .child(form::body(body.clone(), cx))
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
+                    form::footer()
                         .child(
                             Button::new("kill-cancel")
-                                .label(crate::strings::CANCEL)
+                                .label(crate::strings::CANCEL).ghost()
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         )
                         .child(
@@ -118,17 +170,14 @@ impl Workspace {
             }
             let (ws_ok, id_ok, input_ok) = (ws.clone(), id.clone(), input.clone());
             dialog
-                .title(crate::tr!(RENAME_ID; id;))
+                .title(form::title(crate::tr!(RENAME_ID; id;), cx))
                 .w(px(420.))
                 .child(Input::new(&input))
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
+                    form::footer()
                         .child(
                             Button::new("rn-cancel")
-                                .label(crate::strings::CANCEL)
+                                .label(crate::strings::CANCEL).ghost()
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         )
                         .child(
@@ -184,18 +233,8 @@ impl Workspace {
                     },
                 ));
             }
-            let field = |label: &'static str, input: &Entity<InputState>| {
-                div()
-                    .flex()
-                    .flex_col()
-                    .gap_1()
-                    .child(
-                        div()
-                            .text_xs()
-                            .text_color(rgb(crate::theme::tokens().text_muted))
-                            .child(label),
-                    )
-                    .child(Input::new(input))
+            let field = |label: &'static str, input: &Entity<InputState>, cx: &App| {
+                form::field(label, cx).child(Input::new(input))
             };
             let (ws_ok, prog_ok, cwd_ok, name_ok, custom_ok) = (
                 ws.clone(),
@@ -205,40 +244,22 @@ impl Workspace {
                 custom.clone(),
             );
             dialog
-                .title(crate::strings::NEW_TERMINAL)
+                .title(form::title(crate::strings::NEW_TERMINAL, cx))
                 .w(px(520.))
                 .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_3()
-                        .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .gap_1()
-                                .child(
-                                    div()
-                                        .text_xs()
-                                        .text_color(rgb(crate::theme::tokens().text_muted))
-                                        .child(crate::strings::PROGRAM),
-                                )
-                                .child(programs),
-                        )
+                    form::grid()
+                        .child(form::field(crate::strings::PROGRAM, cx).child(programs))
                         .when(selected == Program::Custom, |d| {
-                            d.child(field(crate::strings::COMMAND, &custom))
+                            d.child(field(crate::strings::COMMAND, &custom, cx))
                         })
-                        .child(field(crate::strings::WORKING_DIRECTORY, &cwd))
-                        .child(field(crate::strings::NAME, &name)),
+                        .child(field(crate::strings::WORKING_DIRECTORY, &cwd, cx))
+                        .child(field(crate::strings::NAME, &name, cx)),
                 )
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
+                    form::footer()
                         .child(
                             Button::new("new-cancel")
-                                .label(crate::strings::CANCEL)
+                                .label(crate::strings::CANCEL).ghost()
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         )
                         .child(
@@ -394,8 +415,6 @@ impl Workspace {
             }
             let local_ok = ws.upgrade().is_some_and(|w| w.read(cx).caps.local_tasks);
             let tk = crate::theme::tokens();
-            let label = |s: &'static str| div().text_xs().text_color(rgb(tk.text_muted)).child(s);
-            let help = |s: &'static str| div().text_xs().text_color(rgb(tk.text_muted)).child(s);
             let selected_repo = repo.borrow().clone();
             let mode = crate::theme::mode();
             let mut kinds =
@@ -501,19 +520,19 @@ impl Workspace {
             let recover_path = recover.borrow().clone().filter(|_| !is_local && local_ok);
             let blocked = is_local && !local_ok;
             dialog
-                .title(crate::strings::NEW_TASK)
+                .title(form::title(crate::strings::NEW_TASK, cx))
                 .w(px(560.))
                 .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_3()
-                        .child(
-                            div()
-                                .qa_id(|| "task-error".into())
-                                .text_color(rgb(tk.danger_fg))
-                                .child(error.borrow().clone()),
-                        )
+                    // W7 form grid: Label over control, Meta help under it, one rhythm.
+                    form::grid()
+                        .when(!error.borrow().is_empty(), |d| {
+                            d.child(
+                                div()
+                                    .qa_id(|| "task-error".into())
+                                    .text_color(rgb(tk.danger_fg))
+                                    .child(error.borrow().clone()),
+                            )
+                        })
                         .when_some(recover_path, |d, path| {
                             let (local, folder, error, recover) = (
                                 local.clone(),
@@ -538,112 +557,80 @@ impl Workspace {
                                 ),
                             )
                         })
-                        .child(kinds)
-                        .child(help(if is_local {
-                            crate::strings::LOCAL_TASK_HELP
-                        } else {
-                            crate::strings::GIT_TASK_HELP
-                        }))
+                        .child(
+                            form::field(crate::strings::TASK_KIND, cx)
+                                .child(kinds)
+                                .child(form::help(
+                                    if is_local {
+                                        crate::strings::LOCAL_TASK_HELP
+                                    } else {
+                                        crate::strings::GIT_TASK_HELP
+                                    },
+                                    cx,
+                                )),
+                        )
                         .when(blocked, |d| {
                             d.child(
                                 div()
                                     .qa_id(|| "task-local-unsupported".into())
                                     .flex()
                                     .flex_col()
-                                    .gap_1()
-                                    .text_sm()
+                                    .gap(px(pod_ui::tokens::SPACE[1]))
                                     .child(
-                                        div()
-                                            .text_color(rgb(tk.warning_fg))
-                                            .child(crate::strings::LOCAL_TASKS_UNAVAILABLE),
+                                        form::label_text(crate::strings::LOCAL_TASKS_UNAVAILABLE, cx)
+                                            .text_color(rgb(tk.warning_fg)),
                                     )
-                                    .child(crate::strings::LOCAL_TASKS_NEED_A_NEWER_PODD),
+                                    .child(form::body(crate::strings::LOCAL_TASKS_NEED_A_NEWER_PODD, cx)),
                             )
                         })
                         .when(is_local, |d| {
                             d.child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .gap_1()
-                                    .child(label(crate::strings::EXISTING_FOLDER))
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .gap_2()
-                                            .child(div().flex_1().child(Input::new(&folder)))
-                                            .child(browse_button(
-                                                "task-folder-browse",
-                                                crate::strings::EXISTING_FOLDER,
-                                                busy.get(),
-                                                folder_pick,
-                                                folder_error,
-                                            )),
-                                    ),
+                                form::field(crate::strings::EXISTING_FOLDER, cx).child(
+                                    div()
+                                        .flex()
+                                        .gap(px(pod_ui::tokens::SPACE[2]))
+                                        .child(div().flex_1().child(Input::new(&folder)))
+                                        .child(browse_button(
+                                            "task-folder-browse",
+                                            crate::strings::EXISTING_FOLDER,
+                                            busy.get(),
+                                            folder_pick,
+                                            folder_error,
+                                        )),
+                                ),
                             )
                         })
                         .when(!is_local, |d| {
                             d.child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .gap_1()
-                                    .child(label(crate::strings::REPOSITORY))
-                                    .child(repo_row),
+                                form::field(crate::strings::REPOSITORY, cx)
+                                    .child(repo_row)
+                                    .when(selected_repo.is_none(), |f| f.child(Input::new(&repo_path))),
                             )
                         })
-                        .when(!is_local && selected_repo.is_none(), |d| {
-                            d.child(Input::new(&repo_path))
-                        })
                         .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .gap_1()
-                                .child(label(if is_local {
+                            form::field(
+                                if is_local {
                                     crate::strings::LOCAL_TASK_NAME
                                 } else {
                                     crate::strings::NAME
-                                }))
-                                .child(Input::new(&name)),
+                                },
+                                cx,
+                            )
+                            .child(Input::new(&name)),
                         )
                         .when(!is_local, |d| {
-                            d.child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .gap_1()
-                                    .child(label(crate::strings::BASE))
-                                    .child(Input::new(&base)),
-                            )
+                            d.child(form::field(crate::strings::BASE, cx).child(Input::new(&base)))
                         })
-                        .child(
-                            div()
-                                .flex()
-                                .flex_col()
-                                .gap_1()
-                                .child(label(crate::strings::AGENT))
-                                .child(agent_row),
-                        )
+                        .child(form::field(crate::strings::AGENT, cx).child(agent_row))
                         .when(selected_agent != AgentKind::Shell, |d| {
-                            d.child(
-                                div()
-                                    .flex()
-                                    .flex_col()
-                                    .gap_1()
-                                    .child(label(crate::strings::PROMPT))
-                                    .child(Input::new(&prompt)),
-                            )
+                            d.child(form::field(crate::strings::PROMPT, cx).child(Input::new(&prompt)))
                         }),
                 )
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
+                    form::footer()
                         .child(
                             Button::new("task-cancel")
-                                .label(crate::strings::CANCEL)
+                                .label(crate::strings::CANCEL).ghost()
                                 .disabled(busy.get())
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         )
@@ -751,7 +738,7 @@ impl Workspace {
         window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let review = ws.upgrade().is_some_and(|w| w.read(cx).caps.review);
             let Some(task) = ws.upgrade().and_then(|w| w.read(cx).task(&id).cloned()) else {
-                return dialog.title(crate::tr!(TASK_ID; id;)).child(crate::strings::THIS_TASK_NO_LONGER_EXISTS);
+                return dialog.title(form::title(crate::tr!(TASK_ID; id;), cx)).child(crate::strings::THIS_TASK_NO_LONGER_EXISTS);
             };
             let row = |k: &'static str, v: String| {
                 div()
@@ -765,7 +752,7 @@ impl Workspace {
             let (ws_rm, id_rm, del_cell) = (ws.clone(), id.clone(), delete_branch.clone());
             let cell = delete_branch.clone();
             dialog
-                .title(crate::tr!(TASK; ; task.id))
+                .title(form::title(crate::tr!(TASK; ; task.id), cx))
                 .w(px(600.))
                 .child(
                     div()
@@ -816,7 +803,7 @@ impl Workspace {
                                 let _ = ws_rv.update(cx, |w, cx| w.open_review(&id_rv, window, cx));
                             }))
                         })
-                        .child(Button::new("task-close").label(crate::strings::CLOSE).on_click(|_, window, cx| window.close_dialog(cx)))
+                        .child(Button::new("task-close").label(crate::strings::CLOSE).ghost().on_click(|_, window, cx| window.close_dialog(cx)))
                         // The ellipsis is honest: this opens a confirmation, it does not remove.
                         .child(div().qa_id(|| "task-remove".into()).child(Button::new("task-remove").label(crate::strings::REMOVE_TASK).danger().on_click(move |_, window, cx| {
                             window.close_dialog(cx);
@@ -910,10 +897,10 @@ impl Workspace {
         cx: &mut Context<Self>,
     ) {
         let ws = cx.entity().downgrade();
-        window.open_dialog(cx, move |dialog: Dialog, _, _| {
+        window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let (ws_ok, id_ok) = (ws.clone(), id.clone());
             dialog
-                .title(crate::strings::PODD_REFUSED_TO_REMOVE_THE_TASK)
+                .title(form::title(crate::strings::PODD_REFUSED_TO_REMOVE_THE_TASK, cx))
                 .w(px(520.))
                 .child(
                     div()
@@ -925,11 +912,8 @@ impl Workspace {
                         .child(crate::strings::REMOVING_ANYWAY_DELETES_THE_WORKTREE_WITH_ITS_UNCOMMITTED_CHANGES),
                 )
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
-                        .child(div().qa_id(|| "force-remove-cancel".into()).child(Button::new("force-cancel").label(crate::strings::KEEP_TASK).on_click(|_, window, cx| window.close_dialog(cx))))
+                    form::footer()
+                        .child(div().qa_id(|| "force-remove-cancel".into()).child(Button::new("force-cancel").label(crate::strings::KEEP_TASK).ghost().on_click(|_, window, cx| window.close_dialog(cx))))
                         .child(div().qa_id(|| "force-remove-ok".into()).child(Button::new("force-ok").label(crate::strings::REMOVE_ANYWAY).danger().on_click(move |_, window, cx| {
                             window.close_dialog(cx);
                             let _ = ws_ok.update(cx, |w, cx| w.remove_task(id_ok.clone(), true, delete_branch, discard, window, cx));
@@ -975,10 +959,10 @@ impl Workspace {
         let lines = super::task_entry::removal_lines(&task, &running, &dirty, delete_branch);
         let unsaved = !dirty.is_empty();
         let ws = cx.entity().downgrade();
-        window.open_dialog(cx, move |dialog: Dialog, _, _| {
+        window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let (ws_ok, id_ok) = (ws.clone(), id.clone());
             dialog
-                .title(crate::strings::REMOVE_TASK_CONFIRM_TITLE)
+                .title(form::title(crate::strings::REMOVE_TASK_CONFIRM_TITLE, cx))
                 .w(px(560.))
                 .child(
                     div()
@@ -995,14 +979,11 @@ impl Workspace {
                         .children(lines.iter().map(|l| div().child(l.clone()))),
                 )
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
+                    form::footer()
                         .child(
                             div().qa_id(|| "remove-task-cancel".into()).child(
                                 Button::new("remove-task-cancel")
-                                    .label(crate::strings::KEEP_TASK)
+                                    .label(crate::strings::KEEP_TASK).ghost()
                                     .on_click(|_, window, cx| window.close_dialog(cx)),
                             ),
                         )
@@ -1045,25 +1026,22 @@ impl Workspace {
         }
         let ws = cx.entity().downgrade();
         let body = crate::tr!(UNSAVED_FILES_BODY; ; unsaved.len(), unsaved.join(", "));
-        window.open_dialog(cx, move |dialog: Dialog, _, _| {
+        window.open_dialog(cx, move |dialog: Dialog, _, cx| {
             let (ws_save, ws_quit) = (ws.clone(), ws.clone());
             dialog
-                .title(crate::strings::UNSAVED_FILES_TITLE)
+                .title(form::title(crate::strings::UNSAVED_FILES_TITLE, cx))
                 .w(px(560.))
-                .child(div().text_sm().child(body.clone()))
+                .child(form::body(body.clone(), cx))
                 .footer(
-                    div()
-                        .flex()
-                        .justify_end()
-                        .gap_2()
+                    form::footer()
                         .child(
                             Button::new("quit-cancel")
-                                .label(crate::strings::CANCEL)
+                                .label(crate::strings::CANCEL).ghost()
                                 .on_click(|_, window, cx| window.close_dialog(cx)),
                         )
                         .child(
                             Button::new("quit-discard")
-                                .label(crate::strings::QUIT_WITHOUT_SAVING)
+                                .label(crate::strings::QUIT_WITHOUT_SAVING).ghost()
                                 .danger()
                                 .on_click(move |_, window, cx| {
                                     window.close_dialog(cx);

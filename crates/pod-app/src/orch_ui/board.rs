@@ -185,13 +185,12 @@ pub(super) fn board(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
             run.id(),
             run.info.run.objective
         ))
+        // One raised step on the board's surface, no outline (W7: surface steps, not borders).
         .flex()
         .flex_col()
         .gap_1()
         .p_3()
-        .rounded_md()
-        .border_1()
-        .border_color(rgb(t.border_subtle))
+        .rounded(px(pod_ui::themes::metrics().radius.card))
         .bg(rgb(t.bg_raised))
         .child(
             div()
@@ -223,6 +222,7 @@ pub(super) fn board(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
                 Button::new(SharedString::from(format!("orch-coord-{}", run.id())))
                     .label(s::OPEN_COORDINATOR)
                     .compact()
+                    .ghost()
                     .icon(pod_ui::kit_icon(pod_ui::Icon::SquareTerminal))
                     .accessibility_label(format!("{} {} ({term})", run.id(), s::OPEN_COORDINATOR))
                     .on_click(move |_, window, cx| {
@@ -238,11 +238,30 @@ pub(super) fn board(ws: &WeakEntity<Workspace>, cx: &mut App) -> AnyElement {
     }
     // Items by column, indented by dependency depth.
     body = body.child(subheading(s::ITEMS));
+    // W7: only columns with items take a column; the empty ones fold into one Meta line
+    // ("대기 0 · 준비 0 · 차단 0") so a mostly-empty Run does not show a row of empty boxes.
     let mut cols = div().id("orch-columns").flex().flex_wrap().gap_2();
+    let mut empty = Vec::new();
     for (state_, rows) in model::columns(run) {
-        cols = cols.child(column(state_, &rows));
+        if rows.is_empty() {
+            empty.push(format!("{} 0", model::item_state_label(state_)));
+        } else {
+            cols = cols.child(column(state_, &rows));
+        }
     }
     body = body.child(cols);
+    if !empty.is_empty() {
+        let line = empty.join(" · ");
+        body = body.child(
+            div()
+                .id("orch-columns-empty")
+                .role(Role::Group)
+                .aria_label(format!("{} {line}", s::ITEMS))
+                .text_xs()
+                .text_color(rgb(t.text_muted))
+                .child(line),
+        );
+    }
     // Worker cards.
     let cards = model::cards(run);
     body = body
@@ -388,9 +407,7 @@ fn column(st: ItemState, rows: &[ItemRow]) -> AnyElement {
         .gap_1()
         .w(px(190.))
         .p_2()
-        .rounded_md()
-        .border_1()
-        .border_color(rgb(t.border_subtle))
+        .rounded(px(pod_ui::themes::metrics().radius.card))
         .bg(rgb(t.bg_raised))
         .child(
             div()
@@ -503,15 +520,11 @@ fn worker_card(
         .gap_1()
         .w(px(360.))
         .p_3()
-        .rounded_md()
-        .when(picked, |d| d.border_2().border_color(rgb(t.focus_ring)))
-        .when(!picked, |d| {
-            d.border_1().border_color(rgb(if c.question.is_some() {
-                t.warning_fg
-            } else {
-                t.border_subtle
-            }))
-        })
+        .rounded(px(pod_ui::themes::metrics().radius.card))
+        // A raised step, no outline. Only the picked card is ringed (a state, same width
+        // always so picking does not shift the grid); a question shows in its own line.
+        .border_2()
+        .border_color(rgb(if picked { t.focus_ring } else { t.bg_raised }))
         .bg(rgb(t.bg_raised))
         .child(head)
         .child(
@@ -599,7 +612,9 @@ fn worker_card(
             Button::new(id("open"))
                 .label(s::OPEN_TERMINAL)
                 .compact()
-                .primary()
+                // Card actions are ghosts: one filled button per card in a grid of cards
+                // competes with the page; Enter on the picked card opens it as well.
+                .ghost()
                 .accessibility_label(format!("{title} {}", s::OPEN_TERMINAL))
                 .on_click(move |_, window, cx| {
                     let _ = w.update(cx, |w, cx| w.open_terminal(&term, false, window, cx));
@@ -612,6 +627,7 @@ fn worker_card(
             Button::new(id("review"))
                 .label(s::OPEN_REVIEW)
                 .compact()
+                .ghost()
                 .accessibility_label(format!("{title} {}", s::OPEN_REVIEW))
                 .on_click(move |_, window, cx| {
                     let _ = w.update(cx, |w, cx| w.open_review(&task, window, cx));
@@ -634,6 +650,7 @@ fn worker_card(
                 .label(verb.label())
                 .compact()
                 .when(verb == WorkerVerb::Stop, |b| b.danger())
+                .when(verb != WorkerVerb::Stop, |b| b.ghost())
                 .loading(loading)
                 .accessibility_label(format!("{title} {}", verb.label()))
                 .on_click(move |_, window, cx| {

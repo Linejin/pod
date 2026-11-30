@@ -30,6 +30,38 @@ pub const GATES_PANEL_NAME: &str = "PodGates";
 /// Resolved gates shown under the pending ones.
 const HISTORY: usize = 12;
 
+/// Ghost text action for screens without a W5 text button yet: accent text, no outline,
+/// a style hit area tall, keyboard operable (Tab, Enter/Space) and a UIA button with `name`.
+pub(crate) fn text_action(
+    id: SharedString,
+    label: impl Into<SharedString>,
+    name: SharedString,
+    activate: impl Fn(&mut Window, &mut App) + 'static,
+) -> Stateful<Div> {
+    let t = tokens();
+    let m = pod_ui::themes::metrics();
+    let md = mode();
+    div()
+        .id(id)
+        .role(Role::Button)
+        .aria_label(name)
+        .tab_index(0)
+        .min_h(px(pod_ui::hit_area()))
+        .px(px(pod_ui::tokens::SPACE[2]))
+        .flex()
+        .items_center()
+        .rounded(px(m.radius.control))
+        .text_color(tc(t.accent_fg))
+        .whitespace_nowrap()
+        .cursor_pointer()
+        .hover(|s| s.bg(tc(t.bg_hover)))
+        .active(|s| s.bg(tc(t.bg_pressed)))
+        .focus_visible(move |s| pod_ui::focus_style(s, md))
+        .child(label.into())
+        // Enter/Space reach this as GPUI's native keyboard click on the focused element.
+        .on_click(move |_, window, cx| activate(window, cx))
+}
+
 /// `75_000` -> `1m 15s`; `5_000` -> `5s`; hours and days for long ones.
 pub fn duration_text(ms: u64) -> String {
     let s = ms / 1000;
@@ -308,14 +340,18 @@ impl GatesPanel {
                         .child(crate::tr!(REQUESTED_AGO; ; duration_text(now.saturating_sub(g.created_ms))))
                         .when_some(expiry, |d, e| d.child(div().px_1().rounded_sm().bg(tc(t.warning_bg)).text_color(tc(t.warning_fg)).child(e)))
                         .when(g.expires_ms.is_none(), |d| d.child(crate::strings::NO_EXPIRY))
-                        .child(
-                            div()
-                                .id(SharedString::from(format!("gate-open-{}", g.id)))
-                                .text_color(tc(t.accent_fg))
-                                .cursor_pointer()
-                                .child(crate::strings::OPEN_TERMINAL)
-                                .on_click(cx.listener(move |p, _, window, cx| p.open_origin(&gate, window, cx))),
-                        )
+                        .child({
+                            // B23: a real button (Tab, Enter/Space, UIA Invoke), not a click-only label.
+                            let me = me.clone();
+                            text_action(
+                                SharedString::from(format!("gate-open-{}", g.id)),
+                                crate::strings::OPEN_TERMINAL,
+                                SharedString::from(format!("{} · {}", crate::strings::OPEN_TERMINAL, g.id)),
+                                move |window, cx| {
+                                    let _ = me.update(cx, |p, cx| p.open_origin(&gate, window, cx));
+                                },
+                            )
+                        })
                         .into_any_element(),
                     Input::new(&note).into_any_element(),
                     {

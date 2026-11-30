@@ -101,8 +101,9 @@ pub fn bind_keys(cx: &mut App) {
 
 // ---- colors: one place, restyled later by pod-ui (docs/10 §5) -------------
 mod color {
+    /// The review sheet. G2: the diff sits on the hanji surface, never on `bg.canvas`.
     pub fn bg() -> u32 {
-        crate::theme::tokens().bg_canvas
+        crate::theme::tokens().bg_surface
     }
     pub fn pane() -> u32 {
         crate::theme::tokens().bg_chrome
@@ -113,11 +114,12 @@ mod color {
     pub fn border() -> u32 {
         crate::theme::tokens().border_subtle
     }
+    /// A comment card: one raised step on the sheet, without an outline.
     pub fn card() -> u32 {
-        crate::theme::tokens().bg_surface
+        crate::theme::tokens().bg_raised
     }
     pub fn hover() -> u32 {
-        crate::theme::tokens().bg_raised
+        crate::theme::tokens().bg_hover
     }
     pub fn selected() -> u32 {
         crate::theme::tokens().bg_selected

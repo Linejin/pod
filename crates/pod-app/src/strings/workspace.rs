@@ -225,6 +225,13 @@ pub const THEME_FILE_SKIPPED: &str = "테마 파일을 건너뛰었습니다";
 pub const AGENT_MARK_SKIPPED: &str = "에이전트 그림 파일을 건너뛰었습니다";
 pub const THEME_LOW_CONTRAST: &str = "사용자 테마의 글자 대비가 부족합니다";
 pub const THEME_PRESETS: &str = "프리셋";
+/// Settings › 모양 preset gallery families (W7) and the built-in default's mark.
+pub const PRESET_GROUP_DEFAULT: &str = "기본";
+pub const PRESET_GROUP_WORKBENCH: &str = "작업대";
+pub const PRESET_GROUP_QUIET: &str = "조용한 편집기";
+pub const PRESET_GROUP_SURFACES: &str = "면·밀도·색";
+pub const PRESET_GROUP_LAYOUTS: &str = "다른 레이아웃";
+pub const PRESET_DEFAULT: &str = "기본값";
 pub const THEME_PRESET_DETAIL: &str = "프리셋 · 스타일과 레이아웃";
 pub const THEME_MODE_DETAIL: &str = "다크 · 라이트 · 시스템";
 pub const THEME_RELOAD: &str = "테마: 사용자 테마 다시 읽기";

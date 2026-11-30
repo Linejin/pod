@@ -54,6 +54,8 @@ pub const SUBMIT_UNCONFIRMED: &str = "제출 확인 안 됨: 입력칸에 남아
 pub const REVIEW_SUBMIT_UNCONFIRMED: &str = "리뷰 제출 확인 안 됨";
 pub const CHECKED_COMMENTS_ALL_RESOLVED: &str = "체크한 코멘트가 모두 해결됨 상태라 보낼 코멘트가 없습니다. 열린 코멘트를 체크하거나 체크를 모두 풀면 열린 코멘트 전체를 보냅니다.";
 pub const PRESS_ENTER: &str = "Enter 누르기";
+/// UIA name of a comment card's check box (B23); the comment id follows.
+pub const INCLUDE_IN_SEND: &str = "보내기에 포함";
 
 pub const OPEN_IN_EDITOR: &str = "편집기에서 열기";
 pub const OPEN_IN_EDITOR_SHORT: &str = "↗ 편집";

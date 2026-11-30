@@ -393,7 +393,9 @@ impl EditorWorkspace {
                 let enter =
                     cx.listener(
                         |this, e: &KeyDownEvent, w, cx| match e.keystroke.key.as_str() {
-                            "enter" => {
+                            // Enter applies only while focus is on the editor itself; on a
+                            // focused button (B23) Enter is that button's own keyboard click.
+                            "enter" if this.focus.is_focused(w) => {
                                 cx.stop_propagation();
                                 this.apply_rename(w, cx);
                             }
@@ -416,33 +418,13 @@ impl EditorWorkspace {
                         .flex()
                         .justify_end()
                         .gap(px(8.))
+                        // B23: the overlay's own buttons (role, name, Tab stop, focus ring).
                         .child(
-                            div()
-                                .id("rename-cancel")
-                                .px(px(12.))
-                                .h(px(28.))
-                                .flex()
-                                .items_center()
-                                .rounded(px(6.))
-                                .border_1()
-                                .border_color(tc(t.border_control))
-                                .text_color(tc(t.text_primary))
-                                .cursor_pointer()
-                                .child("취소 (Esc)")
+                            button("rename-cancel", "취소 (Esc)", false, false)
                                 .on_click(cx.listener(|this, _, w, cx| this.close_overlay(w, cx))),
                         )
                         .child(
-                            div()
-                                .id("rename-apply")
-                                .px(px(12.))
-                                .h(px(28.))
-                                .flex()
-                                .items_center()
-                                .rounded(px(6.))
-                                .bg(tc(t.action_primary_bg))
-                                .text_color(tc(t.action_primary_fg))
-                                .cursor_pointer()
-                                .child("적용 (Enter)")
+                            button("rename-apply", "적용 (Enter)", true, false)
                                 .on_click(cx.listener(|this, _, w, cx| this.apply_rename(w, cx))),
                         ),
                 )

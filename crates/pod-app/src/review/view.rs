@@ -463,6 +463,8 @@ impl ReviewPanel {
         let weak = cx.entity().downgrade();
         let mut list = div()
             .id("rv-comments")
+            .role(Role::List)
+            .aria_label(crate::strings::COMMENTS_179)
             .flex()
             .flex_col()
             .gap_2()
@@ -475,12 +477,27 @@ impl ReviewPanel {
                 words(crate::strings::NO_COMMENTS_YET_CLICK_A_LINE_OR_DRAG_LINE_NUMBERS_THEN_TO_COMMENT, "rv-hint").text_xs().text_color(rgb(color::muted())),
             );
         }
+        let md = crate::theme::mode();
         for c in &plan.visible {
             let c2 = c.clone();
+            // B23: the card is a list item with a Tab stop; Enter shows its line in the diff.
+            // Its own buttons (check, resolve, delete) stay separate Tab stops inside it.
             list = list.child(
                 div()
                     .id(SharedString::from(format!("rv-card-{}", c.id)))
+                    .role(Role::ListItem)
+                    .aria_label(SharedString::from(format!(
+                        "{} {} · {} · {}",
+                        crate::strings::COMMENTS_179,
+                        c.id,
+                        location(c),
+                        state_label(c.state)
+                    )))
+                    .tab_index(0)
+                    .rounded(px(pod_ui::themes::metrics().radius.card))
                     .cursor_pointer()
+                    .focus_visible(move |s| pod_ui::focus_style(s, md))
+                    // Enter/Space arrive as GPUI's native keyboard click.
                     .on_click(cx.listener(move |p, _, _, cx| p.scroll_to_comment(&c2, cx)))
                     .child(comment_card(c, true, self.checked.contains(&c.id), &weak)),
             );
@@ -650,8 +667,12 @@ impl ReviewPanel {
         let weak = cx.entity().downgrade();
         let (weak_ann, weak_click, weak_add, weak_hover, weak_open) =
             (weak.clone(), weak.clone(), weak.clone(), weak.clone(), weak);
+        // The kit diff paints the kit `background` (= bg.canvas) inside a full outline; on
+        // the review sheet it takes the surface step and the columns' own dividers instead.
         Diff::new(&self.state)
             .size_full()
+            .bg(rgb(color::bg()))
+            .border_0()
             .soft_wrap(self.wrap)
             .hover_highlight(DiffHoverHighlight::Both)
             .annotations(annotations)
@@ -781,17 +802,11 @@ fn comment_card(
         .text_xs()
         .text_color(rgb(color::muted()))
         .when(in_sidebar && !resolved, |d| {
-            d.child(
-                div()
-                    .id(key("chk"))
-                    .cursor_pointer()
-                    .px_1()
-                    .child(if checked { "☑" } else { "☐" })
-                    .on_click(move |_, _, cx| {
-                        cx.stop_propagation();
-                        let _ = w_chk.update(cx, |p, cx| p.toggle_checked(&id_chk, cx));
-                    }),
-            )
+            // B23: a real check box (Tab, Space/Enter, UIA Toggle with its state).
+            let name = format!("{} · {}", crate::strings::INCLUDE_IN_SEND, c.id);
+            d.child(check_box(key("chk"), checked, name.into(), move |cx| {
+                let _ = w_chk.update(cx, |p, cx| p.toggle_checked(&id_chk, cx));
+            }))
         })
         .child({
             let place: SharedString = if in_sidebar {
@@ -843,18 +858,13 @@ fn comment_card(
                     let _ = w_rm.update(cx, |p, cx| p.remove(id_rm.clone(), cx));
                 }),
         );
+    // One raised step on the sheet, no outline (no card-in-card); the check box carries "checked".
     div()
         .flex()
         .flex_col()
         .gap_1()
         .p_2()
-        .rounded_md()
-        .border_1()
-        .border_color(rgb(if checked {
-            color::accent()
-        } else {
-            color::border()
-        }))
+        .rounded(px(pod_ui::themes::metrics().radius.card))
         .bg(rgb(if in_sidebar {
             color::card()
         } else {
@@ -877,6 +887,58 @@ fn comment_card(
             )
         })
         .child(actions)
+}
+
+/// A check box: UIA CheckBox with its toggled state, a Tab stop, Space/Enter toggle.
+/// The box is a control-radius square in `border.control`; checked fills it with the
+/// accent and draws a check, so the state is shape as well as colour.
+fn check_box(
+    id: SharedString,
+    checked: bool,
+    name: SharedString,
+    toggle: impl Fn(&mut App) + 'static,
+) -> Stateful<Div> {
+    let t = crate::theme::tokens();
+    let md = crate::theme::mode();
+    let m = pod_ui::themes::metrics();
+    div()
+        .id(id)
+        .role(Role::CheckBox)
+        .aria_label(name)
+        .aria_toggled(if checked { Toggled::True } else { Toggled::False })
+        .tab_index(0)
+        .flex_none()
+        .size(px(pod_ui::hit_area()))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(px(m.radius.control))
+        .cursor_pointer()
+        .hover(|s| s.bg(rgb(t.bg_hover)))
+        .focus_visible(move |s| pod_ui::focus_style(s, md))
+        .child(
+            div()
+                .size(px(pod_ui::tokens::ICON_SIZE))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(m.radius.control.min(pod_ui::tokens::SPACE[1])))
+                .border(px(m.border_width.max(1.)))
+                .border_color(rgb(if checked { t.action_primary_bg } else { t.border_control }))
+                .when(checked, |d| {
+                    d.bg(rgb(t.action_primary_bg)).child(pod_ui::icon_sized(
+                        pod_ui::Icon::Check,
+                        pod_ui::tokens::ICON_SIZE - pod_ui::tokens::SPACE[1],
+                        t.action_primary_fg,
+                    ))
+                }),
+        )
+        // A focused element with a click handler gets GPUI's native keyboard click
+        // (Enter/Space key up), so no key handler here: one press toggles once.
+        .on_click(move |_, _, cx| {
+            cx.stop_propagation();
+            toggle(cx);
+        })
 }
 
 /// Prose that wraps only between words (CSS `word-break: keep-all`, docs/10 §D4.6):
