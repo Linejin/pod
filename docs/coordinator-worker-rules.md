@@ -1,6 +1,6 @@
 # 코디네이터·워커 운영 규칙
 
-기록일: 2026-11-25 · 규칙 8–11 추가: 2026-11-25 · 정리·main 반영 기준: 2026-11-26 · `development` 기준으로 정리: 2026-11-30
+기록일: 2026-11-25 · 규칙 8–11 추가: 2026-11-25 · 정리·main 반영 기준: 2026-11-26 · `development` 기준으로 정리, 반영된 브랜치 삭제 확정: 2026-11-30
 
 Orca로 Pod 작업을 나눠 진행할 때 코디네이터와 워커가 따르는 규칙이다. 저장소 주인(이하 "주인")이 채팅으로 여러 번 요청한 내용을 저장소 규칙으로 옮겼다. 브랜치 금지 사항과 보고 항목의 기본 규칙은 [AGENTS.md](../AGENTS.md), 기능 구현 전 확인은 [기능 구현 전 검토](../CONTRIBUTING.md#기능-구현-전-검토), 문서 갱신 기준은 [문서 관리](../CONTRIBUTING.md#문서-관리), 통합 기록은 [개선 작업 실행 기록](25-improvement-execution.md)을 따른다. 주인이 채팅에서 따로 지시하면 그 지시가 이 문서보다 우선한다.
 
@@ -74,7 +74,7 @@ git log --oneline --cherry-pick --right-only --no-merges development...<워커 �
 2. 브랜치 이름과 끝 SHA를 기록한다.
 3. 에이전트 터미널이 닫혔는지 확인하고 `orca worktree rm --worktree path:<path>`로 worktree를 지운다.
 4. 폴더가 없어졌는지 확인하고 `git worktree prune`을 실행한다. 지운 worktree와 증거 위치를 [개선 작업 실행 기록](25-improvement-execution.md)에 적는다(기존 정리 절에 한 줄이면 된다).
-5. 로컬 브랜치는 남긴다. 주인이 요청할 때만 `git branch -d`로 지우고, patch만 달라 `-d`가 거부되면 위 방법으로 반영을 확인한 뒤 `git branch -D`를 쓴다. 원격 브랜치는 지우지 않는다.
+5. `development`에 반영된 워커 브랜치는 2에서 끝 SHA를 기록한 뒤 로컬 브랜치를 `git branch -d`로 지운다(주인 결정, 2026-11-30). patch만 달라 `-d`가 거부되면 위 방법으로 반영을 확인한 뒤 `git branch -D`를 쓴다. 커밋 없이 검증만 한 브랜치도 같다. 원격 브랜치는 지우지 않는다.
 
 통합 worktree(`pod-improvements`), 런타임 빌드(`pod-development-build`), 원래 체크아웃, 커밋하지 않은 변경이나 반영되지 않은 커밋이 있는 worktree는 지우지 않고 주인에게 목록으로 알린다.
 
