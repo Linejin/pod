@@ -493,7 +493,7 @@ remain terminal-owned. A failed settings write leaves the active settings intact
 
 **손상된 설정(2026-11-10)**: `settings.json`을 읽지 못하면 원본을 `settings.json.bad-<유닉스 초>`로 복사해 두고, 읽히는 항목(값 하나만 틀린 객체)은 살린 채 나머지를 기본값으로 시작한다. 시작할 때 경고 알림으로 백업 경로를 알린다. 다음 저장이 원본을 덮어도 백업은 남는다.
 
-**테마(2026-11-10, docs/10 §D5)**: `settings.json`에 `style`(스타일 테마 id, 기본 `quiet` = 04 조용한 편집기), `theme`(다크/라이트/시스템), `density`(`theme`·`dense`·`compact`·`comfortable`·`accessible`; 예전 `comfortable: true`는 여유롭게), `accent`, `layout`(레이아웃 모드 id)이 추가됐다. 바꾸면 `pod_ui::themes::activate` → GPUI 테마 → 터미널 팔레트·편집기에 즉시 적용(재시작 없음). 사용자 테마는 `%APPDATA%\Pod\themes\*.json`(`POD_THEMES_DIR`, 없으면 `POD_APP_CONFIG_DIR\themes`), 명령 팔레트 “테마: 사용자 테마 다시 읽기”로 다시 읽는다. 창 본문은 `layout_mode.rs`의 등록부가 고른 모듈이 그린다(처음에는 작업대만, 지금은 7개 모드 모두).
+**테마(2026-11-10, docs/10 §D5)**: `settings.json`에 `style`(스타일 테마 id, 기본 `ink-seal` = 19 한지 위의 인주. `quiet` = 04 조용한 편집기는 계속 고를 수 있음), `theme`(다크/라이트/시스템), `density`(`theme`·`dense`·`compact`·`comfortable`·`accessible`; 예전 `comfortable: true`는 여유롭게), `accent`, `layout`(레이아웃 모드 id)이 추가됐다. 바꾸면 `pod_ui::themes::activate` → GPUI 테마 → 터미널 팔레트·편집기에 즉시 적용(재시작 없음). 사용자 테마는 `%APPDATA%\Pod\themes\*.json`(`POD_THEMES_DIR`, 없으면 `POD_APP_CONFIG_DIR\themes`), 명령 팔레트 “테마: 사용자 테마 다시 읽기”로 다시 읽는다. 창 본문은 `layout_mode.rs`의 등록부가 고른 모듈이 그린다(처음에는 작업대만, 지금은 7개 모드 모두).
 
 `chrome.rs` owns the custom titlebar, command registry, jump palette, repository
 dialog, settings, notification history and status inspector. Ctrl+K opens jump,

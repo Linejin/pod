@@ -141,7 +141,8 @@ try {
    New-Item -ItemType Directory -Force $config | Out-Null
    $env:POD_APP_CONFIG_DIR = $config
    $settings = @{theme=$theme;reduced_motion=$true;font=$Font;terminal_font=$TerminalFont;high_contrast=[bool]$HighContrast}
-   if ($Style) { $settings.style = $Style }
+   # style_rev 1 (W4): an explicit style. Without it a pre-W4 'quiet' reads as the old default and becomes ink-seal.
+   if ($Style) { $settings.style = $Style; $settings.style_rev = 1 }
    if ($Layout) { $settings.layout = $Layout }
    [IO.File]::WriteAllText((Join-Path $config 'settings.json'), ($settings | ConvertTo-Json -Compress))
    Invoke-PodCpuGate $CpuGate

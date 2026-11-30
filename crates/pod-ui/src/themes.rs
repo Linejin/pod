@@ -330,7 +330,7 @@ const fn preset(
     }
 }
 /// Layout ids are owned by the host (pod-app `layout_mode`); here they are names only.
-pub const PRESETS: [Preset; 18] = [
+pub const PRESETS: [Preset; 19] = [
     preset("01", "정밀한 작업대", "workbench", "workbench"),
     preset("02", "한 작업에 집중", "workbench", "focus-rail"),
     preset("03", "응답 중심 관제", "workbench", "queue"),
@@ -354,8 +354,11 @@ pub const PRESETS: [Preset; 18] = [
         "workbench",
     ),
     preset("18", "정밀한 작업대 · 녹청", "workbench-green", "workbench"),
+    preset("19", "한지 위의 인주", "ink-seal", "workbench"),
 ];
-pub const DEFAULT_STYLE: &str = "quiet";
+/// The style of new installs and of users who never chose one (G2, 2026-11-30: 19 한지 위의 인주).
+/// `quiet` (04) stays selectable; pod-app keeps an explicit choice.
+pub const DEFAULT_STYLE: &str = "ink-seal";
 /// Accent ids users can pick when a style allows it.
 pub const ACCENTS: [(&str, &str); 5] = [
     ("blue", "파랑"),
@@ -387,6 +390,7 @@ builtin!(
     "quiet-violet",
     "workbench-neutral",
     "workbench-green",
+    "ink-seal",
 );
 
 /// Deep merge: objects merge key by key, everything else replaces.
@@ -664,46 +668,67 @@ pub fn metrics() -> Metrics {
     active().metrics
 }
 
+/// B24 (docs/10 §D5.2): every background a text or a control can be drawn on, row states included.
+pub const GATE_BACKGROUNDS: [&str; 8] = [
+    "bg.canvas",
+    "bg.chrome",
+    "bg.surface",
+    "bg.raised",
+    "bg.overlay",
+    "bg.hover",
+    "bg.selected",
+    "bg.pressed",
+];
+/// The grounds a primary button is placed on (the first five of [`GATE_BACKGROUNDS`]). The row-state
+/// fills (hover, selected, pressed) are not gated for `action.primary.bg`: no primary button is painted
+/// on them, and its label is gated at 4.5:1 on each of its own three fills instead.
+pub const BUTTON_GROUNDS: usize = 5;
+
 /// `(fg, bg, minimum)`: the audited pairs; the same list as tools/themes/gen.py `pairs()`.
 pub fn contrast_pairs(t: &Tokens) -> Vec<(&'static str, u32, &'static str, u32, f64)> {
-    let surfaces = [
-        ("bg.canvas", t.bg_canvas),
-        ("bg.chrome", t.bg_chrome),
-        ("bg.surface", t.bg_surface),
-        ("bg.raised", t.bg_raised),
-        ("bg.hover", t.bg_hover),
-        ("bg.selected", t.bg_selected),
+    let values = [
+        t.bg_canvas,
+        t.bg_chrome,
+        t.bg_surface,
+        t.bg_raised,
+        t.bg_overlay,
+        t.bg_hover,
+        t.bg_selected,
+        t.bg_pressed,
     ];
+    let surfaces: Vec<(&'static str, u32)> = GATE_BACKGROUNDS.into_iter().zip(values).collect();
     let mut out = Vec::new();
+    // Text, accent and status foregrounds: 4.5:1 on every background.
     for (f, fv) in [
         ("text.primary", t.text_primary),
         ("text.secondary", t.text_secondary),
         ("text.muted", t.text_muted),
-    ] {
-        for (b, bv) in surfaces {
-            out.push((f, fv, b, bv, 4.5));
-        }
-    }
-    for (f, fv) in [
+        ("accent.fg", t.accent_fg),
         ("success.fg", t.success_fg),
         ("warning.fg", t.warning_fg),
         ("danger.fg", t.danger_fg),
         ("info.fg", t.info_fg),
     ] {
-        for (b, bv) in surfaces.iter().filter(|(b, _)| *b != "bg.raised") {
-            out.push((f, fv, b, *bv, 4.5));
+        for &(b, bv) in &surfaces {
+            out.push((f, fv, b, bv, 4.5));
         }
     }
     out.push(("success.fg", t.success_fg, "success.bg", t.success_bg, 4.5));
     out.push(("warning.fg", t.warning_fg, "warning.bg", t.warning_bg, 4.5));
     out.push(("danger.fg", t.danger_fg, "danger.bg", t.danger_bg, 4.5));
     out.push(("info.fg", t.info_fg, "info.bg", t.info_bg, 4.5));
-    for (b, bv) in surfaces {
-        out.push(("accent.fg", t.accent_fg, b, bv, 3.));
+    // Required control boundaries and the focus ring: 3:1 on every background.
+    for (f, fv) in [
+        ("border.control", t.border_control),
+        ("focus.ring", t.focus_ring),
+    ] {
+        for &(b, bv) in &surfaces {
+            out.push((f, fv, b, bv, 3.));
+        }
     }
-    for (b, bv) in &surfaces[..4] {
-        out.push(("focus.ring", t.focus_ring, b, *bv, 3.));
-        out.push(("border.control", t.border_control, b, *bv, 3.));
+    // The primary button's rest fill: 3:1 on the grounds it sits on.
+    for &(b, bv) in &surfaces[..BUTTON_GROUNDS] {
+        out.push(("action.primary.bg", t.action_primary_bg, b, bv, 3.));
     }
     for (b, bv) in [
         ("action.primary.bg", t.action_primary_bg),
@@ -763,7 +788,7 @@ mod tests {
     #[test]
     fn every_builtin_style_and_preset_resolves() {
         let reg = ThemeRegistry::builtin();
-        assert_eq!(reg.styles.len(), 16);
+        assert_eq!(reg.styles.len(), 17);
         for s in &reg.styles {
             s.validate().unwrap();
             assert_eq!(
@@ -784,7 +809,7 @@ mod tests {
         let numbers: Vec<_> = PRESETS.iter().map(|p| p.number).collect();
         assert_eq!(
             numbers,
-            (1..=18).map(|n| format!("{n:02}")).collect::<Vec<_>>(),
+            (1..=19).map(|n| format!("{n:02}")).collect::<Vec<_>>(),
             "every gallery sample is a preset, in order"
         );
         assert!(reg.get(DEFAULT_STYLE).is_some());
@@ -990,7 +1015,7 @@ mod tests {
         assert_eq!(mine.density.titlebar, 36., "partial density merges");
         assert!(mine.path.is_some());
         assert_eq!(reg.errors.len(), 3, "{:?}", reg.errors);
-        assert_eq!(reg.styles.len(), 17);
+        assert_eq!(reg.styles.len(), 18);
         assert!(
             reg.warnings.is_empty(),
             "inherited quiet colours pass AA: {:?}",

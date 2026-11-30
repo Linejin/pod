@@ -36,7 +36,7 @@
    "bg.selected": "#173336",
    "border.subtle": "#262E32",
    "border.strong": "#364045",
-   "border.control": "#6F7783",
+   "border.control": "#757D87",
    "text.primary": "#E6E8EC",
    "text.secondary": "#AEB3BD",
    "text.muted": "#949AA3",
@@ -76,10 +76,10 @@
    "bg.selected": "#D5EEEC",
    "border.subtle": "#DCE3E5",
    "border.strong": "#C3CED2",
-   "border.control": "#868D98",
+   "border.control": "#787E89",
    "text.primary": "#1C1F24",
    "text.secondary": "#4C525C",
-   "text.muted": "#5F6672",
+   "text.muted": "#5B626E",
    "text.disabled": "#A2A8B1",
    "accent.fg": "#0E6B67",
    "focus.ring": "#137A76",
@@ -89,9 +89,9 @@
    "action.primary.fg": "#FFFFFF",
    "success.fg": "#1A7048",
    "success.bg": "#E2F3EA",
-   "warning.fg": "#8F5A00",
+   "warning.fg": "#895600",
    "warning.bg": "#FBF0DC",
-   "danger.fg": "#BF3434",
+   "danger.fg": "#B33131",
    "danger.bg": "#FBE7E6",
    "info.fg": "#136894",
    "info.bg": "#E3F1F8",
@@ -189,7 +189,7 @@
  "accents": {
   "blue": {
    "dark": {
-    "action.primary.bg": "#3D6FD6",
+    "action.primary.bg": "#3F70D6",
     "action.primary.hover": "#3463C4",
     "accent.fg": "#8DB5FF",
     "focus.ring": "#6A9BFF",
@@ -209,7 +209,7 @@
   },
   "teal": {
    "dark": {
-    "action.primary.bg": "#1A7A76",
+    "action.primary.bg": "#26807C",
     "action.primary.hover": "#176D69",
     "accent.fg": "#6FD0C9",
     "focus.ring": "#6FD0C9",
@@ -229,7 +229,7 @@
   },
   "violet": {
    "dark": {
-    "action.primary.bg": "#7353D6",
+    "action.primary.bg": "#7A61D6",
     "action.primary.hover": "#6747C7",
     "accent.fg": "#BBA6FF",
     "focus.ring": "#BBA6FF",
@@ -242,14 +242,14 @@
     "action.primary.hover": "#5636B0",
     "accent.fg": "#5535B5",
     "focus.ring": "#6342C8",
-    "bg.selected": "#EBE4FB",
+    "bg.selected": "#E9E2FB",
     "action.primary.pressed": "#4D319E",
-    "terminal.selection": "#EBE4FB"
+    "terminal.selection": "#E9E2FB"
    }
   },
   "green": {
    "dark": {
-    "action.primary.bg": "#2A7A63",
+    "action.primary.bg": "#36806C",
     "action.primary.hover": "#24694F",
     "accent.fg": "#8FD8BE",
     "focus.ring": "#8FD8BE",
@@ -269,7 +269,7 @@
   },
   "indigo": {
    "dark": {
-    "action.primary.bg": "#5468E0",
+    "action.primary.bg": "#566AE0",
     "action.primary.hover": "#4A5DCC",
     "accent.fg": "#A3B0FF",
     "focus.ring": "#8C9CFF",

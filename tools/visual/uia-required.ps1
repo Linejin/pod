@@ -13,7 +13,9 @@ $script:PodUiaRequired = @{
  'agents'        = @('Claude 에이전트, Codex 에이전트')
  'inspect'       = @('패널 메뉴')
  'open-repo'     = @('로컬 Git 저장소 경로')
- 'new-task'      = @('작업 이름 (예: fix-login')
+ # The app's field hint is now '작업명 (예: fix-login)'; the baseline trees (until W8 refreshes them)
+ # still read '작업 이름 (예: fix-login)'. Match the shared tail so both pass.
+ 'new-task'      = @('(예: fix-login')
  'terminal'      = @('이름 (선택, 예: review-bot)')
  'new-group'     = @('Claude 늘리기')
  'gates'         = @('승인 요청 새로고침')

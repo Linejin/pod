@@ -6,6 +6,7 @@ Sources (docs/10 §D5):
   * docs/design/d4/tokens.json                       Codex A (01-03) + the shared high-contrast palettes
   * docs/design/d4-claude/src/tokens.py              Claude A/B/C (04-06) and their metrics
   * docs/design/gallery/src/build.py  P, CODEX_VARIANTS   gallery samples 07-18
+  * docs/design/refine-2026-11/ink-seal/theme.json   W3 direction A (19, the default since W4, G2 2026-11-30)
 Token names follow docs/10 §D4.4 (bg.canvas, text.muted, ...). Contrast corrections live in FIXES
 with a reason; the Rust test `pod_ui::themes::tests::builtin_contrast` checks the same pairs.
 """
@@ -25,6 +26,8 @@ _spec.loader.exec_module(gallery)  # pure data at import; rendering is in its ma
 from tokens import DIRECTIONS, METRICS  # noqa: E402  (d4-claude/src/tokens.py, put on sys.path by the gallery)
 
 CODEX = json.loads((ROOT / 'docs' / 'design' / 'd4' / 'tokens.json').read_text(encoding='utf-8'))
+# W3 direction A, approved at G2 as a user theme (`extends: quiet`); its dark/light palettes are complete.
+INK_SEAL = json.loads((ROOT / 'docs' / 'design' / 'refine-2026-11' / 'ink-seal' / 'theme.json').read_text(encoding='utf-8'))
 
 
 def shade(hex_color, factor):
@@ -91,6 +94,21 @@ QUIET_HC = {'hc-dark': claude(A['hc-dark'], 'hc-dark'), 'hc-light': claude(A['hc
 D_WORKBENCH = density(28, 36, 32, 28, 24, 240)
 D_QUIET = density(METRICS['A']['row'], METRICS['A']['titlebar'], METRICS['A']['tabbar'], METRICS['A']['panel_header'], 24, 248)
 
+# ink-seal (19). dark/light are the G2-approved W3 palettes. High contrast keeps the quiet HC grounds
+# (pure black/white, no paper tint: Windows contrast users expect maximum separation) and carries only
+# the direction's two identity hues: the indigo accent family (쪽빛) and the seal red (인주) for danger.
+D_INK_SEAL = density(30, 38, 32, 30, 26, 256, 14)
+INK_SEAL_HC = {
+    'hc-dark': {**QUIET_HC['hc-dark'], 'accent.fg': '#AFC2F2', 'terminal.cursor': '#AFC2F2', 'bg.selected': '#14244A',
+                'action.primary.bg': '#3A5AA8', 'action.primary.hover': '#33509A', 'action.primary.pressed': '#2D478A',
+                'danger.fg': '#FF9C8F', 'diff.del.fg': '#FF9C8F'},
+    'hc-light': {**QUIET_HC['hc-light'], 'accent.fg': '#1F3A80', 'focus.ring': '#1F3A80', 'terminal.cursor': '#1F3A80',
+                 'bg.selected': '#D9E1F5', 'action.primary.bg': '#22408A', 'action.primary.hover': '#1D3778',
+                 'action.primary.pressed': '#192F68', 'danger.fg': '#9A1A10', 'diff.del.fg': '#9A1A10'},
+}
+for _hc in INK_SEAL_HC.values():
+    _hc['terminal.selection'] = _hc['bg.selected']
+
 # id, name, sample, source, surface, density, radius(control, card, overlay), gap, shadow, stroke, focus, border, accent override,
 # dark, light, hc (None = shared)
 STYLES = [
@@ -126,6 +144,8 @@ STYLES = [
      codex('dark', CV['codex-neutral']['dark']), codex('light', CV['codex-neutral']['light']), SHARED_HC),
     ('workbench-green', '정밀한 작업대 · 녹청', '18', 'Codex A variant', 'flat', D_WORKBENCH, (4, 6, 8), 0, 'none', 2.0, 2, 1, True,
      codex('dark', CV['codex-green']['dark']), codex('light', CV['codex-green']['light']), SHARED_HC),
+    ('ink-seal', '한지 위의 인주', '19', 'W3 direction A', 'layered', D_INK_SEAL, (6, 10, 12), 6, 'soft', 1.75, 2, 1, True,
+     INK_SEAL['colors']['dark'], INK_SEAL['colors']['light'], INK_SEAL_HC),
 ]
 
 # Accent presets (docs/10 §D5.3), taken from the samples that introduced them.
@@ -151,8 +171,23 @@ FIXES = {
     ('mono', 'light', 'action.primary.hover'): ('#333333', 'sample 09 left the blue hover of its base palette'),
     ('mono', 'dark', 'action.primary.pressed'): ('#BDBDBD', 'derived from the blue hover; keep the button monochrome'),
     ('mono', 'light', 'action.primary.pressed'): ('#474747', 'derived from the blue hover; keep the button monochrome'),
+    # B24 (W4): a white-label primary button needs luminance <= 0.183 for its 4.5:1 label and 3:1 over the
+    # lightest ground it sits on. Codex A's raised/overlay (L 0.024/0.029) left no such colour; one step darker
+    # keeps the canvas < chrome < surface < raised <= overlay order.
+    ('workbench', 'dark', 'bg.raised'): ('#24282F', 'B24: leave room for a white-label primary button (3:1 fill, 4.5:1 label)'),
+    ('workbench', 'dark', 'bg.overlay'): ('#252930', 'B24: leave room for a white-label primary button (3:1 fill, 4.5:1 label)'),
+    ('workbench-green', 'dark', 'bg.raised'): ('#222927', 'B24: leave room for a white-label primary button (3:1 fill, 4.5:1 label)'),
+    ('workbench-green', 'dark', 'bg.overlay'): ('#232A28', 'B24: leave room for a white-label primary button (3:1 fill, 4.5:1 label)'),
 }
-SURFACES = ['bg.canvas', 'bg.chrome', 'bg.surface', 'bg.raised', 'bg.hover', 'bg.selected']
+# B24 contrast gate (docs/10 §D5.2). The same lists as pod_ui::themes::contrast_pairs.
+# Every background a text or a control can be drawn on, row states included.
+SURFACES = ['bg.canvas', 'bg.chrome', 'bg.surface', 'bg.raised', 'bg.overlay', 'bg.hover', 'bg.selected', 'bg.pressed']
+# The backgrounds a primary button is placed on. Row-state fills (hover/selected/pressed) are not among
+# them: no primary button is painted on a row state, and its label is gated at 4.5 on its own three fills.
+BUTTON_GROUNDS = SURFACES[:5]
+TEXT = ['text.primary', 'text.secondary', 'text.muted', 'accent.fg', 'success.fg', 'warning.fg', 'danger.fg', 'info.fg']
+CONTROLS = ['border.control', 'focus.ring']
+BUTTON_FILLS = ['action.primary.bg', 'action.primary.hover', 'action.primary.pressed']
 
 
 def lum(h):
@@ -169,13 +204,11 @@ def ratio(a, b):
 
 def pairs(c):
     """(fg, bg, minimum): the same list as pod_ui::themes::contrast_pairs."""
-    out = [(fg, bg, 4.5) for fg in ('text.primary', 'text.secondary', 'text.muted') for bg in SURFACES]
-    out += [(fg, bg, 4.5) for fg in ('success.fg', 'warning.fg', 'danger.fg', 'info.fg') for bg in SURFACES if bg != 'bg.raised']
+    out = [(fg, bg, 4.5) for fg in TEXT for bg in SURFACES]
     out += [(t + '.fg', t + '.bg', 4.5) for t in ('success', 'warning', 'danger', 'info')]
-    out += [('accent.fg', bg, 3) for bg in SURFACES]
-    out += [('focus.ring', bg, 3) for bg in SURFACES[:4]]
-    out += [('border.control', bg, 3) for bg in SURFACES[:4]]
-    out += [('action.primary.fg', bg, 4.5) for bg in ('action.primary.bg', 'action.primary.hover', 'action.primary.pressed')]
+    out += [(fg, bg, 3) for fg in CONTROLS for bg in SURFACES]
+    out += [('action.primary.bg', bg, 3) for bg in BUTTON_GROUNDS]
+    out += [('action.primary.fg', bg, 4.5) for bg in BUTTON_FILLS]
     out += [('terminal.fg', 'terminal.bg', 4.5), ('diff.add.fg', 'diff.add.bg', 4.5), ('diff.del.fg', 'diff.del.bg', 4.5)]
     return out
 
@@ -195,31 +228,42 @@ def mix(h, target, t):
     return '#%02X%02X%02X' % tuple(ch)
 
 
-def nudge(c, token, checks, toward, log, label):
-    """Move `token` toward black or white in 3% steps until every (fg, bg, min) in checks passes."""
+def nudge(c, token, checks, toward, log, label, reason, step=.03):
+    """Move `token` toward black or white in small steps until every (fg, bg, min) in checks passes."""
     start = c[token]
-    for _ in range(40):
+    for _ in range(int(1.2 / step)):
         if all(ratio(c[f], c[b]) >= m for f, b, m in checks):
             break
-        c[token] = mix(c[token], toward, .03)
+        c[token] = mix(c[token], toward, step)
     if c[token] != start:
-        log.append(f'{label}: {token} {start} -> {c[token]}')
+        log.append(f'{label}: {token} {start} -> {c[token]} ({reason})')
 
 
 def autofix(c, dark, log, label):
-    """The automatic corrections (docs/10 §D5.2): only these three token families are ever moved."""
-    light_way, dark_way = '#FFFFFF', '#000000'
-    # Required control borders: away from the surfaces.
-    nudge(c, 'border.control', [('border.control', b, 3) for b in SURFACES[:4]], light_way if dark else dark_way, log, label)
-    # Primary buttons: darken under light text, lighten under dark text.
-    fg_light = lum(c['action.primary.fg']) > .5
-    for t in ('action.primary.bg', 'action.primary.hover', 'action.primary.pressed'):
-        nudge(c, t, [('action.primary.fg', t, 4.5)], dark_way if fg_light else light_way, log, label)
-    # Selected rows must keep every text and status colour readable.
-    sel = [(f, 'bg.selected', 4.5) for f in ('text.primary', 'text.secondary', 'text.muted', 'success.fg', 'warning.fg', 'danger.fg', 'info.fg')]
-    sel.append(('accent.fg', 'bg.selected', 3))
-    nudge(c, 'bg.selected', sel, dark_way if dark else light_way, log, label)
+    """The automatic corrections (docs/10 §D5.2), each logged with its reason in FIXES.txt.
+    Only these token families are ever moved: bg.selected, the text/status/accent foregrounds,
+    border.control, focus.ring and the primary button fills. Backgrounds other than bg.selected stay."""
+    away, toward_ground = ('#FFFFFF', '#000000') if dark else ('#000000', '#FFFFFF')
+    # Selected rows keep every text and status colour readable (toward the ground, as before B24).
+    sel = [(f, 'bg.selected', 4.5) for f in TEXT]
+    nudge(c, 'bg.selected', sel, toward_ground, log, label, 'text 4.5:1 on the selected row')
     c['terminal.selection'] = c['bg.selected']
+    # B24: text, accent and status foregrounds 4.5:1 on all eight backgrounds (status also on its own bg).
+    for f in TEXT:
+        checks = [(f, b, 4.5) for b in SURFACES]
+        if f.endswith('.fg') and f != 'accent.fg':
+            checks.append((f, f[:-3] + '.bg', 4.5))
+        nudge(c, f, checks, away, log, label, 'B24 text 4.5:1 on every background', .02)
+    # B24: required control borders and the focus ring 3:1 on all eight backgrounds.
+    for f in CONTROLS:
+        nudge(c, f, [(f, b, 3) for b in SURFACES], away, log, label, 'B24 control 3:1 on every background', .02)
+    # Primary buttons: the label first (darken under a light label, lighten under a dark one) ...
+    fg_light = lum(c['action.primary.fg']) > .5
+    for t in BUTTON_FILLS:
+        nudge(c, t, [('action.primary.fg', t, 4.5)], '#000000' if fg_light else '#FFFFFF', log, label, 'label 4.5:1 on the button')
+    # ... then the rest fill 3:1 on the grounds a button sits on, in fine steps so the label keeps 4.5.
+    nudge(c, 'action.primary.bg', [('action.primary.bg', b, 3) for b in BUTTON_GROUNDS], away, log, label,
+          'B24 button fill 3:1 on canvas/chrome/surface/raised/overlay', .01)
 
 
 def main():
@@ -241,7 +285,10 @@ def main():
                     merged = {**c, **acc[pal]}
                     autofix(merged, pal.endswith('dark'), log, f'{sid}/{pal}+{aid}')
                     problems += audit(f'{sid}/{pal}+{aid}', merged)
-                    accents.setdefault(aid, {})[pal] = {k: merged[k] for k in list(acc[pal]) + ['terminal.selection']}
+                    # The preset's own tokens plus anything the corrections moved over this style's palette.
+                    own = list(acc[pal]) + ['terminal.selection']
+                    keys = own + [k for k in merged if k not in own and merged[k] != c[k]]
+                    accents.setdefault(aid, {})[pal] = {k: merged[k] for k in keys}
         spec = {
             'id': sid, 'name': name, 'sample': sample, 'source': source, 'surface': surface, 'density': dens,
             'radius': {'control': radius[0], 'card': radius[1], 'overlay': radius[2]}, 'gap': gap, 'shadow': shadow,

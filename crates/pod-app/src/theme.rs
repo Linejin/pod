@@ -61,6 +61,10 @@ pub struct Settings {
     pub comfortable: bool,
     /// Style theme id (docs/10 §D5.2); `theme` above stays the dark/light/system mode.
     pub style: String,
+    /// Which default-style generation wrote this file ([`STYLE_DEFAULTS_REV`]). Files from before
+    /// W4 have none (0): their `style: "quiet"` was the old default written back, not a choice.
+    #[serde(default)]
+    pub style_rev: u32,
     /// `theme` (the style's own) or a [`pod_ui::themes::DensityLevel`] id.
     pub density: String,
     /// `theme` or an accent id of [`pod_ui::themes::ACCENTS`] (only where the style allows it).
@@ -87,6 +91,7 @@ impl Default for Settings {
             recents: Vec::new(),
             comfortable: false,
             style: pod_ui::themes::DEFAULT_STYLE.into(),
+            style_rev: STYLE_DEFAULTS_REV,
             density: "theme".into(),
             accent: "theme".into(),
             layout: crate::layout_mode::LayoutMode::Workbench.id().into(),
@@ -99,6 +104,10 @@ impl Default for Settings {
     }
 }
 impl Global for Settings {}
+/// 1 = W4 (2026-11-30): the default style became `ink-seal` (was `quiet`).
+pub const STYLE_DEFAULTS_REV: u32 = 1;
+/// The style that was the default before [`STYLE_DEFAULTS_REV`] 1.
+const PRE_W4_DEFAULT_STYLE: &str = "quiet";
 /// The OS contrast flag the current tokens were built with.
 #[derive(Clone, Copy, Default)]
 pub struct OsHighContrast(pub bool);
@@ -178,6 +187,19 @@ impl Settings {
             .into_iter()
             .find(|p| p.style == self.style && p.layout == self.layout)
     }
+    /// A file written before W4 always carried `style`, so its `"quiet"` is the old default
+    /// saved back, not a choice: such users move to the new default. Any other style was picked
+    /// and is kept. From now on the file records [`STYLE_DEFAULTS_REV`], so choosing `quiet`
+    /// again is kept too (CHANGELOG: 설정 › 모양 › 스타일에서 `quiet`을 고르면 되돌아간다).
+    pub fn migrate_style_default(mut self) -> Self {
+        if self.style_rev < STYLE_DEFAULTS_REV {
+            if self.style.is_empty() || self.style == PRE_W4_DEFAULT_STYLE {
+                self.style = pod_ui::themes::DEFAULT_STYLE.into();
+            }
+            self.style_rev = STYLE_DEFAULTS_REV;
+        }
+        self
+    }
     /// Settings from the config dir; a damaged file is reported, never silently replaced.
     pub fn load() -> (Self, Option<String>) {
         Self::load_from(&crate::layout::config_dir())
@@ -186,6 +208,10 @@ impl Settings {
     /// `settings.json.bad-<unix seconds>` before anything can overwrite it; fields that
     /// still read (a JSON object with one bad value) are kept. Returns the notice to show.
     pub fn load_from(dir: &std::path::Path) -> (Self, Option<String>) {
+        let (settings, notice) = Self::read_from(dir);
+        (settings.migrate_style_default(), notice)
+    }
+    fn read_from(dir: &std::path::Path) -> (Self, Option<String>) {
         let path = dir.join("settings.json");
         let Ok(bytes) = std::fs::read(&path) else {
             return (Self::default(), None);
@@ -194,7 +220,11 @@ impl Settings {
             return (s, None);
         }
         // Salvage: start from the defaults and take every field that still deserializes.
-        let mut settings = Self::default();
+        // A field the file lacks reads as before W4 (`style_rev` 0), as in a clean parse.
+        let mut settings = Self {
+            style_rev: 0,
+            ..Self::default()
+        };
         if let Ok(serde_json::Value::Object(fields)) =
             serde_json::from_slice::<serde_json::Value>(&bytes)
         {
@@ -347,8 +377,8 @@ mod tests {
             quiet.apply_with(false, cx);
             assert_eq!(
                 pod_ui::themes::active().spec.id,
-                "quiet",
-                "default style: 04 조용한 편집기"
+                "ink-seal",
+                "default style: 19 한지 위의 인주"
             );
             let q = super::tokens();
             let islands = Settings {
@@ -380,7 +410,7 @@ mod tests {
         cx.update(|cx| cx.quit());
         // Legacy files: no style -> default; `comfortable` -> density override.
         let old: Settings = serde_json::from_str(r#"{"theme":"dark","comfortable":true}"#).unwrap();
-        assert_eq!(old.style, "quiet");
+        assert_eq!(old.style, "ink-seal");
         assert_eq!(
             old.theme_choice().density,
             Some(pod_ui::themes::DensityLevel::Comfortable)
@@ -477,6 +507,73 @@ mod tests {
             Settings::load_from(dir.path()).1.is_none(),
             "valid file: no notice"
         );
+    }
+
+    /// W4: new installs and users who never chose a style get `ink-seal`; an explicit
+    /// choice is kept, including `quiet` once picked after W4.
+    #[test]
+    fn default_style_is_ink_seal_and_an_explicit_choice_is_kept() {
+        let load = |json: Option<&str>| {
+            let dir = tempfile::tempdir().unwrap();
+            if let Some(j) = json {
+                std::fs::write(dir.path().join("settings.json"), j).unwrap();
+            }
+            let (s, notice) = Settings::load_from(dir.path());
+            assert!(notice.is_none());
+            s
+        };
+        // New install: no file.
+        let fresh = load(None);
+        assert_eq!((fresh.style.as_str(), fresh.style_rev), ("ink-seal", 1));
+        assert_eq!(Settings::default().style, pod_ui::themes::DEFAULT_STYLE);
+        // Never chose: a pre-W4 file has the old default written back, or no style at all.
+        assert_eq!(
+            load(Some(r#"{"theme":"dark","style":"quiet"}"#)).style,
+            "ink-seal"
+        );
+        assert_eq!(load(Some(r#"{"theme":"dark"}"#)).style, "ink-seal");
+        assert_eq!(load(Some(r#"{"style":""}"#)).style, "ink-seal");
+        // Chose quiet explicitly before W4: the file is the same bytes, so it migrates too.
+        let explicit_pre_w4 = load(Some(
+            r#"{"style":"quiet","layout":"workbench","accent":"teal"}"#,
+        ));
+        assert_eq!(
+            (
+                explicit_pre_w4.style.as_str(),
+                explicit_pre_w4.style_rev,
+                explicit_pre_w4.accent.as_str()
+            ),
+            ("ink-seal", 1, "teal"),
+            "indistinguishable from the written-back default; other fields kept"
+        );
+        // Chose another style before W4: kept.
+        assert_eq!(load(Some(r#"{"style":"islands"}"#)).style, "islands");
+        assert_eq!(
+            load(Some(r#"{"style":"warm","accent":"teal"}"#)).accent,
+            "teal"
+        );
+        // Chose quiet after W4 (the file records the rev): kept across save and load.
+        let chosen = Settings {
+            style: "quiet".into(),
+            ..Settings::default()
+        };
+        let json = serde_json::to_string(&chosen).unwrap();
+        assert!(json.contains("\"style_rev\":1"), "{json}");
+        let back = load(Some(&json));
+        assert_eq!(back.style, "quiet");
+        assert_eq!(
+            back.clone().migrate_style_default().style,
+            "quiet",
+            "idempotent"
+        );
+        // A damaged pre-W4 file is salvaged and migrated the same way.
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("settings.json"),
+            r#"{"style":"quiet","font_size":"big"}"#,
+        )
+        .unwrap();
+        assert_eq!(Settings::load_from(dir.path()).0.style, "ink-seal");
     }
 
     #[test]
