@@ -404,6 +404,37 @@ fn keyboard_review_sends_the_same_requests() {
     );
 }
 
+/// B23 (W7): a comment's check box is a keyboard control. Once it has focus,
+/// Space and Enter each toggle it exactly once (GPUI's native keyboard click, no
+/// second key handler), and the card keeps its other buttons.
+#[test]
+fn b23_comment_check_box_toggles_once_per_key() {
+    let s = Rc::new(RefCell::new(Reviews::default()));
+    s.borrow_mut().comments = vec![comment("c1", 2, "first", CommentState::Open)];
+    let mut h = harness("review-qa-check-box", s);
+    let r = review(&mut h);
+    let checked = |h: &mut Harness| h.cx.update(|_, cx| r.read(cx).checked.contains("c1"));
+    let b = h.bounds("rv-chk:c1").expect("the check box is on screen");
+    // The pointer focuses and toggles it (the click handler's own change).
+    h.cx.simulate_click(
+        point(
+            b.origin.x + b.size.width / 2.,
+            b.origin.y + b.size.height / 2.,
+        ),
+        Modifiers::none(),
+    );
+    h.settle();
+    assert!(checked(&mut h), "click checks it");
+    h.press("space");
+    assert!(!checked(&mut h), "Space unchecks it (one toggle)");
+    h.press("enter");
+    assert!(checked(&mut h), "Enter checks it again (one toggle)");
+    assert!(
+        h.bounds("rv-chk:c1").is_some(),
+        "the check box stays on screen"
+    );
+}
+
 /// B: a queued delivery that goes out is reported once (event, repeated
 /// event, then a re-read), a failed one once as a warning, and an
 /// unconfirmed submit once; every event re-reads the comments.

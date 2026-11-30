@@ -18,10 +18,10 @@ use crate::source::{Program, RunSpec, TaskSpec};
 use super::Workspace;
 use super::notifications::ToastKind;
 
-/// The dialog form grid (W7): one column of fields, each a `Label` over its control with
-/// optional `Meta` help under it; fields are `SPACE[4]` apart, a label sits `SPACE[1]` above
-/// its control. Titles take `Headline`. The footer holds ghost secondary actions and, last,
-/// the one primary action. Sizes come from `TypeRole` and the space scale only.
+/// The dialog form grid (W7): one column of W5 [`pod_ui::Field`]s (a named group: label over
+/// its control, hint under it), `SPACE[4]` apart. Titles take `Headline`. The footer holds
+/// ghost secondary actions and, last, the one primary action. Sizes come from `TypeRole`
+/// and the space scale only.
 pub(crate) mod form {
     use gpui_kit::*;
     use pod_ui::TypeRole;
@@ -35,13 +35,13 @@ pub(crate) mod form {
     pub(crate) fn grid() -> Div {
         div().flex().flex_col().gap(px(SPACE[4]))
     }
-    /// One field: its label (`TypeRole::Label`, primary ink) and, as children, the control.
-    pub(crate) fn field(label: impl Into<SharedString>, cx: &App) -> Div {
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(SPACE[1]))
-            .child(label_text(label, cx))
+    /// One field (W5 `Field`): its label, then the control.
+    pub(crate) fn field(
+        id: impl Into<ElementId>,
+        label: impl Into<SharedString>,
+        control: impl IntoElement,
+    ) -> Stateful<Div> {
+        pod_ui::Field::new(id, label).render(crate::theme::mode(), control)
     }
     /// A field label on its own (for a control built elsewhere).
     pub(crate) fn label_text(label: impl Into<SharedString>, cx: &App) -> Div {
@@ -51,13 +51,14 @@ pub(crate) mod form {
             .text_color(rgb(crate::theme::tokens().text_primary))
             .child(label.into())
     }
-    /// Help under a field or a choice (`TypeRole::Meta`, muted ink).
-    pub(crate) fn help(text: impl Into<SharedString>, cx: &App) -> Div {
+    /// Help under a field or a choice (`TypeRole::Meta`, muted ink), wrapping between
+    /// words (Keep-All) within the dialog width.
+    pub(crate) fn help(text: &str, cx: &App) -> Div {
         TypeRole::Meta
             .step(cx)
-            .apply(div())
+            .apply(pod_ui::keep_all_start(text))
+            .w_full()
             .text_color(rgb(crate::theme::tokens().text_muted))
-            .child(text.into())
     }
     /// Body prose of a confirmation (`TypeRole::Body`).
     pub(crate) fn body(text: impl Into<SharedString>, cx: &App) -> Div {
@@ -233,8 +234,8 @@ impl Workspace {
                     },
                 ));
             }
-            let field = |label: &'static str, input: &Entity<InputState>, cx: &App| {
-                form::field(label, cx).child(Input::new(input))
+            let field = |label: &'static str, input: &Entity<InputState>| {
+                form::field(SharedString::from(format!("field-{label}")), label, Input::new(input))
             };
             let (ws_ok, prog_ok, cwd_ok, name_ok, custom_ok) = (
                 ws.clone(),
@@ -248,12 +249,12 @@ impl Workspace {
                 .w(px(520.))
                 .child(
                     form::grid()
-                        .child(form::field(crate::strings::PROGRAM, cx).child(programs))
+                        .child(form::field("field-program", crate::strings::PROGRAM, programs))
                         .when(selected == Program::Custom, |d| {
-                            d.child(field(crate::strings::COMMAND, &custom, cx))
+                            d.child(field(crate::strings::COMMAND, &custom))
                         })
-                        .child(field(crate::strings::WORKING_DIRECTORY, &cwd, cx))
-                        .child(field(crate::strings::NAME, &name, cx)),
+                        .child(field(crate::strings::WORKING_DIRECTORY, &cwd))
+                        .child(field(crate::strings::NAME, &name)),
                 )
                 .footer(
                     form::footer()
@@ -558,16 +559,25 @@ impl Workspace {
                             )
                         })
                         .child(
-                            form::field(crate::strings::TASK_KIND, cx)
-                                .child(kinds)
-                                .child(form::help(
-                                    if is_local {
-                                        crate::strings::LOCAL_TASK_HELP
-                                    } else {
-                                        crate::strings::GIT_TASK_HELP
-                                    },
-                                    cx,
-                                )),
+                            // The help is a full sentence: it wraps between words under the
+                            // choice (Field hints are one line).
+                            form::field(
+                                "field-task-kind",
+                                crate::strings::TASK_KIND,
+                                div()
+                                    .flex()
+                                    .flex_col()
+                                    .gap(px(pod_ui::tokens::SPACE[1]))
+                                    .child(kinds)
+                                    .child(form::help(
+                                        if is_local {
+                                            crate::strings::LOCAL_TASK_HELP
+                                        } else {
+                                            crate::strings::GIT_TASK_HELP
+                                        },
+                                        cx,
+                                    )),
+                            ),
                         )
                         .when(blocked, |d| {
                             d.child(
@@ -585,8 +595,7 @@ impl Workspace {
                         })
                         .when(is_local, |d| {
                             d.child(
-                                form::field(crate::strings::EXISTING_FOLDER, cx).child(
-                                    div()
+                                form::field("field-existing-folder", crate::strings::EXISTING_FOLDER, div()
                                         .flex()
                                         .gap(px(pod_ui::tokens::SPACE[2]))
                                         .child(div().flex_1().child(Input::new(&folder)))
@@ -596,34 +605,40 @@ impl Workspace {
                                             busy.get(),
                                             folder_pick,
                                             folder_error,
-                                        )),
-                                ),
+                                        )),),
                             )
                         })
                         .when(!is_local, |d| {
                             d.child(
-                                form::field(crate::strings::REPOSITORY, cx)
-                                    .child(repo_row)
-                                    .when(selected_repo.is_none(), |f| f.child(Input::new(&repo_path))),
+                                form::field(
+                                    "field-repository",
+                                    crate::strings::REPOSITORY,
+                                    div()
+                                        .flex()
+                                        .flex_col()
+                                        .gap(px(pod_ui::tokens::SPACE[2]))
+                                        .child(repo_row)
+                                        .when(selected_repo.is_none(), |f| {
+                                            f.child(Input::new(&repo_path))
+                                        }),
+                                ),
                             )
                         })
-                        .child(
-                            form::field(
-                                if is_local {
-                                    crate::strings::LOCAL_TASK_NAME
-                                } else {
-                                    crate::strings::NAME
-                                },
-                                cx,
-                            )
-                            .child(Input::new(&name)),
-                        )
+                        .child(form::field(
+                            "field-name",
+                            if is_local {
+                                crate::strings::LOCAL_TASK_NAME
+                            } else {
+                                crate::strings::NAME
+                            },
+                            Input::new(&name),
+                        ))
                         .when(!is_local, |d| {
-                            d.child(form::field(crate::strings::BASE, cx).child(Input::new(&base)))
+                            d.child(form::field("field-base", crate::strings::BASE, Input::new(&base)))
                         })
-                        .child(form::field(crate::strings::AGENT, cx).child(agent_row))
+                        .child(form::field("field-agent", crate::strings::AGENT, agent_row))
                         .when(selected_agent != AgentKind::Shell, |d| {
-                            d.child(form::field(crate::strings::PROMPT, cx).child(Input::new(&prompt)))
+                            d.child(form::field("field-prompt", crate::strings::PROMPT, Input::new(&prompt)))
                         }),
                 )
                 .footer(

@@ -253,7 +253,9 @@ impl ReviewPanel {
         let files = self.files.clone();
         let per_file = Rc::new(notes_per_file(&self.comments));
         let current = self.current_file;
-        div()
+        let count = files.len();
+        // B25: a named list whose rows are list items with selection and position.
+        pod_ui::list_role(div().id("rv-file-list"), crate::tr!(FILES_182; ; files.len()))
             .w(px(250.))
             .flex_none()
             .h_full()
@@ -280,8 +282,18 @@ impl ReviewPanel {
                                 let f = &this.files[ix];
                                 let (letter, mark) = f.status_mark();
                                 let notes = per_file.get(f.path.as_ref()).copied().unwrap_or(0);
-                                div()
-                                    .id(("rv-file", ix))
+                                let name = if f.binary {
+                                    format!("{letter} {} · {}", f.path, crate::strings::BINARY)
+                                } else {
+                                    format!("{letter} {} +{} −{}", f.path, f.additions, f.deletions)
+                                };
+                                pod_ui::list_item_role(
+                                    div().id(("rv-file", ix)),
+                                    name,
+                                    ix,
+                                    count,
+                                    ix == current,
+                                )
                                     .flex()
                                     .items_center()
                                     .gap_2()
@@ -337,11 +349,15 @@ impl ReviewPanel {
                                             .child(f.path.clone())
                                     })
                                     .when(notes > 0, |d| {
+                                        // A drawn icon, not an emoji (DESIGN.md Shapes).
                                         d.child(
-                                            div()
-                                                .flex_none()
-                                                .text_color(rgb(color::info()))
-                                                .child(format!("💬{notes}")),
+                                            pod_ui::icon_text(
+                                                pod_ui::Icon::MessageSquare,
+                                                color::muted(),
+                                                notes.to_string(),
+                                            )
+                                            .flex_none()
+                                            .text_color(rgb(color::muted())),
                                         )
                                     })
                                     .when(f.eol_only, |d| {
@@ -395,8 +411,10 @@ impl ReviewPanel {
                 .xsmall()
                 .tooltip(tip)
                 .when(pr, |b| b.accessibility_label(tip))
-                .when(on, |b| b.primary())
-                .when(!on, |b| b.ghost())
+                // Selected = the toolbar toggles' neutral selected face, not a second filled
+                // primary next to "보내기" (W7: one primary per panel).
+                .ghost()
+                .when(on, |b| gpui_kit::component::Selectable::selected(b, true))
                 .on_click(cx.listener(move |p, _, _, cx| p.set_pr_tab(pr, cx)))
         };
         let pr_label = self
@@ -461,10 +479,7 @@ impl ReviewPanel {
             self.outcome.as_ref(),
         );
         let weak = cx.entity().downgrade();
-        let mut list = div()
-            .id("rv-comments")
-            .role(Role::List)
-            .aria_label(crate::strings::COMMENTS_179)
+        let mut list = pod_ui::list_role(div().id("rv-comments"), crate::strings::COMMENTS_179)
             .flex()
             .flex_col()
             .gap_2()
@@ -478,21 +493,25 @@ impl ReviewPanel {
             );
         }
         let md = crate::theme::mode();
-        for c in &plan.visible {
+        let shown = plan.visible.len();
+        for (i, c) in plan.visible.iter().enumerate() {
             let c2 = c.clone();
             // B23: the card is a list item with a Tab stop; Enter shows its line in the diff.
             // Its own buttons (check, resolve, delete) stay separate Tab stops inside it.
             list = list.child(
-                div()
-                    .id(SharedString::from(format!("rv-card-{}", c.id)))
-                    .role(Role::ListItem)
-                    .aria_label(SharedString::from(format!(
+                pod_ui::list_item_role(
+                    div().id(SharedString::from(format!("rv-card-{}", c.id))),
+                    format!(
                         "{} {} · {} · {}",
                         crate::strings::COMMENTS_179,
                         c.id,
                         location(c),
                         state_label(c.state)
-                    )))
+                    ),
+                    i,
+                    shown,
+                    false,
+                )
                     .tab_index(0)
                     .rounded(px(pod_ui::themes::metrics().radius.card))
                     .cursor_pointer()
@@ -804,9 +823,13 @@ fn comment_card(
         .when(in_sidebar && !resolved, |d| {
             // B23: a real check box (Tab, Space/Enter, UIA Toggle with its state).
             let name = format!("{} · {}", crate::strings::INCLUDE_IN_SEND, c.id);
-            d.child(check_box(key("chk"), checked, name.into(), move |cx| {
-                let _ = w_chk.update(cx, |p, cx| p.toggle_checked(&id_chk, cx));
-            }))
+            let mark = format!("rv-chk:{}", c.id);
+            d.child(
+                check_box(key("chk"), checked, name.into(), move |cx| {
+                    let _ = w_chk.update(cx, |p, cx| p.toggle_checked(&id_chk, cx));
+                })
+                .qa_id(move || mark),
+            )
         })
         .child({
             let place: SharedString = if in_sidebar {

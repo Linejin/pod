@@ -219,19 +219,19 @@ impl Workspace {
                 .w(px(640.))
                 .child(
                     form::grid()
-                        .child(form::field(crate::strings::REPOSITORY, cx).child(repo_row))
+                        .child(form::field("field-repository", crate::strings::REPOSITORY, repo_row))
                         .when(selected_repo.is_none(), |d| d.child(Input::new(&repo_path)))
                         .child(
                             div()
                                 .flex()
                                 .gap(px(pod_ui::tokens::SPACE[4]))
-                                .child(div().flex_1().child(form::field(crate::strings::NAME, cx).child(Input::new(&name))))
-                                .child(div().flex_1().child(form::field(crate::strings::BASE, cx).child(Input::new(&base)))),
+                                .child(div().flex_1().child(form::field("field-name", crate::strings::NAME, Input::new(&name))))
+                                .child(div().flex_1().child(form::field("field-base", crate::strings::BASE, Input::new(&base)))),
                         )
-                        .child(form::field(crate::strings::PROMPT, cx).child(Textarea::new(&prompt)))
-                        .child(form::field(crate::strings::AGENT, cx).child(agents))
-                        .child(form::field(crate::strings::CHECK_OPTIONAL, cx).child(Input::new(&check)))
-                        .child(form::help(preview, cx))
+                        .child(form::field("field-prompt", crate::strings::PROMPT, Textarea::new(&prompt)))
+                        .child(form::field("field-agent", crate::strings::AGENT, agents))
+                        .child(form::field("field-check-optional", crate::strings::CHECK_OPTIONAL, Input::new(&check)))
+                        .child(form::help(&preview, cx))
                         .when_some(err, |d, e| {
                             d.child(div().text_sm().text_color(tc(t.danger_fg)).child(e))
                         }),

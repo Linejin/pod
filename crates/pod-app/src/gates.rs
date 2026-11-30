@@ -30,38 +30,6 @@ pub const GATES_PANEL_NAME: &str = "PodGates";
 /// Resolved gates shown under the pending ones.
 const HISTORY: usize = 12;
 
-/// Ghost text action for screens without a W5 text button yet: accent text, no outline,
-/// a style hit area tall, keyboard operable (Tab, Enter/Space) and a UIA button with `name`.
-pub(crate) fn text_action(
-    id: SharedString,
-    label: impl Into<SharedString>,
-    name: SharedString,
-    activate: impl Fn(&mut Window, &mut App) + 'static,
-) -> Stateful<Div> {
-    let t = tokens();
-    let m = pod_ui::themes::metrics();
-    let md = mode();
-    div()
-        .id(id)
-        .role(Role::Button)
-        .aria_label(name)
-        .tab_index(0)
-        .min_h(px(pod_ui::hit_area()))
-        .px(px(pod_ui::tokens::SPACE[2]))
-        .flex()
-        .items_center()
-        .rounded(px(m.radius.control))
-        .text_color(tc(t.accent_fg))
-        .whitespace_nowrap()
-        .cursor_pointer()
-        .hover(|s| s.bg(tc(t.bg_hover)))
-        .active(|s| s.bg(tc(t.bg_pressed)))
-        .focus_visible(move |s| pod_ui::focus_style(s, md))
-        .child(label.into())
-        // Enter/Space reach this as GPUI's native keyboard click on the focused element.
-        .on_click(move |_, window, cx| activate(window, cx))
-}
-
 /// `75_000` -> `1m 15s`; `5_000` -> `5s`; hours and days for long ones.
 pub fn duration_text(ms: u64) -> String {
     let s = ms / 1000;
@@ -343,14 +311,19 @@ impl GatesPanel {
                         .child({
                             // B23: a real button (Tab, Enter/Space, UIA Invoke), not a click-only label.
                             let me = me.clone();
-                            text_action(
+                            pod_ui::ActionButton::ghost(
                                 SharedString::from(format!("gate-open-{}", g.id)),
                                 crate::strings::OPEN_TERMINAL,
-                                SharedString::from(format!("{} · {}", crate::strings::OPEN_TERMINAL, g.id)),
-                                move |window, cx| {
-                                    let _ = me.update(cx, |p, cx| p.open_origin(&gate, window, cx));
-                                },
                             )
+                            .name(format!("{} · {}", crate::strings::OPEN_TERMINAL, g.id))
+                            .compact()
+                            .render(mode(), move |window, cx| {
+                                let _ = me.update(cx, |p, cx| p.open_origin(&gate, window, cx));
+                            })
+                            .qa_id({
+                                let mark = format!("gate-open:{}", g.id);
+                                move || mark
+                            })
                         })
                         .into_any_element(),
                     Input::new(&note).into_any_element(),
@@ -622,6 +595,82 @@ mod tests {
         assert_eq!(
             expiry_text(&g, 80_000).unwrap(),
             crate::strings::EXPIRING_NOW
+        );
+    }
+}
+
+/// B23 (W7): the pending gate's 터미널 열기 is a keyboard button in the real
+/// workspace (native QA): it takes focus and Enter runs it once.
+#[cfg(test)]
+mod b23_qa {
+    use core::prelude::v1::test;
+    use gpui_kit::*;
+    use podd::protocol::{GateInfo, GateState};
+
+    use crate::native_qa::{Harness, seed_two_tasks};
+    use crate::source::SourceEvent;
+
+    /// A gate with no terminal or task: opening its origin raises one toast.
+    fn orphan_gate(id: &str) -> GateInfo {
+        GateInfo {
+            id: id.into(),
+            title: "배포 승인".into(),
+            message: "main에 병합할까요?".into(),
+            task: None,
+            group: None,
+            terminal: None,
+            state: GateState::Pending,
+            created_ms: 1,
+            resolved_ms: None,
+            note: None,
+            expires_ms: None,
+            run: None,
+            item: None,
+            options: Vec::new(),
+            choice: None,
+            requested_by: None,
+            decided_by: None,
+        }
+    }
+
+    fn toast_titles(h: &mut Harness) -> Vec<String> {
+        let ws = h.ws.clone();
+        h.cx.update(|_, cx| {
+            ws.read(cx)
+                .toasts
+                .iter()
+                .map(|t| t.title.to_string())
+                .collect()
+        })
+    }
+
+    #[test]
+    fn open_terminal_takes_focus_and_runs_on_enter() {
+        let mut h = Harness::new("gates-open-terminal", seed_two_tasks);
+        let _ = h
+            .backend
+            .events
+            .unbounded_send(SourceEvent::Gates(vec![orphan_gate("g1")]));
+        h.settle();
+        let ws = h.ws.clone();
+        h.cx.update(|window, cx| ws.update(cx, |w, cx| w.open_gates(window, cx)));
+        h.settle();
+        let b = h.bounds("gate-open:g1").expect("the pending gate's 터미널 열기");
+        let at = point(
+            b.origin.x + b.size.width / 2.,
+            b.origin.y + b.size.height / 2.,
+        );
+        // Focus it with a press that is released elsewhere (no click), then use the keyboard.
+        h.cx.simulate_mouse_down(at, MouseButton::Left, Modifiers::none());
+        h.cx.simulate_mouse_up(point(px(1.), px(1.)), MouseButton::Left, Modifiers::none());
+        h.settle();
+        let before = toast_titles(&mut h).len();
+        h.press("enter");
+        let titles = toast_titles(&mut h);
+        assert_eq!(titles.len(), before + 1, "one activation: {titles:?}");
+        assert_eq!(
+            titles.last().map(String::as_str),
+            Some(crate::strings::NO_TERMINAL_FOR_THIS_GATE)
         );
     }
 }

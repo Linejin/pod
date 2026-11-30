@@ -483,26 +483,29 @@ const PRESET_GROUPS: [(&str, &[&str]); 5] = [
     (crate::strings::PRESET_GROUP_LAYOUTS, &["06", "11", "12", "13"]),
 ];
 
-/// One line under each preset card: what sets this style apart from its neighbours.
-fn preset_note(style: &str) -> &'static str {
-    match style {
-        "ink-seal" => "한지 면 · 인주는 주의에만",
-        "workbench" => "트리 작업대 · 파란 강조",
-        "workbench-neutral" => "작업대 · 중립 회색",
-        "workbench-green" => "작업대 · 녹청 강조",
-        "quiet" => "평평한 면 · 얇은 선",
-        "quiet-teal" => "조용한 편집기 · 청록 강조",
-        "quiet-violet" => "조용한 편집기 · 보라 강조",
-        "layered" => "패널 사이 간격 · 층",
-        "islands" => "둥근 섬 패널",
-        "dense" => "고밀도 · 세부 열",
-        "mono" => "단색 · 강조 최소",
-        "warm" => "따뜻한 중성 회색",
-        "access" => "고대비 · 굵은 선",
-        "mission" => "관제 · 응답 줄",
-        "blocks" => "명령 블록 터미널",
-        "kanban" => "작업을 칸반 열로",
-        "review" => "diff 리뷰 중심",
+/// One line under each preset card: what sets this preset (style + layout) apart from its
+/// neighbours. Keyed by preset number, since 01–03 share a style and differ by layout.
+fn preset_note(number: &str) -> &'static str {
+    match number {
+        "19" => "한지 면 · 인주는 주의에만",
+        "01" => "트리 작업대 · 파란 강조",
+        "02" => "작업 하나에 집중하는 레일",
+        "03" => "응답 대기 줄이 먼저",
+        "17" => "작업대 · 중립 회색",
+        "18" => "작업대 · 녹청 강조",
+        "04" => "평평한 면 · 얇은 선",
+        "15" => "조용한 편집기 · 청록 강조",
+        "16" => "조용한 편집기 · 보라 강조",
+        "05" => "패널 사이 간격 · 층",
+        "08" => "둥근 섬 패널",
+        "07" => "고밀도 · 세부 열",
+        "09" => "단색 · 강조 최소",
+        "10" => "따뜻한 중성 회색",
+        "14" => "고대비 · 굵은 선",
+        "06" => "관제 · 응답 줄",
+        "11" => "명령 블록 터미널",
+        "12" => "작업을 칸반 열로",
+        "13" => "diff 리뷰 중심",
         _ => "",
     }
 }
@@ -671,7 +674,7 @@ fn appearance_section(
             let next = settings.with_preset(&p);
             let ws = ws.clone();
             let name = format!("프리셋: {} {}", p.number, p.name);
-            let note = preset_note(p.style);
+            let note = preset_note(p.number);
             let tip = if ready {
                 format!("{} {} · {}", p.number, p.name, spec.source)
             } else {
@@ -728,16 +731,14 @@ fn appearance_section(
                             )
                             .child(div().flex_shrink_0().text_color(rgb(tk.text_muted)).child(p.number)),
                     )
+                    // The descriptor wraps between words (up to two short lines), never cut.
                     .child(
-                        meta.apply(div())
-                            .min_w_0()
-                            .truncate()
-                            .text_color(rgb(tk.text_muted))
-                            .child(if is_default {
-                                format!("{} · {note}", crate::strings::PRESET_DEFAULT)
-                            } else {
-                                note.to_string()
-                            }),
+                        meta.apply(pod_ui::keep_all_start(&if is_default {
+                            format!("{} · {note}", crate::strings::PRESET_DEFAULT)
+                        } else {
+                            note.to_string()
+                        }))
+                        .text_color(rgb(tk.text_muted)),
                     )
                     .tooltip(move |window, cx| {
                         gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)

@@ -231,7 +231,9 @@ impl Render for QuickOpen {
                     .child(status),
             )
             .child(
-                uniform_list(
+                pod_ui::list_role(div().id("quick-open-list"), "빠른 열기 결과")
+                    .min_h_0()
+                    .child(uniform_list(
                     "quick-open-results",
                     count,
                     cx.processor(move |this, range: Range<usize>, _, cx| {
@@ -246,8 +248,13 @@ impl Render for QuickOpen {
                                     .with_highlights(nr.into_iter().map(|r| (r, hl)));
                                 let dir_text = StyledText::new(dir)
                                     .with_highlights(dr.into_iter().map(|r| (r, hl)));
-                                div()
-                                    .id(("qo", ix))
+                                // B25: list item with selection and position (UIA).
+                                let item_name = if h.recent {
+                                    format!("{} · 최근", h.rel)
+                                } else {
+                                    h.rel.to_string()
+                                };
+                                pod_ui::list_item_role(div().id(("qo", ix)), item_name, ix, count, sel)
                                     .debug_selector(move || format!("quick-open-row-{ix}"))
                                     .w_full()
                                     .h(px(ROW_H))
@@ -294,7 +301,7 @@ impl Render for QuickOpen {
                 )
                 .track_scroll(&self.scroll)
                 .min_h_0()
-                .h(px((count.min(12) as f32) * ROW_H)),
+                .h(px((count.min(12) as f32) * ROW_H))),
             )
             .child(div().h(px(8.)))
     }
