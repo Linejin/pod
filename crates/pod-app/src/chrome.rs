@@ -67,6 +67,11 @@ impl Workspace {
         let tk = crate::theme::tokens();
         let m = pod_ui::themes::metrics();
         let mode = mode();
+        // W6: the title bar is quiet chrome: the app name as a Label, everything else Meta.
+        let (label, meta) = (
+            pod_ui::TypeRole::Label.step(cx),
+            pod_ui::TypeRole::Meta.step(cx),
+        );
         let alt = cx.global::<Settings>().jump_shortcut == "ctrl-shift-k";
         // The tooltip is also the accessible description: Narrator reads the shortcut.
         let jump_tip = if alt {
@@ -80,7 +85,8 @@ impl Workspace {
         });
         let key_jump = open_jump.clone();
         // Search pill (docs/10 §D4.6): 232 wide (min 160), 26 high; name unchanged ("명령·터미널 검색").
-        let pill = div()
+        let pill = meta
+            .apply(div())
             .id("jump")
             .role(Role::Button)
             .aria_label(crate::strings::SEARCH_COMMANDS_TERMINALS_CTRL_K)
@@ -97,7 +103,6 @@ impl Workspace {
             .border_1()
             .border_color(rgb(tk.border_subtle))
             .bg(rgb(tk.bg_surface))
-            .text_xs()
             .text_color(rgb(tk.text_muted))
             .cursor_pointer()
             .hover(|s| s.bg(rgb(tk.bg_hover)))
@@ -110,13 +115,13 @@ impl Workspace {
                     .truncate()
                     .child(crate::strings::SEARCH_PILL_PLACEHOLDER),
             )
+            // The keycap is a quiet face inside the pill, not a second outline.
             .child(
                 div()
                     .flex_shrink_0()
                     .px_1()
-                    .rounded(px(3.))
-                    .border_1()
-                    .border_color(rgb(tk.border_subtle))
+                    .rounded(px(m.radius.control))
+                    .bg(rgb(tk.bg_raised))
                     .child(if alt {
                         copy::JUMP_KEYCAP_ALT
                     } else {
@@ -141,18 +146,9 @@ impl Workspace {
                 .gap_2()
                 .flex_1()
                 .min_w_0()
+                .child(label.apply(div().flex_shrink_0()).child("Pod"))
                 .child(
-                    div()
-                        .flex_shrink_0()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .child("Pod"),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w(px(40.))
-                        .truncate()
-                        .text_xs()
+                    meta.apply(div().flex_1().min_w(px(40.)).truncate())
                         .text_color(rgb(tk.text_muted))
                         .child(context),
                 )

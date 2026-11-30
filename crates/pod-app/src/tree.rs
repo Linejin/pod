@@ -453,6 +453,7 @@ struct RowData {
 impl Render for AgentTreePanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = tokens();
+        let meta = pod_ui::TypeRole::Meta.step(cx);
         let rows: Vec<RowData> = match self.workspace.upgrade() {
             None => Vec::new(),
             Some(ws) => {
@@ -559,9 +560,16 @@ impl Render for AgentTreePanel {
                         format!("작업 {} · {agents} · {}", r.label, r.detail)
                     }
                     NodeKind::Task(_) => format!("작업 {} · {}", r.label, r.detail),
-                    NodeKind::Terminal(_) => {
-                        format!("터미널 {} · {agents} · {}", r.label, r.detail)
-                    }
+                    // The row shows calm states as a mark only: the word is in the name.
+                    NodeKind::Terminal(_) => match &r.badge {
+                        Some(b) => format!(
+                            "터미널 {} · {agents} · {} · {}",
+                            r.label,
+                            b.label(),
+                            r.detail
+                        ),
+                        None => format!("터미널 {} · {agents} · {}", r.label, r.detail),
+                    },
                     NodeKind::Group(_) => format!("{} · {}", r.label, r.detail),
                 };
                 let glyph = match &r.node.kind {
@@ -575,7 +583,15 @@ impl Render for AgentTreePanel {
                     depth: r.node.depth,
                     selected: self.selected.as_deref() == Some(key.as_str()),
                     state: ControlState::Ready,
-                    badge: r.badge,
+                    // Calm and settled rows draw the ink mark only (IconOnly below); a
+                    // task or group stands for its children's seal only while they are
+                    // folded away; open, the child rows carry it (one state, one seal).
+                    badge: r.badge.filter(|b| {
+                        b.emphasis() != pod_ui::StatusEmphasis::Attention
+                            || matches!(r.node.kind, NodeKind::Terminal(_))
+                            || !r.node.has_children
+                            || collapsed
+                    }),
                     glyph: Some(glyph),
                     mark: match (&r.node.kind, r.kinds.as_slice()) {
                         (NodeKind::Terminal(_), [k]) => Some(
@@ -593,9 +609,13 @@ impl Render for AgentTreePanel {
                         _ => None,
                     },
                 }
-                .render(mode(), move |window, cx| {
-                    let _ = me_open.update(cx, |p, cx| p.activate(kind.clone(), window, cx));
-                })
+                .render_with_status(
+                    mode(),
+                    pod_ui::TrailingStatus::IconOnly,
+                    move |window, cx| {
+                        let _ = me_open.update(cx, |p, cx| p.activate(kind.clone(), window, cx));
+                    },
+                )
                 .aria_label(spoken.clone());
                 let command = match &r.node.kind {
                     NodeKind::Terminal(id) => self.workspace.upgrade().and_then(|w| {
@@ -674,11 +694,10 @@ impl Render for AgentTreePanel {
                             .child(div().flex_1().min_w_0().child(row)),
                     )
                     .child(
-                        div()
+                        meta.apply(div())
                             .id(("tree-detail", i))
                             .pl(px(18. + 8. + r.node.depth as f32 * 16. + 24.))
                             .pb_1()
-                            .text_xs()
                             .text_color(tc(t.text_muted))
                             .truncate()
                             .child(r.detail)
@@ -727,10 +746,9 @@ impl Render for AgentTreePanel {
             .bg(tc(t.bg_surface))
             .text_color(tc(t.text_primary))
             .child(
-                div()
+                meta.apply(div())
                     .px_3()
                     .py_2()
-                    .text_xs()
                     .text_color(tc(t.text_muted))
                     .border_b_1()
                     .border_color(tc(t.border_subtle))

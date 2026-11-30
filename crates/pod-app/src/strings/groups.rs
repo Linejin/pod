@@ -80,11 +80,13 @@ pub const CREATE_A_TASK_OR_A_GROUP_TO_SEE_IT_HERE: &str =
     "작업이나 그룹을 만들면 여기에 표시됩니다.";
 pub const NO_ORIGIN_RECORDED: &str = "요청 출처 없음";
 pub const OPEN_THE_GATES_INBOX_STATUS_BAR_CTRL_SHIFT_I: &str =
-    "승인 요청을 확인하세요 (상태 표시줄 ⚑, Ctrl+Shift+I).";
+    "승인 요청을 확인하세요 (상태 표시줄의 승인 대기, Ctrl+Shift+I).";
 pub const GATES_NEED_A_NEWER_PODD: &str = "승인 요청에 새 podd가 필요합니다";
 pub const PODD_PROTOCOL_V6_IS_REQUIRED: &str = "podd 프로토콜 v6이 필요합니다.";
 
-pub const NO_GATES: &str = "⚑ 승인 요청 없음";
+pub const NO_GATES: &str = "승인 요청 없음";
+/// The status bar Gate item's tooltip (its shortcut).
+pub const OPEN_GATES_TIP: &str = "승인 요청 열기 (Ctrl+Shift+I)";
 
 pub const COUNT_WORKING: &str = "작업 중";
 pub const COUNT_BLOCKED: &str = "응답";

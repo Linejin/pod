@@ -136,8 +136,8 @@ macro_rules! tr {
     (CHECK_CANCELLED; $($capture:ident),*; $($arg:expr),* $(,)?) => { format!("검사 취소 · {}", $($arg,)* $($capture = $capture),*) };
     (EXPIRES_IN_325; $($capture:ident),*; $($arg:expr),* $(,)?) => { format!(" · {} 후 만료", $($arg,)* $($capture = $capture),*) };
     (APPROVAL_REQUESTED; $($capture:ident),*; $($arg:expr),* $(,)?) => { format!("승인 요청 · {}", $($arg,)* $($capture = $capture),*) };
-    (EXPIRY_INBOX; $($capture:ident),*; $($arg:expr),* $(,)?) => { format!("{} · {}{expiry} (⚑ 승인 요청)", $($arg,)* $($capture = $capture),*) };
-    (N_GATE_PENDING; $($capture:ident),*; $($arg:expr),* $(,)?) => { format!("⚑ 승인 대기 {n}{}", $($arg,)* $($capture = $capture),*) };
+    (EXPIRY_INBOX; $($capture:ident),*; $($arg:expr),* $(,)?) => { format!("{} · {}{expiry} (상태 표시줄의 승인 대기)", $($arg,)* $($capture = $capture),*) };
+    (N_GATE_PENDING; $($capture:ident),*; $($arg:expr),* $(,)?) => { format!("승인 대기 {n}{}", $($arg,)* $($capture = $capture),*) };
     (EXITED_C; $($capture:ident),*; $($arg:expr),* $(,)?) => { format!("[종료 {c}]", $($arg,)* $($capture = $capture),*) };
     (UNREACHABLE_R; $($capture:ident),*; $($arg:expr),* $(,)?) => { format!("podd가 이 터미널에 연결할 수 없음: {}", $($arg,)* $($capture = $capture),*) };
     (EXITED_C_342; $($capture:ident),*; $($arg:expr),* $(,)?) => { format!("종료 {c}", $($arg,)* $($capture = $capture),*) };

@@ -27,6 +27,8 @@ impl Workspace {
     ) -> impl IntoElement {
         let tk = crate::theme::tokens();
         let m = pod_ui::themes::metrics();
+        let mode = crate::theme::mode();
+        let meta = pod_ui::TypeRole::Meta.step(cx);
         let text = StatusText::new(
             &self.conn,
             vm::counts(&self.terminals),
@@ -68,6 +70,8 @@ impl Workspace {
             // The whole summary as one status (screen readers do not see the painted text).
             .aria_label(text.summary(self.caps.status, self.caps.tasks))
             .flex_1()
+            // The bar's full height: a focus ring inside (the Gate badge) is not clipped here.
+            .h_full()
             .min_w_0()
             .overflow_hidden()
             .flex()
@@ -88,12 +92,14 @@ impl Workspace {
                     text.terminals.clone(),
                 ))
             })
+            // Counts are quiet ink (W6): working calm, done settled; 응답 takes the seal
+            // only while something waits on the user.
             .when(plan.counts, |d| {
                 d.child(sep())
                     .when(plan.working, |d| {
                         d.child(item(
                             pod_ui::Icon::LoaderCircle,
-                            tk.info_fg,
+                            tk.status_fg(pod_ui::StatusEmphasis::Calm),
                             text.working.clone(),
                         ))
                     })
@@ -101,16 +107,20 @@ impl Workspace {
                         div()
                             .qa_id(|| "status-blocked".into())
                             .flex_shrink_0()
-                            .child(item(
-                                pod_ui::Icon::ShieldQuestion,
-                                tk.warning_fg,
-                                text.blocked.clone(),
-                            )),
+                            .child(
+                                pod_ui::StatusMark::new(
+                                    "status-blocked-mark",
+                                    pod_ui::Icon::ShieldQuestion,
+                                    text.blocked_emphasis,
+                                    text.blocked.clone(),
+                                )
+                                .render(mode),
+                            ),
                     )
                     .when(plan.done, |d| {
                         d.child(item(
                             pod_ui::Icon::CircleCheck,
-                            tk.success_fg,
+                            tk.status_fg(pod_ui::StatusEmphasis::Settled),
                             text.done.clone(),
                         ))
                     })
@@ -207,7 +217,8 @@ impl Workspace {
             .when_some(self.stats_line.clone().filter(|_| plan.stats), |d, s| {
                 d.child(div().text_color(rgb(tk.text_muted)).truncate().child(s))
             });
-        div()
+        // Every count and label in the bar is Meta (DESIGN.md › TypeRole).
+        meta.apply(div())
             .qa_id(|| "status-bar".into())
             .h(px(m.density.statusbar))
             .flex_shrink_0()
@@ -216,7 +227,6 @@ impl Workspace {
             .items_center()
             .gap_3()
             .overflow_hidden()
-            .text_xs()
             .text_color(rgb(tk.text_secondary))
             .bg(rgb(tk.bg_chrome))
             .when(m.surface != pod_ui::themes::Surface::Mono, |d| {
@@ -274,6 +284,8 @@ pub(crate) struct StatusText {
     pub(crate) terminals: String,
     pub(crate) working: String,
     pub(crate) blocked: String,
+    /// 응답 is the seal while something waits on the user, settled grey at 0.
+    pub(crate) blocked_emphasis: pod_ui::StatusEmphasis,
     pub(crate) done: String,
     pub(crate) tasks: String,
     /// The notifications button.
@@ -292,16 +304,18 @@ impl StatusText {
         tk: &pod_ui::Tokens,
     ) -> Self {
         let (conn, conn_detail, conn_color, conn_icon) = match conn {
+            // Connected and connecting are calm ink (W6); a lost connection keeps the
+            // warning colour and its own icon (docs/10 §D4.3: never hidden).
             ConnState::Connecting => (
                 crate::strings::PODD_CONNECTING.to_string(),
                 None,
-                tk.warning_fg,
+                tk.status_fg(pod_ui::StatusEmphasis::Calm),
                 pod_ui::Icon::Plug,
             ),
             ConnState::Connected { pid, version } => (
                 crate::strings::PODD_CONNECTED.to_string(),
                 Some(format!("podd {version} · pid {pid}")),
-                tk.success_fg,
+                tk.status_fg(pod_ui::StatusEmphasis::Calm),
                 pod_ui::Icon::Plug,
             ),
             ConnState::Reconnecting { attempt, .. } => (
@@ -319,6 +333,11 @@ impl StatusText {
             terminals: crate::tr!(TERMINALS_RUNNING_PANELS; ; c.total, c.running, panels),
             working: crate::tr!(WORKING; ; c.working),
             blocked: crate::tr!(BLOCKED; ; c.blocked),
+            blocked_emphasis: if c.blocked > 0 {
+                pod_ui::StatusEmphasis::Attention
+            } else {
+                pod_ui::StatusEmphasis::Settled
+            },
             done: crate::tr!(DONE; ; c.done),
             tasks: crate::tr!(TASKS; ; tasks),
             notifications: crate::tr!(NOTIFICATIONS_122; ; toasts),
@@ -419,7 +438,25 @@ mod tests {
         );
         assert_eq!(
             (s.conn_color, s.conn_icon),
-            (tk.success_fg, pod_ui::Icon::Plug)
+            (tk.text_secondary, pod_ui::Icon::Plug),
+            "connected is calm ink"
+        );
+        assert_eq!(s.blocked_emphasis, pod_ui::StatusEmphasis::Attention);
+        let calm = StatusText::new(
+            &conn,
+            Counts {
+                blocked: 0,
+                ..COUNTS
+            },
+            2,
+            1,
+            4,
+            &tk,
+        );
+        assert_eq!(
+            calm.blocked_emphasis,
+            pod_ui::StatusEmphasis::Settled,
+            "응답 0 is not the seal"
         );
         let terminals = crate::tr!(TERMINALS_RUNNING_PANELS; ; 3, 2, 1);
         assert_eq!(s.terminals, terminals);
@@ -460,7 +497,7 @@ mod tests {
                 s.conn_color,
                 s.conn_icon
             ),
-            (PODD_CONNECTING, None, tk.warning_fg, pod_ui::Icon::Plug)
+            (PODD_CONNECTING, None, tk.text_secondary, pod_ui::Icon::Plug)
         );
         assert_eq!(s.conn_tip(), PODD_CONNECTING);
         assert_eq!(

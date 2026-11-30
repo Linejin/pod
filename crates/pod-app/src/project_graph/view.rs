@@ -5,8 +5,10 @@
 use gpui_kit::{Bounds, Pixels, Point, Size, point, px, size};
 
 /// Zoom limits and the button / key step. The lower limit lets "fit" show a
-/// few hundred agents at once.
-pub(crate) const MIN_ZOOM: f32 = 0.1;
+/// few hundred agents at once, and a tall single column in a short narrow
+/// dock: under `ink-seal` (sidebar 256, gap 6) an 822×760 window leaves a
+/// 274×326 map for 36 roots laid out 3366 px tall, which needs 9.6 %.
+pub(crate) const MIN_ZOOM: f32 = 0.05;
 pub(crate) const MAX_ZOOM: f32 = 2.0;
 pub(crate) const ZOOM_STEP: f32 = 1.25;
 /// Below this, captions and card text are left out (they would be unreadable).
@@ -210,6 +212,14 @@ mod tests {
         assert_eq!(View::fit(size(px(100.), px(50.)), view).zoom, 1.);
         // Hundreds of lanes still fit (lower limit).
         assert_eq!(View::fit(size(px(400.), px(20000.)), view).zoom, MIN_ZOOM);
+        // The ink-seal narrow dock (qa `..._under_ink_seal`): 36 roots in one column fit
+        // below 10 % instead of clamping with the first root above the map.
+        let dock = size(px(274.), px(326.));
+        let column = size(px(347.), px(3366.));
+        let v = View::fit(column, dock);
+        assert!(v.zoom < 0.1 && v.zoom > MIN_ZOOM, "{}", v.zoom);
+        let all = v.bounds(b(0., 0., 347., 3366.));
+        assert!(all.top() >= px(0.) && all.bottom() <= px(326.));
     }
 
     #[test]

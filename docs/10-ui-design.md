@@ -1,4 +1,4 @@
-﻿# Pod UI 디자인 언어 v1 — 구현 기준
+# Pod UI 디자인 언어 v1 — 구현 기준
 
 작성: 2026-11-08 · 대상: Windows 네이티브 GPUI 앱 · 상태: D1 구현용 제안
 
@@ -850,6 +850,7 @@ task status dot은8px이며 색만으로 의미를 전달하지 않도록 응답
 ### D4.6 컴포넌트 사양
 
 - **Title bar**: `Pod`는 왼쪽에 한 번만 표시한다. repository/task는 12px muted 한 줄 ellipsis. 검색 pill 폭232(min160/max320), 높이26, 설정 icon28. 기존 tooltip/shortcut 유지. 좁으면 context부터 줄이고 검색을 icon으로 전환하며 caption 영역 침범 금지. drag/click 영역을 분리한다.
+- **W6 작업대 정리 (2026-11-30, `ink-seal`)**: 위 두 항목의 색 표시를 [상태 강조](../DESIGN.md#상태-강조-statusemphasis)에 맞췄다. 작업 행은 8px 상태 점과 전체 수를 지우고, 이름(`TypeRole::Label`)과 사람이 필요한 수만 인주 도장으로 둔다(오류는 팔각형, 응답·승인은 방패 + 수). 툴팁 첫 줄은 잘리지 않은 전체 이름이고, 다음 줄이 branch와 0이 아닌 수다. worker 행은 이름이 `Body`이고, 평상·완료 상태는 먹색 아이콘 하나(문구는 툴팁·접근 이름)이며, 승인 필요·오류만 도장과 문구를 쓴다. worker 표시는 작업 이름이 시작하는 x에 맞추고, 작업·worker 행의 오른쪽 상태는 같은 오른쪽 여백(`space.3`)으로 한 열에 선다. 사이드바 머리 아이콘은 만들기(작업·터미널·그룹)와 보기(에이전트 트리·격자) 두 묶음이고, 툴팁은 `이름 (단축키) · 하는 일` 순서다. 상태 표시줄의 수는 `Meta`이고 작업 중은 먹색, 완료는 회색, 응답은 1 이상일 때만 도장이다. 연결은 먹색이고 재연결 중만 경고색이다. Gate 항목은 포커스되는 단추(B23)다.
 - **Sidebar header**: 36px 한 줄에 “작업 공간”과 새 task/새 terminal/more. grid는 dock toolbar, group/repo-open/agents는 more와 기존 palette에서 접근한다. 검색은 별도28px행. header wrap 금지.
 - **Task/worker**: task32px, 8px status dot＋13px semibold title＋우측12px meta/응답 수. branch와 상세 집계는 tooltip/inspector. worker28px는 depth당16px indent, 상태icon16＋13px regular 이름. hover/selection/keyboard focus 시 오른쪽 상태 문구를 예약 공간 안에서 표시해 가로 흔들림을 막는다. **blocked/error 집계는 task/전체에서 상시 표시**한다. 전체 상태 문구를 항상 보는 옵션도 유지한다. 현재 uniform_list 40/48px만 줄여 두 줄 task를 자르지 말 것: task를 한 줄로 만들고 가변 행 높이를 지원하거나 section/task와 worker의 가상화 단위를 분리한다.
 - **행 상태**: hover=bg.hover, pressed=bg.pressed, selected=bg.selected＋왼쪽2px accent. selected+hover는 selected 면 유지. keyboard ring은 별도로 동시에 표시한다. status tooltip에는 이름/이유/source/freshness, accessible name에는 기존 전체 문구 유지. hover action은 focus-within에서도 표시한다. 상태 업데이트로 focus를 빼앗지 않는다.
