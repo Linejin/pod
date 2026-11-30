@@ -43,6 +43,21 @@
 - `main`/`master`에는 병합하지 않는다. 원격 브랜치 갱신·PR·릴리스도 이번 작업에 포함하지 않는다.
 - 워커는 통합 브랜치의 초기 문서 커밋을 기준으로 별도 브랜치와 worktree에서 작업한다. 결과는 검토 후 통합 브랜치에만 반영한다.
 
+## 2026-11-30 worktree 정리와 증거 보관
+
+사용자 요청으로 끝난 Orca worktree 23개를 제거했다(`orca worktree rm`). 대상은 `development`에 병합됐거나 커밋 없이 검증만 한 것이고, 수정 중인 파일과 실행 중인 워커가 없음을 확인했다. 브랜치는 그대로 두었다.
+
+- **증거 경로가 바뀌었다.** 이 문서와 [기능 검증 결과](27-feature-validation-results.md)가 가리키는 `<worktree>/target/qa/...`는 이제 `pod-improvements/target/qa-archive/<worktree>/...`에 있다(Git 제외, 67 MB).
+- **보관한 파일:** md, json, png, log, txt, jsonl, html, csv, ps1, py만 옮겼다. 실행 파일 복사본은 버렸다. 해시는 각 보고서에 남아 있다.
+- **제거한 worktree:**
+  - 기능: `feat-linked-worktree-sessions`, `feat-session-transcript-view`, `fix-*` 5개, `pod-project-agent-history`
+  - 검증: `qa-*` 6개
+  - UI 다듬기: `ui-w1`–`ui-w3`, `ui-e1`–`ui-e3`의 라운드별 평가 worktree
+- **남긴 worktree:**
+  - 사용 중: `pod-improvements`, `pod-development-build`, 원래 체크아웃(`main`), 실행 중인 `ui-w4-tokens-theme`과 `ui-e4-r1`
+  - 사용자 결정으로 유지: `pod-coordinator-rules`(병합 전 운영 규칙 문서), `pod-signed-installer`(커밋하지 않은 변경), `pod-ai-usage-monitor`(추적하지 않는 `reports/`)
+  - `coordination-improvements`와 `coordination-validation`은 Git worktree가 아닌 폴더라 대상에서 뺐다.
+
 ## 2026-11-30 발견된 세션의 대화 보기
 
 **작업과 통합:** Orca 워커가 `8caa867`에서 브랜치 `feat/session-transcript-view`로 작업했다. 원본 `6a5a4a0`…`3f8c022`를 `0884fce`로 통합했다. [설계](superpowers/specs/2026-11-30-session-transcript-view-design.md), [계획](superpowers/plans/2026-11-30-session-transcript-view.md)
