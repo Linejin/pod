@@ -2,7 +2,7 @@
 //!
 //! The marks are Pod's own drawings (`assets/agents`, Apache-2.0), not the
 //! services' logos: a distinct silhouette with a cut-out monogram per service,
-//! tinted with a per-theme token. The generic agent and the plain shell use the
+//! drawn in one ink colour (W5, [`AgentMark::color`]); the shape tells agents apart. The generic agent and the plain shell use the
 //! bundled Lucide `bot` / `square-terminal`. A mark never stands alone: callers
 //! pair it with the text name (tooltip + accessible name, [`agent_mark_el`]).
 //!
