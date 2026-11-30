@@ -52,7 +52,7 @@ Pod는 Claude Code·Codex 같은 터미널 에이전트를 작업(Git worktree �
 - [기능 목차](docs/features/README.md)에서 사용법, 설계, 검증과 코드 수정 지침을 찾는다.
 - 설치·배포는 [설치 가이드](docs/14-install.md), 앱과 서비스의 공통 계약은 [데몬·프로토콜](docs/03-podd-p0.md)과 [위협 모델](docs/22-threat-model.md)을 본다.
 - 시험 환경과 판정은 [검증 계획](docs/26-feature-validation.md), 실행 근거는 [날짜별 검증 결과](docs/27-feature-validation-results.md)에 있다.
-- 작업 시작은 [기여 가이드](CONTRIBUTING.md)와 [저장소 작업 지침](AGENTS.md), 보안 문제 보고는 [SECURITY.md](SECURITY.md)를 본다.
+- 작업 시작은 [기여 가이드](CONTRIBUTING.md)와 [저장소 작업 지침](AGENTS.md), Orca로 나눠 작업할 때의 브랜치·정리 규칙은 [코디네이터·워커 운영 규칙](docs/coordinator-worker-rules.md), 보안 문제 보고는 [SECURITY.md](SECURITY.md)를 본다.
 
 ## 라이선스
 
