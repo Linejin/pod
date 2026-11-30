@@ -22,10 +22,13 @@ mod copy;
 mod model;
 #[cfg(test)]
 mod tests;
+pub(crate) mod transcript;
+mod transcript_view;
 mod view;
 
 pub(crate) use copy::{
     enable_name, preview_before, preview_label, preview_name, s, settings_failed,
+    view_conversation_name,
 };
 
 /// What the app knows about discovered sessions.
@@ -195,6 +198,37 @@ pub(crate) fn resume(ws: &WeakEntity<Workspace>, key: String, title: String, cx:
 /// the list calls this while it renders).
 pub(crate) fn open_resumed_terminal(ws: &WeakEntity<Workspace>, window: &mut Window, cx: &mut App) {
     controller::open_resumed(ws, window, cx);
+}
+
+/// `sessions.transcript`: the one place the app asks for a session's
+/// conversation (docs/18 §8). Only the conversation tab calls it, when the
+/// user opened it and while it follows a running session.
+pub(crate) fn transcript_call(
+    source: &crate::source::PoddSource,
+    p: &podd::protocol::SessionsTranscriptParams,
+) -> impl std::future::Future<
+    Output = Result<podd::protocol::SessionsTranscript, crate::source::SourceError>,
+> + use<> {
+    source.call::<podd::protocol::SessionsTranscriptMethod>(p)
+}
+
+/// 대화 보기: open the session's read-only conversation tab.
+pub(crate) fn view_conversation(
+    ws: &WeakEntity<Workspace>,
+    x: &podd::protocol::DiscoveredSession,
+    title: String,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let target = transcript::Target {
+        key: x.key.clone(),
+        agent: x.agent,
+        id: x.id.clone(),
+        title,
+    };
+    if let Some(w) = ws.upgrade() {
+        w.update(cx, |w, cx| transcript::open(w, target, window, cx));
+    }
 }
 
 /// Is the page open (the workspace's empty state must not cover it)?

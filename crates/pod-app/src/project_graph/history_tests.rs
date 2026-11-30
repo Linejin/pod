@@ -1197,3 +1197,47 @@ fn facts_line_shows_worktree_folder() {
     );
     assert!(!history_view::facts_line(&h[0], None, 20).contains("pod-feat"));
 }
+
+/// 대화 보기 (docs/18 §8): outside sessions in the history offer the
+/// read-only conversation while discovery is on; Pod's own records do not,
+/// and nothing is read until the button is pressed. Off: no button.
+#[test]
+fn history_rows_offer_the_conversation_only_when_discovery_is_on() {
+    let list = listed(vec![session(
+        DiscoveredAgent::Claude,
+        "in-app",
+        r"C:\fixtures\app\src",
+        5,
+    )]);
+    let mut h = local_harness("history-conversation", list);
+    h.settle();
+    click(&mut h, "graph-action:task:@local/app");
+    click(&mut h, "history-toggle");
+    assert!(h.bounds("history-conversation:claude:in-app").is_some());
+    assert!(
+        h.bounds("history-entry:pod:a1").is_some()
+            && h.bounds("history-conversation:pod:a1").is_none(),
+        "Pod's own records have no conversation button"
+    );
+    assert!(
+        !sessions_calls(&mut h)
+            .iter()
+            .any(|c| c.starts_with("sessions.transcript ")),
+        "nothing read until asked"
+    );
+    click(&mut h, "history-conversation:claude:in-app");
+    let calls = sessions_calls(&mut h);
+    assert!(
+        calls
+            .iter()
+            .any(|c| c.starts_with("sessions.transcript ") && c.contains("\"in-app\"")),
+        "{calls:?}"
+    );
+
+    let mut off = local_harness("history-conversation-off", SessionsList::default());
+    off.settle();
+    click(&mut off, "graph-action:task:@local/app");
+    click(&mut off, "history-toggle");
+    assert!(off.bounds("history-entry:pod:a1").is_some());
+    assert!(off.bounds("history-conversation:claude:in-app").is_none());
+}

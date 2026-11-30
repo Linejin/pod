@@ -452,6 +452,24 @@ fn row(
                 }),
         );
     }
+    // 대화 보기 (docs/18 §8): discovered sessions only, listed only while
+    // discovery is on; read on request, never stored.
+    if let Some(s) = e.session.clone()
+        && sessions.list.as_ref().is_some_and(|l| l.enabled)
+    {
+        let (view_ws, title) = (ws.clone(), e.title.clone());
+        let qa_key = s.key.clone();
+        actions = actions.child(
+            Button::new(("history-conversation", i))
+                .label(crate::sessions_ui::s::VIEW_CONVERSATION)
+                .compact()
+                .accessibility_label(crate::sessions_ui::view_conversation_name(&e.title))
+                .qa_id(move || format!("history-conversation:{qa_key}"))
+                .on_click(move |_, window, cx| {
+                    crate::sessions_ui::view_conversation(&view_ws, &s, title.clone(), window, cx)
+                }),
+        );
+    }
     if e.resumable()
         && let Some(s) = e.session.clone()
     {
