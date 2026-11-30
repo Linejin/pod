@@ -358,7 +358,7 @@ cargo deny check        → advisories ok, bans ok, licenses ok, sources ok
 - **Pick winner** 다이얼로그: `Remove the other members`(기본 켬, 안전 삭제 설명 포함), `Also delete their branches`. 확인 → `group.pick {remove_others, force: false}`. podd가 커밋 안 된 변경·unpushed 커밋 때문에 멤버를 남기면(`kept`, `TASK_DIRTY`) **데몬 메시지를 멤버별로 그대로 보여 주는** "podd kept some members" 다이얼로그가 뜨고, `Remove anyway`를 누를 때만 `force: true`로 다시 부른다. 지워진 멤버의 터미널 패널은 닫는다.
 - 갱신: `group.show`는 열 때·pick 뒤·check 작업이 끝날 때, `group.compare`(멤버마다 git 여러 번)는 열 때·⟳·**멤버의 git 요약이 바뀔 때**(3초 Task 폴링의 ahead/dirty/마지막 커밋, 0.8초 디바운스). 상태 배지는 워크스페이스의 상태 이벤트로 바로 바뀐다. 타이머 폴링은 없다.
 
-**게이트 받은편지함** — 상태바의 `⚑ N gates pending`(대기 게이트가 있으면 노란 배경) 또는 **Ctrl+Shift+I**. 오른쪽 도크 탭 `Gates (N)`.
+**게이트 받은편지함** — 상태 표시줄의 `승인 대기 N개` 단추(대기 게이트가 있으면 인주 도장, Tab으로 포커스하고 Enter·Space로 연다) 또는 **Ctrl+Shift+I**. 오른쪽 도크 탭 `Gates (N)`.
 
 - 대기 게이트 카드(pod-ui `Frame`): `g3 · 제목`, 메시지, 출처(`task … · group … · terminal t14`), `requested 40s ago`, 만료가 있으면 `expires in 14m 19s`(1초마다 줄어듦, 만료 게이트가 있을 때만 다시 그림) / 없으면 `no expiry`, `open terminal`(요청한 터미널, 없으면 Task의 첫 터미널), 메모 입력칸, `Approve` / `Reject`(pod-ui `semantic_button`, 처리 중에는 Loading). → `gate.resolve {decision, note}`. 이미 다른 곳(CLI·만료)에서 해결됐으면 `GATE_RESOLVED` 메시지를 카드에 보여 주고 목록을 다시 읽는다.
 - 아래 `RECENT DECISIONS`: 해결된 게이트(최근 12개, approved 초록 / rejected 빨강 / expired 노랑, 메모).

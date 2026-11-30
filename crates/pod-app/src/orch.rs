@@ -545,28 +545,42 @@ pub fn now_ms() -> u64 {
     crate::layouts::kit::Clock::System.now_ms()
 }
 
-/// Status bar item: pending gate count, opens the inbox.
-pub fn status_bar_gates(ws: &Workspace, cx: &mut Context<Workspace>) -> impl IntoElement {
-    let n = ws.orch.pending().len();
-    let t = tokens();
-    let label = if n == 0 {
-        crate::strings::NO_GATES.to_string()
+/// The status bar's Gate item: what it says and how loudly. No pending gate is settled
+/// grey; a pending one is the seal (W6, DESIGN.md › 상태 강조).
+pub(crate) fn gates_item(n: usize) -> (String, pod_ui::StatusEmphasis) {
+    if n == 0 {
+        (
+            crate::strings::NO_GATES.to_string(),
+            pod_ui::StatusEmphasis::Settled,
+        )
     } else {
-        crate::tr!(N_GATE_PENDING; n; "개")
-    };
-    div()
-        .id("status-gates")
-        .px_1()
-        .rounded_sm()
-        .cursor_pointer()
-        .text_color(tc(if n > 0 { t.warning_fg } else { t.text_muted }))
-        .when(n > 0, |d| d.bg(tc(t.warning_bg)))
-        .hover(|s| s.bg(tc(t.bg_hover)))
-        .child(label)
-        .on_click(cx.listener(|w, _, window, cx| w.open_gates(window, cx)))
+        (
+            crate::tr!(N_GATE_PENDING; n; "개"),
+            pod_ui::StatusEmphasis::Attention,
+        )
+    }
 }
 
-use gpui_kit::prelude::FluentBuilder as _;
+/// Status bar item: pending gate count, opens the inbox (B23: a real button with focus,
+/// the Button role and its count as the name; Enter/Space or a click open the inbox).
+pub fn status_bar_gates(ws: &Workspace, cx: &mut Context<Workspace>) -> impl IntoElement {
+    let (label, emphasis) = gates_item(ws.orch.pending().len());
+    let open = cx.entity().downgrade();
+    pod_ui::Badge::new("status-gates", label.clone())
+        .name(label)
+        .icon(pod_ui::Icon::ShieldQuestion)
+        .emphasis(emphasis)
+        .render_button(mode(), move |window, cx| {
+            let _ = open.update(cx, |w, cx| w.open_gates(window, cx));
+        })
+        .qa_id(|| "status-gates".into())
+        .tooltip(|window, cx| {
+            gpui_kit::component::tooltip::Tooltip::new(crate::strings::OPEN_GATES_TIP)
+                .build(window, cx)
+        })
+}
+
+use crate::qa_marks::QaId as _;
 
 #[cfg(test)]
 mod tests {

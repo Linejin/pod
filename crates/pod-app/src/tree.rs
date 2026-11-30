@@ -453,6 +453,7 @@ struct RowData {
 impl Render for AgentTreePanel {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = tokens();
+        let meta = pod_ui::TypeRole::Meta.step(cx);
         let rows: Vec<RowData> = match self.workspace.upgrade() {
             None => Vec::new(),
             Some(ws) => {
@@ -484,9 +485,12 @@ impl Render for AgentTreePanel {
                             }
                             NodeKind::Terminal(id) => match ws.terminal(id) {
                                 Some(term) => {
+                                    // The state's word leads the detail line: the row
+                                    // itself carries a word only for attention (W6).
+                                    let state = terminal_badge(term).label();
                                     let detail = if node.terminals.len() > 1 {
                                         format!(
-                                            "{} · {id} · 하위 {}",
+                                            "{state} · {} · {id} · 하위 {}",
                                             short_program(&term.program),
                                             summary_short(&summary_of(
                                                 node.terminals.iter().skip(1),
@@ -494,7 +498,7 @@ impl Render for AgentTreePanel {
                                             ))
                                         )
                                     } else {
-                                        format!("{} · {id}", short_program(&term.program))
+                                        format!("{state} · {} · {id}", short_program(&term.program))
                                     };
                                     let name = ws.label_of(term);
                                     let name =
@@ -575,7 +579,11 @@ impl Render for AgentTreePanel {
                     depth: r.node.depth,
                     selected: self.selected.as_deref() == Some(key.as_str()),
                     state: ControlState::Ready,
-                    badge: r.badge,
+                    // Only a row that needs the user speaks on the row (the seal and its
+                    // word); calm and settled words stay in the detail line below (W6).
+                    badge: r
+                        .badge
+                        .filter(|b| b.emphasis() == pod_ui::StatusEmphasis::Attention),
                     glyph: Some(glyph),
                     mark: match (&r.node.kind, r.kinds.as_slice()) {
                         (NodeKind::Terminal(_), [k]) => Some(
@@ -674,11 +682,10 @@ impl Render for AgentTreePanel {
                             .child(div().flex_1().min_w_0().child(row)),
                     )
                     .child(
-                        div()
+                        meta.apply(div())
                             .id(("tree-detail", i))
                             .pl(px(18. + 8. + r.node.depth as f32 * 16. + 24.))
                             .pb_1()
-                            .text_xs()
                             .text_color(tc(t.text_muted))
                             .truncate()
                             .child(r.detail)
@@ -727,10 +734,9 @@ impl Render for AgentTreePanel {
             .bg(tc(t.bg_surface))
             .text_color(tc(t.text_primary))
             .child(
-                div()
+                meta.apply(div())
                     .px_3()
                     .py_2()
-                    .text_xs()
                     .text_color(tc(t.text_muted))
                     .border_b_1()
                     .border_color(tc(t.border_subtle))

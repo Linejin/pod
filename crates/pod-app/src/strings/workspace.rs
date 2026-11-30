@@ -92,7 +92,7 @@ pub const GRID: &str = "격자";
 pub const ARRANGE_OPEN_PANELS_IN_A_GRID_CTRL_SHIFT_G: &str = "패널 격자 정렬 (Ctrl+Shift+G)";
 pub const TASK_107: &str = "+ 작업";
 pub const NEW_TASK_GIT_WORKTREE_AGENT_TERMINAL: &str =
-    "새 작업 (Ctrl+N): 기존 폴더 그대로 또는 Git worktree와 터미널";
+    "새 작업 (Ctrl+N) · 기존 폴더 그대로 또는 Git worktree와 터미널";
 pub const NEW: &str = "+ 터미널";
 pub const NEW_TERMINAL_CTRL_SHIFT_T: &str = "새 터미널 (Ctrl+Shift+T)";
 pub const CONNECTION_LOST: &str = "연결 끊김";
@@ -118,9 +118,9 @@ pub const YOUR_TERMINALS_KEEP_RUNNING_WHILE_POD_RECONNECTS_LAST_OUTPUT_AND_: &st
 
 pub const GROUP_330: &str = "+ 그룹";
 pub const FAN_OUT_ONE_PROMPT_TO_SEVERAL_AGENTS_CTRL_SHIFT_N: &str =
-    "여러 에이전트에 같은 요청 보내기 (Ctrl+Shift+N)";
+    "새 그룹 (Ctrl+Shift+N) · 여러 에이전트에 같은 요청 보내기";
 pub const AGENT_TREE_GROUPS_TASKS_AND_TERMINALS_STARTED_FROM_OTHER_TERMINAL: &str =
-    "에이전트 트리 (Ctrl+Shift+E)";
+    "에이전트 트리 (Ctrl+Shift+E) · 다른 터미널에서 시작한 작업과 그룹";
 
 pub const OPEN_IN_ANOTHER_PANEL: &str = "다른 패널에서 열기";
 pub const RENAME_336: &str = "이름 바꾸기…";

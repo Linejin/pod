@@ -40,7 +40,12 @@ impl Workspace {
 
     // ---- rendering ------------------------------------------------------
 
-    fn render_sidebar(&self, ws: &WeakEntity<Self>, list: AnyElement) -> impl IntoElement {
+    fn render_sidebar(
+        &self,
+        ws: &WeakEntity<Self>,
+        list: AnyElement,
+        title: pod_ui::TypeStep,
+    ) -> impl IntoElement {
         let t = crate::theme::tokens();
         let m = pod_ui::themes::metrics();
         let mode = crate::theme::mode();
@@ -67,6 +72,9 @@ impl Workspace {
             .when(m.surface == pod_ui::themes::Surface::Flat, |d| d.border_r(px(m.border_width)).border_color(rgb(t.border_subtle)))
             .child(
                 // One compact header row (docs/10 §D4.6): title + icon actions, never wrapping.
+                // The actions read as two groups (W6, D4.3): make something (작업 · 터미널 ·
+                // 그룹), then look at it (에이전트 트리 · 격자). Each tooltip leads with the
+                // action's name and shortcut; the accessible names are unchanged.
                 div()
                     .h(px(m.density.panel_header.max(32.)))
                     .flex_shrink_0()
@@ -75,23 +83,38 @@ impl Workspace {
                     .gap_1()
                     .pl_3()
                     .pr_1()
-                    .child(div().flex_1().min_w_0().truncate().text_sm().font_weight(FontWeight::SEMIBOLD).child(crate::strings::YOUR_WORKSPACE))
+                    .child(
+                        title
+                            .apply(div().flex_1().min_w_0().truncate())
+                            .child(crate::strings::YOUR_WORKSPACE),
+                    )
                     .child(
                         div()
                             .qa_id(|| "sidebar-actions".into())
                             .flex()
                             .flex_shrink_0()
                             .items_center()
-                            .gap(px(2.))
-                            .child(button("grid", pod_ui::Icon::LayoutGrid, crate::strings::GRID, crate::strings::ARRANGE_OPEN_PANELS_IN_A_GRID_CTRL_SHIFT_G, |w, window, cx| w.arrange_grid(window, cx)))
+                            .gap(px(pod_ui::tokens::HALF_SPACE))
                             .when(self.caps.tasks, |d| {
                                 d.child(button("new-task", pod_ui::Icon::Plus, crate::strings::TASK_107, crate::strings::NEW_TASK_GIT_WORKTREE_AGENT_TERMINAL, |w, window, cx| w.open_new_task_dialog(window, cx)))
                             })
                             .child(button("new", pod_ui::Icon::SquareTerminal, crate::strings::NEW, crate::strings::NEW_TERMINAL_CTRL_SHIFT_T, |w, window, cx| w.open_new_dialog(window, cx)))
                             .when(self.caps.orch, |d| {
                                 d.child(button("new-group", pod_ui::Icon::Users, crate::strings::GROUP_330, crate::strings::FAN_OUT_ONE_PROMPT_TO_SEVERAL_AGENTS_CTRL_SHIFT_N, |w, window, cx| w.open_new_group_dialog(window, cx)))
-                                    .child(button("agent-tree", pod_ui::Icon::ListTree, crate::strings::AGENT, crate::strings::AGENT_TREE_GROUPS_TASKS_AND_TERMINALS_STARTED_FROM_OTHER_TERMINAL, |w, window, cx| w.open_agent_tree(window, cx)))
-                            }),
+                            })
+                            // Decorative divider between the two groups (border.subtle, 3:1 exempt).
+                            .child(
+                                div()
+                                    .w(px(m.border_width.max(1.)))
+                                    .h(px(pod_ui::tokens::ICON_SIZE))
+                                    .mx(px(pod_ui::tokens::HALF_SPACE))
+                                    .flex_shrink_0()
+                                    .bg(rgb(t.border_subtle)),
+                            )
+                            .when(self.caps.orch, |d| {
+                                d.child(button("agent-tree", pod_ui::Icon::ListTree, crate::strings::AGENT, crate::strings::AGENT_TREE_GROUPS_TASKS_AND_TERMINALS_STARTED_FROM_OTHER_TERMINAL, |w, window, cx| w.open_agent_tree(window, cx)))
+                            })
+                            .child(button("grid", pod_ui::Icon::LayoutGrid, crate::strings::GRID, crate::strings::ARRANGE_OPEN_PANELS_IN_A_GRID_CTRL_SHIFT_G, |w, window, cx| w.arrange_grid(window, cx))),
                     ),
             )
             .child(list)
@@ -99,7 +122,13 @@ impl Workspace {
             .child(self.machines.clone())
     }
 
-    fn render_row(&self, t: &TerminalVm, ws: &WeakEntity<Self>) -> impl IntoElement {
+    fn render_row(
+        &self,
+        t: &TerminalVm,
+        ws: &WeakEntity<Self>,
+        body: pod_ui::TypeStep,
+        meta: pod_ui::TypeStep,
+    ) -> impl IntoElement {
         let mut badge = crate::orch::terminal_badge(t);
         if !self.conn.is_connected() {
             badge.stale_since = Some(crate::strings::CONNECTION_LOST.into());
@@ -111,12 +140,39 @@ impl Workspace {
         let selected = self.focused_terminal.as_deref() == Some(&t.id);
         let tk = crate::theme::tokens();
         let agent = crate::agent_kind::identify_in(t, &self.tasks).kind;
-        // Under a task: chevron slot (16) + gap; loose terminals sit at the task level.
+        // Under a task the mark starts where the task's title does; loose terminals
+        // sit at the task level, their mark where a task's chevron is.
         let indent = if self.tasks.iter().any(|task| task.terminals.contains(&t.id)) {
-            34.
+            TASK_TITLE_X
         } else {
-            12.
+            TASK_PAD
         };
+        let mode = crate::theme::mode();
+        let stale = badge.stale_since.is_some();
+        // Calm and settled: the ink mark alone (its word is the tooltip and the name);
+        // approval and error: the seal and the word (W6, DESIGN.md › 상태 강조).
+        let status = meta
+            .apply(
+                div()
+                    .flex()
+                    .flex_shrink_0()
+                    .items_center()
+                    .gap_1(),
+            )
+            .child(
+                badge
+                    .status_mark(SharedString::from(format!("row-status-{id}", id = t.id)))
+                    .size(STATUS_MARK)
+                    .icon_only()
+                    .render(mode),
+            )
+            .when(stale, |d| {
+                d.child(pod_ui::icon_sized(
+                    pod_ui::Icon::WifiOff,
+                    STATUS_MARK,
+                    crate::theme::tokens().text_secondary,
+                ))
+            });
         div()
             .id(SharedString::from(format!("row-{id}")))
             .qa_id({
@@ -135,7 +191,7 @@ impl Workspace {
             .items_center()
             .gap_2()
             .pl(px(indent))
-            .pr_2()
+            .pr(px(ROW_PAD_RIGHT))
             .min_w_0()
             .border_l_2()
             .border_color(if selected {
@@ -158,10 +214,7 @@ impl Workspace {
                 pod_ui::tokens::ICON_SIZE,
             ))
             .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
+                body.apply(div().flex_1().min_w_0().truncate())
                     .text_color(rgb(if selected {
                         tk.text_primary
                     } else {
@@ -169,12 +222,16 @@ impl Workspace {
                     }))
                     .child(self.label_of(t)),
             )
-            .child(badge.render_compact(crate::theme::mode()))
+            .child(status)
             .on_click(move |_, window, cx| {
                 let _ = open_ws.update(cx, |w, cx| w.open_terminal(&id, false, window, cx));
             })
-            .tooltip(move |window, cx| {
-                gpui_kit::component::tooltip::Tooltip::new(detail.clone()).build(window, cx)
+            // The full name leads (a long one truncates in the row), then the status detail.
+            .tooltip({
+                let tip = format!("{}\n{detail}", self.label_of(t));
+                move |window, cx| {
+                    gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx)
+                }
             })
             .context_menu({
                 let id = t.id.clone();
@@ -498,49 +555,62 @@ impl<'a> TreeData<'a> {
     }
 }
 
-/// What a task row shows (docs/10 §D4.6): an 8px status dot, the title, and
-/// the needs-you count (failures before answers) or else how many of its
-/// terminals there are; the tooltip is `branch · summary`.
+/// Sidebar row geometry (W6): a task row's left padding and chevron, where its title
+/// starts (worker rows put their mark there), the right padding every row's trailing
+/// status shares so it lines up in one column, and the status mark size.
+const TASK_PAD: f32 = 14.;
+const CHEVRON: f32 = 14.;
+const TASK_TITLE_X: f32 = TASK_PAD + CHEVRON + pod_ui::tokens::SPACE[2];
+const ROW_PAD_RIGHT: f32 = pod_ui::tokens::SPACE[3];
+const STATUS_MARK: f32 = 14.;
+
+/// What a task row shows (docs/10 §D4.6, W6): the title, then only what needs the user,
+/// as seals with their own shapes (error octagon, then the answer shield) and counts. A
+/// calm task shows no status of its own: its worker rows carry the ink marks, and the
+/// tooltip gives the full title, the branch and every non-zero count.
 #[derive(Debug, PartialEq)]
 struct TaskRow {
     title: String,
-    dot: u32,
-    /// The count badge: (count, foreground, background) tokens.
-    badge: Option<(usize, u32, u32)>,
+    /// Terminals in error (incl. failed exits) and waiting on the user.
+    error: usize,
+    blocked: usize,
     total: usize,
     tooltip: String,
 }
 
 impl TaskRow {
     /// `task`: `None` once it left the list (an empty row); `terminals`: all of them.
-    fn new(task: Option<&TaskVm>, terminals: &[TerminalVm], tk: &pod_ui::Tokens) -> Self {
+    fn new(task: Option<&TaskVm>, terminals: &[TerminalVm]) -> Self {
         let members: Vec<_> = task
             .into_iter()
             .flat_map(|t| t.terminals.iter())
             .filter_map(|id| terminals.iter().find(|t| t.id == *id))
             .collect();
         let summary = crate::orch::summary_of(members.iter().map(|t| &t.id), terminals);
-        let dot = match summary.priority() {
-            Some(state) => pod_ui::status_visual(state).tone.colors(*tk).0,
-            None => tk.text_muted,
-        };
-        let badge = if summary.error > 0 {
-            Some((summary.error, tk.danger_fg, tk.danger_bg))
-        } else if summary.blocked > 0 {
-            Some((summary.blocked, tk.warning_fg, tk.warning_bg))
-        } else {
-            None
-        };
+        let failed = members
+            .iter()
+            .filter(|t| {
+                let b = crate::orch::terminal_badge(t);
+                b.state == pod_status::AgentState::Exited
+                    && b.emphasis() == pod_ui::StatusEmphasis::Attention
+            })
+            .count();
+        let title = task.map(|t| t.title.clone()).unwrap_or_default();
+        let detail = format!(
+            "{} · {}",
+            task.and_then(|t| t.branch.as_deref()).unwrap_or("—"),
+            crate::orch::summary_short(&summary)
+        );
         Self {
-            title: task.map(|t| t.title.clone()).unwrap_or_default(),
-            dot,
-            badge,
+            tooltip: if title.is_empty() {
+                detail
+            } else {
+                format!("{title}\n{detail}")
+            },
+            title,
+            error: summary.error + failed,
+            blocked: summary.blocked,
             total: summary.total,
-            tooltip: format!(
-                "{} · {}",
-                task.and_then(|t| t.branch.as_deref()).unwrap_or("—"),
-                summary.label()
-            ),
         }
     }
 }
@@ -566,6 +636,13 @@ impl Render for Sidebar {
                 };
                 let tk = crate::theme::tokens();
                 let mode = crate::theme::mode();
+                // Hierarchy by type role (DESIGN.md › TypeRole): repo and task names are
+                // Label, worker names Body, counts Meta.
+                let (label, body, meta) = (
+                    pod_ui::TypeRole::Label.step(cx),
+                    pod_ui::TypeRole::Body.step(cx),
+                    pod_ui::TypeRole::Meta.step(cx),
+                );
                 // The tree owns the one chevron (docs/10 §D4.5); leaves get none.
                 let chevron = |key: &str| {
                     pod_ui::icon_sized(
@@ -574,7 +651,7 @@ impl Render for Sidebar {
                         } else {
                             pod_ui::Icon::ChevronDown
                         },
-                        14.,
+                        CHEVRON,
                         tk.text_muted,
                     )
                 };
@@ -587,7 +664,11 @@ impl Render for Sidebar {
                             SidebarItem::Terminal(id) => ws
                                 .read(cx)
                                 .terminal(id)
-                                .map(|t| ws.read(cx).render_row(t, &sidebar.ws).into_any_element())
+                                .map(|t| {
+                                    ws.read(cx)
+                                        .render_row(t, &sidebar.ws, body, meta)
+                                        .into_any_element()
+                                })
                                 .unwrap_or_else(|| div().into_any_element()),
                             SidebarItem::Repo(name, _, count) => div()
                                 .w_full()
@@ -596,26 +677,21 @@ impl Render for Sidebar {
                                 .items_center()
                                 .gap_2()
                                 .pl_2()
-                                .pr_3()
+                                .pr_1()
                                 .text_color(rgb(tk.text_secondary))
                                 .child(chevron(&key))
                                 .child(pod_ui::icon_sized(
                                     pod_ui::Icon::FolderGit2,
-                                    14.,
+                                    CHEVRON,
                                     tk.text_muted,
                                 ))
                                 .child(
-                                    div()
-                                        .flex_1()
-                                        .min_w_0()
-                                        .truncate()
-                                        .font_weight(FontWeight::SEMIBOLD)
+                                    label
+                                        .apply(div().flex_1().min_w_0().truncate())
                                         .child(name.clone()),
                                 )
                                 .child(
-                                    div()
-                                        .flex_shrink_0()
-                                        .text_xs()
+                                    meta.apply(div().flex_shrink_0())
                                         .text_color(rgb(tk.text_muted))
                                         .child(crate::tr!(TASKS; ; count)),
                                 )
@@ -649,16 +725,32 @@ impl Render for Sidebar {
                                 let kinds = task
                                     .map(|k| crate::agent_kind::task_kinds(k, &w.terminals))
                                     .unwrap_or_default();
-                                // 8px status dot + title + count badge: needs-you counts stay visible (docs/10 §D4.6).
+                                // Title + needs-you seals only (W6): a calm task is ink and
+                                // grey, its words in the tooltip and accessible name.
                                 let TaskRow {
                                     title,
-                                    dot,
-                                    badge,
-                                    total,
+                                    error,
+                                    blocked,
+                                    total: _,
                                     tooltip,
-                                } = TaskRow::new(task, &w.terminals, &tk);
+                                } = TaskRow::new(task, &w.terminals);
                                 let local = task.is_some_and(|k| k.local);
-                                let _ = mode;
+                                // One seal per kind: the shape tells error (octagon) from
+                                // a wait on the user (shield); the count follows.
+                                let seal = |glyph: pod_ui::Icon, n: usize| {
+                                    meta.apply(div().flex().flex_shrink_0().items_center().gap_1())
+                                        .font_weight(FontWeight(
+                                            pod_ui::tokens::WEIGHT_STRONG as f32,
+                                        ))
+                                        .text_color(rgb(tk.text_primary))
+                                        .child(pod_ui::status_glyph(
+                                            glyph,
+                                            pod_ui::StatusEmphasis::Attention,
+                                            STATUS_MARK,
+                                            mode,
+                                        ))
+                                        .child(pod_ui::count_text(n))
+                                };
                                 div()
                                     .id(SharedString::from(format!("task-label-{id}")))
                                     .w_full()
@@ -666,16 +758,13 @@ impl Render for Sidebar {
                                     .flex()
                                     .items_center()
                                     .gap_2()
-                                    .pl(px(14.))
-                                    .pr_3()
+                                    .pl(px(TASK_PAD))
+                                    .pr(px(ROW_PAD_RIGHT))
                                     .child(chevron(&key))
-                                    .child(pod_ui::status_dot(dot))
                                     .child(
-                                        div()
-                                            .flex_1()
-                                            .min_w_0()
-                                            .truncate()
-                                            .font_weight(FontWeight::SEMIBOLD)
+                                        label
+                                            .apply(div().flex_1().min_w_0().truncate())
+                                            .text_color(rgb(tk.text_primary))
                                             .child(title),
                                     )
                                     // The task's agents as small marks (docs/10 §D5.11).
@@ -730,16 +819,11 @@ impl Render for Sidebar {
                                             )
                                         },
                                     )
-                                    .child(match badge {
-                                        Some((n, fg, bg)) => {
-                                            pod_ui::count_badge(n, fg, bg).into_any_element()
-                                        }
-                                        None => div()
-                                            .flex_shrink_0()
-                                            .text_xs()
-                                            .text_color(rgb(tk.text_muted))
-                                            .child(total.to_string())
-                                            .into_any_element(),
+                                    .when(error > 0, |d| {
+                                        d.child(seal(pod_ui::Icon::OctagonX, error))
+                                    })
+                                    .when(blocked > 0, |d| {
+                                        d.child(seal(pod_ui::Icon::ShieldQuestion, blocked))
                                     })
                                     .tooltip({
                                         let detail = tooltip;
@@ -920,7 +1004,8 @@ impl Render for Sidebar {
             )
             .child(list)
             .into_any_element();
-        let content = ws.read(cx).render_sidebar(&self.ws, list);
+        let title = pod_ui::TypeRole::Title.step(cx);
+        let content = ws.read(cx).render_sidebar(&self.ws, list, title);
         div()
             .id("sidebar-navigation")
             .h_full()
@@ -1192,39 +1277,46 @@ mod tests {
 
     #[test]
     fn task_row_counts_answers_and_names_the_branch() {
-        let tk = pod_ui::Tokens::for_mode(pod_ui::Mode::Dark);
         let (_, tasks, terminals) = data();
-        let row = TaskRow::new(Some(&tasks[1]), &terminals, &tk);
+        let row = TaskRow::new(Some(&tasks[1]), &terminals);
         let summary = crate::orch::summary_of(tasks[1].terminals.iter(), &terminals);
         assert_eq!(
             row,
             TaskRow {
                 title: "단독".into(),
-                dot: pod_ui::status_visual(summary.priority().unwrap())
-                    .tone
-                    .colors(tk)
-                    .0,
-                badge: Some((1, tk.warning_fg, tk.warning_bg)),
+                error: 0,
+                blocked: 1,
                 total: 1,
-                tooltip: format!("pod/단독 · {}", summary.label()),
+                // The full title leads: the row truncates it (W6).
+                tooltip: format!("단독\npod/단독 · {}", crate::orch::summary_short(&summary)),
             }
         );
-        let row = TaskRow::new(Some(&tasks[0]), &terminals, &tk);
-        assert_eq!((row.badge, row.total), (None, 1), "working: the total");
+        let row = TaskRow::new(Some(&tasks[0]), &terminals);
+        assert_eq!(
+            (row.error, row.blocked, row.total),
+            (0, 0, 1),
+            "working: calm, no seal"
+        );
         let mut failed = terminals.clone();
         failed.push(TestBackend::terminal("e1", "실패", Some("solo/t"), "error"));
+        let mut exited = TestBackend::terminal("e2", "실패 종료", Some("solo/t"), "idle");
+        exited.live = crate::vm::Liveness::Exited {
+            code: Some(3),
+            killed: false,
+        };
+        failed.push(exited);
         let mut task = tasks[1].clone();
-        task.terminals.push("e1".into());
-        let row = TaskRow::new(Some(&task), &failed, &tk);
+        task.terminals.extend(["e1".into(), "e2".into()]);
+        let row = TaskRow::new(Some(&task), &failed);
         assert_eq!(
-            row.badge,
-            Some((1, tk.danger_fg, tk.danger_bg)),
-            "failures before answers"
+            (row.error, row.blocked),
+            (2, 1),
+            "an error and a failed exit are errors; the answer still counts"
         );
-        let gone = TaskRow::new(None, &terminals, &tk);
+        let gone = TaskRow::new(None, &terminals);
         assert_eq!(
-            (gone.title.as_str(), gone.dot, gone.badge, gone.total),
-            ("", tk.text_muted, None, 0)
+            (gone.title.as_str(), gone.error, gone.blocked, gone.total),
+            ("", 0, 0, 0)
         );
         assert!(gone.tooltip.starts_with("— · "), "{}", gone.tooltip);
     }
