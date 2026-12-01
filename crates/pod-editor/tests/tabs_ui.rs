@@ -177,9 +177,12 @@ fn quick_open_painted_bounds_fit_owner_and_keyboard_still_opens_selection() {
             );
             h.cx.simulate_keystrokes("enter");
             h.settle();
+            // Canonical paths: TEMP may be an 8.3 short name (RUNNER~1 on CI)
+            // while the editor reports the long form.
             assert_eq!(
-                h.read(|e| e.active_path().map(Path::to_path_buf)),
-                Some(files[11].clone())
+                h.read(|e| e.active_path().map(Path::to_path_buf))
+                    .map(|p| std::fs::canonicalize(p).unwrap()),
+                Some(std::fs::canonicalize(&files[11]).unwrap())
             );
             assert!(!h.read(|e| e.has_overlay()));
         }
